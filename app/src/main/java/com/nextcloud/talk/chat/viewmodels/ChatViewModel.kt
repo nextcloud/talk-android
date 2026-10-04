@@ -31,6 +31,8 @@ import com.nextcloud.talk.R
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.arbitrarystorage.ArbitraryStorageManager
 import com.nextcloud.talk.chat.RecordInputMode
+import com.nextcloud.talk.chat.releasesVideoAudioFocusOnClear
+import com.nextcloud.talk.chat.VideoMessageRecorder
 import com.nextcloud.talk.chat.data.ChatMessageRepository
 import com.nextcloud.talk.chat.data.LinkPreviewCache
 import com.nextcloud.talk.chat.data.io.AudioFocusRequestManager
@@ -501,13 +503,6 @@ class ChatViewModel @AssistedInject constructor(
         // A stopped chat keeps a voice recording running: it ends when the chat is left (onCleared) or by
         // interruptAudioRecording, not when a rotation or another Talk screen like the media viewer covers the chat.
         chatRepository.handleOnStop()
-    }
-
-    override fun onCleared() {
-        // the recording can not be shown again once the chat is gone
-        if (mediaRecorderManager.mediaRecorderState == MediaRecorderManager.MediaRecorderState.RECORDING) {
-            stopAndDiscardAudioRecording()
-        }
     }
 
     /**
@@ -2465,6 +2460,33 @@ class ChatViewModel @AssistedInject constructor(
             _getVoiceRecordingInProgress.value = true
         }
         return granted
+    }
+
+    private var videoRecorder: VideoMessageRecorder? = null
+
+    /**
+     * The recorder of the video messages of this room. It lives here, not in the activity, so that it survives the
+     * recreation of the activity like the voice recorder does.
+     */
+    fun videoMessageRecorder(context: Context): VideoMessageRecorder =
+        videoRecorder ?: VideoMessageRecorder(context).also { videoRecorder = it }
+
+    val activeVideoMessageRecorder: VideoMessageRecorder?
+        get() = videoRecorder
+
+    override fun onCleared() {
+        // the recording can not be shown again once the chat is gone
+        if (mediaRecorderManager.mediaRecorderState == MediaRecorderManager.MediaRecorderState.RECORDING) {
+            stopAndDiscardAudioRecording()
+        }
+        videoRecorder?.let {
+            // the released recorder reports nothing, so nobody else gives the audio focus back
+            if (releasesVideoAudioFocusOnClear(activeRecordingMode, _getVoiceRecordingInProgress.value == true)) {
+                onVideoRecordingEnded()
+            }
+            it.release()
+        }
+        videoRecorder = null
     }
 
     fun onVideoRecordingEnded() {

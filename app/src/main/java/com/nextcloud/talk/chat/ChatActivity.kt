@@ -31,6 +31,7 @@ import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.text.TextUtils
 import android.util.Log
+import android.view.Surface
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
@@ -68,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.PermissionChecker
 import androidx.core.content.PermissionChecker.PERMISSION_GRANTED
@@ -266,7 +268,7 @@ class ChatActivity :
 
     private lateinit var binding: ActivityChatBinding
 
-    private var videoMessageRecorder: VideoMessageRecorder? = null
+    private val orientationTracker by lazy { DeviceOrientationTracker(this) }
 
     @Inject
     lateinit var ncApiCoroutines: NcApiCoroutines
@@ -683,6 +685,7 @@ class ChatActivity :
         initObservers()
         chatMessageInput.start()
         setupMessageInputView()
+        resumeRecordingAfterRecreation()
 
         pendingTargetMessageId?.let { messageId ->
             lifecycleScope.launch {
@@ -1398,6 +1401,7 @@ class ChatActivity :
     override fun onStart() {
         super.onStart()
         active = true
+        orientationTracker.enable()
         this.lifecycle.addObserver(chatViewModel)
     }
 
@@ -1411,8 +1415,14 @@ class ChatActivity :
     }
 
     override fun onStop() {
+        val changingConfigurations = isChangingConfigurations
         super.onStop()
         active = false
+        orientationTracker.disable()
+        if (!changingConfigurations) {
+            // the user leaves the chat: a video recording must not go on with camera and microphone
+            chatViewModel.activeVideoMessageRecorder?.cancel()
+        }
         this.lifecycle.removeObserver(chatViewModel)
     }
 
@@ -2464,21 +2474,26 @@ class ChatActivity :
      * @return true if the recording was started
      */
     fun startVideoRecording(): Boolean {
-        val recorder = videoMessageRecorder
-            ?: VideoMessageRecorder(this, this, binding.videoRecordingPreview, ::onVideoRecordingFinished)
-                .also { videoMessageRecorder = it }
+        val recorder = chatViewModel.videoMessageRecorder(this)
         val file = if (recorder.isActive) null else createAttachmentFile(R.string.nc_video_filename, VIDEO_SUFFIX)
         if (file == null || !chatViewModel.onVideoRecordingStarted()) {
             return false
         }
         showVideoRecordingPreview(true)
-        recorder.start(file)
+        recorder.attach(this, binding.videoRecordingPreview, ::onVideoRecordingFinished)
+        recorder.start(
+            file,
+            VideoMessageRecorder.videoTargetRotation(
+                orientationTracker.degrees,
+                binding.videoRecordingPreview.display?.rotation ?: Surface.ROTATION_0
+            )
+        )
         return true
     }
 
     fun stopAndSendRecording() {
         if (chatViewModel.activeRecordingMode == RecordInputMode.VIDEO) {
-            videoMessageRecorder?.stopAndSend()
+            chatViewModel.activeVideoMessageRecorder?.stopAndSend()
         } else {
             chatViewModel.stopAndSendAudioRecording(
                 roomToken = roomToken,
@@ -2490,7 +2505,7 @@ class ChatActivity :
 
     fun stopAndDiscardRecording() {
         if (chatViewModel.activeRecordingMode == RecordInputMode.VIDEO) {
-            videoMessageRecorder?.cancel()
+            chatViewModel.activeVideoMessageRecorder?.cancel()
         } else {
             chatViewModel.stopAndDiscardAudioRecording()
         }
@@ -2519,7 +2534,38 @@ class ChatActivity :
             VideoMessageRecorder.Outcome.FAILED ->
                 Snackbar.make(binding.root, R.string.nc_video_message_recording_failed, Snackbar.LENGTH_LONG).show()
 
+            VideoMessageRecorder.Outcome.INTERRUPTED -> file?.let {
+                onChooseFileResult(listOf(FileProvider.getUriForFile(context, context.packageName, it)))
+            }
+
             VideoMessageRecorder.Outcome.CANCELLED -> Unit
+        }
+    }
+
+    /**
+     * After a recreation of the activity: picks up the recording which went on in the view model of the chat. The
+     * finger of the record button is gone with the old activity, so a recording which was held is locked, and the
+     * locked recording UI (timer, stop, send, cancel) is shown by the observer of the locked state.
+     */
+    private fun resumeRecordingAfterRecreation() {
+        val recorder = chatViewModel.activeVideoMessageRecorder
+        val action = resolveRecordingResume(
+            recorderActive = recorder?.isActive == true,
+            hasPendingResult = recorder?.hasPendingResult == true,
+            recordingInProgress = chatViewModel.getVoiceRecordingInProgress.value == true,
+            recordingLocked = chatViewModel.getVoiceRecordingLocked.value == true
+        )
+        if (recorder != null && recorder.isActive) {
+            showVideoRecordingPreview(true)
+        }
+        val attach = action == RecordingResume.ATTACH ||
+            action == RecordingResume.ATTACH_AND_LOCK ||
+            action == RecordingResume.DELIVER_RESULT
+        if (recorder != null && attach) {
+            recorder.attach(this, binding.videoRecordingPreview, ::onVideoRecordingFinished)
+        }
+        if (action == RecordingResume.ATTACH_AND_LOCK) {
+            chatViewModel.setVoiceRecordingLocked(true)
         }
     }
 
@@ -2532,7 +2578,9 @@ class ChatActivity :
                     outline.setRoundRect(0, 0, view.width, view.height, radius)
                 }
             }
-            binding.videoRecordingSwitchCamera.setOnClickListener { videoMessageRecorder?.switchCamera() }
+            binding.videoRecordingSwitchCamera.setOnClickListener {
+                chatViewModel.activeVideoMessageRecorder?.switchCamera()
+            }
         }
         binding.videoRecordingContainer.visibility = if (show) View.VISIBLE else View.GONE
     }
@@ -2998,8 +3046,6 @@ class ChatActivity :
 
     override fun onPause() {
         super.onPause()
-
-        videoMessageRecorder?.cancel()
 
         logConversationInfos("onPause")
 
