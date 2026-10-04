@@ -110,6 +110,10 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
     private var isRecordingGesture = false
     private var voiceRecordStartTime = 0L
+    private var pendingVideoRecordStart: Job? = null
+
+    /** Whether the record button records a video message instead of a voice message. */
+    private var isVideoMode by mutableStateOf(false)
     private var previousX = 0f
     private var lockProgress = 0f
 
@@ -128,8 +132,12 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         when (event) {
             Lifecycle.Event.ON_START -> onLockedRecordingStart()
             Lifecycle.Event.ON_RESUME -> if (isRecordingLocked) showInterruptionIfPending()
-            Lifecycle.Event.ON_STOP -> micInputPausedByStop = isRecordingLocked && isRecordingShown()
+            Lifecycle.Event.ON_STOP -> {
+                cancelPendingVideoRecordStart()
+                micInputPausedByStop = isRecordingLocked && isRecordingShown()
+            }
             Lifecycle.Event.ON_DESTROY -> {
+                cancelPendingVideoRecordStart()
                 saveDraft()
                 // the timer that would end the typing status ends with the activity, e.g. on a rotation
                 if (typingJob != null) sendStopTypingMessage()
@@ -142,6 +150,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     /** Starts to follow the chat. Called once the view models of [chatActivity] are set up. */
     fun start() {
         chatActivity.lifecycle.addObserver(activityLifecycleObserver)
+        isVideoMode = chatViewModel.recordInputMode == RecordInputMode.VIDEO
         if (hasSharedText) messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
         observeInputState()
         observeInputText()
@@ -183,6 +192,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             isReactionOnly = isReactionOnly,
             isOnline = isOnline,
             hasCall = hasCall,
+            isVideoRecording = isVideoMode,
             quotedMessage = inputState.quotedJsonId?.let {
                 QuotedMessageUi(
                     author = inputState.quotedDisplayName ?: chatActivity.getString(R.string.nc_nick_guest),
@@ -260,15 +270,11 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
     private val voiceRecordingCallbacks = VoiceRecordingBarCallbacks(
         onDelete = {
-            chatViewModel.stopAndDiscardAudioRecording()
+            chatActivity.stopAndDiscardRecording()
             clearLockedRecording()
         },
         onSend = {
-            chatViewModel.stopAndSendAudioRecording(
-                roomToken = chatActivity.roomToken,
-                replyToMessageId = chatActivity.getReplyToMessageId(),
-                displayName = chatActivity.currentConversation!!.displayName
-            )
+            chatActivity.stopAndSendRecording()
             clearLockedRecording()
         },
         onToggleRecording = { togglePreview() },
@@ -664,7 +670,12 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         when (gesture) {
             is RecordGesture.Down -> {
                 isRecordingGesture = false
-                if (!chatActivity.isRecordAudioPermissionGranted()) {
+                val isVideo = chatViewModel.recordInputMode == RecordInputMode.VIDEO
+                if (isVideo && !chatActivity.isVideoRecordPermissionGranted()) {
+                    chatActivity.requestVideoRecordPermissions()
+                    return
+                }
+                if (!isVideo && !chatActivity.isRecordAudioPermissionGranted()) {
                     chatActivity.requestRecordAudioPermissions()
                     return
                 }
@@ -672,54 +683,69 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                     UploadAndShareFilesWorker.requestStoragePermission(chatActivity)
                     return
                 }
-                val base = SystemClock.elapsedRealtime()
                 voiceRecordStartTime = System.currentTimeMillis()
-                messageInputViewModel.setRecordingTime(base)
-                chatViewModel.startAudioRecording(chatActivity, chatActivity.currentConversation!!)
-                isEmojiPickerVisible = false
-                holdRecording = HoldRecordingUi(startedAt = base, slideOffsetPx = 0f)
-                isRecordingGesture = true
                 previousX = gesture.x
+                if (isVideo) {
+                    scheduleVideoRecordStart()
+                } else {
+                    beginRecording(isVideo = false)
+                }
             }
 
             RecordGesture.Cancel -> {
-                if (!isRecordingGesture) return
-                endRecordGesture()
-                if (recordingInProgress &&
-                    chatActivity.isRecordAudioPermissionGranted() &&
-                    chatViewModel.getVoiceRecordingLocked.value != true
+                if (cancelPendingVideoRecordStart() ||
+                    !recordingInProgress ||
+                    !isActiveRecordingPermissionGranted()
                 ) {
-                    chatViewModel.stopAndDiscardAudioRecording()
+                    return
+                }
+                endRecordGesture()
+                if (chatViewModel.getVoiceRecordingLocked.value != true) { // can also be null
+                    chatActivity.stopAndDiscardRecording()
                 }
             }
 
             RecordGesture.Up -> {
+                // a tap without a recording switches the mode instead of recording
+                if (cancelPendingVideoRecordStart()) {
+                    toggleRecordInputMode()
+                    return
+                }
                 if (!isRecordingGesture) return
                 endRecordGesture()
                 if (!recordingInProgress ||
                     chatViewModel.getVoiceRecordingLocked.value == true ||
-                    !chatActivity.isRecordAudioPermissionGranted()
+                    !isActiveRecordingPermissionGranted()
                 ) {
                     return
                 }
-                if (System.currentTimeMillis() - voiceRecordStartTime < MINIMUM_VOICE_RECORD_DURATION) {
-                    chatActivity.showSnackbar(R.string.nc_voice_message_hold_to_record_info, SnackbarDuration.Short)
-                    chatViewModel.stopAndDiscardAudioRecording()
+                val duration = System.currentTimeMillis() - voiceRecordStartTime
+                if (chatViewModel.activeRecordingMode == RecordInputMode.VIDEO) {
+                    chatActivity.stopAndSendRecording()
+                } else if (duration < RECORD_BUTTON_TAP_DURATION) {
+                    chatActivity.stopAndDiscardRecording()
+                    toggleRecordInputMode()
                     return
+                } else if (duration < MINIMUM_VOICE_RECORD_DURATION) {
+                    chatActivity.showSnackbar(R.string.nc_voice_message_hold_to_record_info, SnackbarDuration.Short)
+                    chatActivity.stopAndDiscardRecording()
+                    return
+                } else {
+                    chatActivity.stopAndSendRecording()
                 }
-                chatViewModel.stopAndSendAudioRecording(
-                    roomToken = chatActivity.roomToken,
-                    replyToMessageId = chatActivity.getReplyToMessageId(),
-                    displayName = chatActivity.currentConversation!!.displayName
-                )
+                resetSlider()
             }
 
             is RecordGesture.Move -> {
-                if (!isRecordingGesture || !recordingInProgress || !chatActivity.isRecordAudioPermissionGranted()) {
+                if (pendingVideoRecordStart != null) {
+                    if (gesture.x < VOICE_RECORD_CANCEL_SLIDER_X) cancelPendingVideoRecordStart()
+                    return
+                }
+                if (!isRecordingGesture || !recordingInProgress || !isActiveRecordingPermissionGranted()) {
                     return
                 }
                 if (gesture.x < VOICE_RECORD_CANCEL_SLIDER_X) {
-                    chatViewModel.stopAndDiscardAudioRecording()
+                    chatActivity.stopAndDiscardRecording()
                     endRecordGesture()
                     return
                 }
@@ -737,6 +763,60 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                 }
             }
         }
+    }
+
+    /** Starts the recording of the active mode and shows the held recording panel. */
+    private fun beginRecording(isVideo: Boolean) {
+        val base = SystemClock.elapsedRealtime()
+        if (isVideo) {
+            if (!chatActivity.startVideoRecording()) return
+        } else {
+            chatViewModel.startAudioRecording(chatActivity, chatActivity.currentConversation!!)
+        }
+        messageInputViewModel.setRecordingTime(base)
+        isEmojiPickerVisible = false
+        holdRecording = HoldRecordingUi(startedAt = base, slideOffsetPx = 0f)
+        isRecordingGesture = true
+    }
+
+    /**
+     * The camera is only opened after a short hold, so that a tap on the record button can switch the mode without
+     * flashing the camera preview.
+     */
+    private fun scheduleVideoRecordStart() {
+        cancelPendingVideoRecordStart()
+        pendingVideoRecordStart = chatActivity.lifecycleScope.launch {
+            delay(RECORD_BUTTON_TAP_DURATION)
+            pendingVideoRecordStart = null
+            beginRecording(isVideo = true)
+        }
+    }
+
+    private fun cancelPendingVideoRecordStart(): Boolean {
+        val job = pendingVideoRecordStart ?: return false
+        pendingVideoRecordStart = null
+        job.cancel()
+        return true
+    }
+
+    private fun isActiveRecordingPermissionGranted(): Boolean =
+        if (chatViewModel.activeRecordingMode == RecordInputMode.VIDEO) {
+            chatActivity.isVideoRecordPermissionGranted()
+        } else {
+            chatActivity.isRecordAudioPermissionGranted()
+        }
+
+    private fun toggleRecordInputMode() {
+        val newMode = chatViewModel.toggleRecordInputMode()
+        isVideoMode = newMode == RecordInputMode.VIDEO
+        chatActivity.showSnackbar(
+            if (newMode == RecordInputMode.VIDEO) {
+                R.string.nc_video_message_hold_to_record_info_switch_to_voice
+            } else {
+                R.string.nc_voice_message_hold_to_record_info_switch_to_video
+            },
+            SnackbarDuration.Short
+        )
     }
 
     /** Hides the held recording and resets its slider, also if the recording didn't start, e.g. without audio focus. */
@@ -813,7 +893,9 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     private fun showLockedRecording() {
         isRecordingLocked = true
         isSeeking = false
+        val isVideo = chatViewModel.activeRecordingMode == RecordInputMode.VIDEO
         voiceRecording = VoiceRecordingBarState(
+            isVideo = isVideo,
             recordingStartedAt = messageInputViewModel.getRecordingTime.value ?: 0L,
             isPlaying = messageInputViewModel.isVoicePreviewPlaying.value == true
         )
@@ -821,7 +903,10 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             it.lifecycle.currentState = chatActivity.lifecycle.currentState
             it.lifecycle.addObserver(messageInputViewModel)
         }
-        messageInputViewModel.startMicInput(chatActivity)
+        // a video recording shows no microphone cloud, so it does not listen to the microphone
+        if (!isVideo) {
+            messageInputViewModel.startMicInput(chatActivity)
+        }
         if (chatActivity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             showInterruptionIfPending()
         }
@@ -847,12 +932,18 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     }
 
     private fun isRecordingShown() =
-        chatViewModel.getVoiceRecordingInProgress.value == true && !voiceRecording.isPreview
+        chatViewModel.getVoiceRecordingInProgress.value == true &&
+            !voiceRecording.isPreview &&
+            !voiceRecording.isVideo
 
     private fun clearLockedRecording() {
         chatViewModel.setVoiceRecordingLocked(false)
         messageInputViewModel.stopMicInput()
-        chatViewModel.stopAudioRecording()
+        if (chatViewModel.activeRecordingMode == RecordInputMode.VIDEO) {
+            chatViewModel.onVideoRecordingEnded()
+        } else {
+            chatViewModel.stopAudioRecording()
+        }
         messageInputViewModel.stopMediaPlayer()
     }
 
@@ -914,6 +1005,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         private const val MENTION_RETRY_DELAY_MS = 300L
         private const val HTTP_SERVER_ERROR = 500
         private const val MINIMUM_VOICE_RECORD_DURATION = 1000
+        private const val RECORD_BUTTON_TAP_DURATION = 300L
         private const val VOICE_RECORD_CANCEL_SLIDER_X = -300
         private const val VOICE_RECORD_LOCK_THRESHOLD = 100f
         private const val INCREMENT = 8f

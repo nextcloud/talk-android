@@ -145,6 +145,8 @@ data class MessageInputBarState(
     val isReactionOnly: Boolean = false,
     val isOnline: Boolean = true,
     val hasCall: Boolean = false,
+    /** Whether the record button records a video message instead of a voice message. */
+    val isVideoRecording: Boolean = false,
     val quotedMessage: QuotedMessageUi? = null,
     val editedMessageText: String? = null,
     val isThreadCreation: Boolean = false,
@@ -356,7 +358,7 @@ private fun InputRow(
                     )
                 }
                 if (holdRecording != null) {
-                    HoldRecordingContent(holdRecording, modifier = Modifier.fillMaxWidth())
+                    HoldRecordingContent(holdRecording, state.isVideoRecording, modifier = Modifier.fillMaxWidth())
                     // takes the touches meant for the hidden buttons and text field
                     Box(
                         modifier = Modifier
@@ -396,6 +398,7 @@ private fun InputRow(
 
                 EndButton.RECORD -> RecordButton(
                     visible = state.isOnline,
+                    isVideo = state.isVideoRecording,
                     onGesture = callbacks.onRecordGesture
                 )
             }
@@ -607,9 +610,11 @@ private fun SendOptionItem(@DrawableRes iconRes: Int, text: String, visible: Boo
 }
 
 @Composable
-private fun RecordButton(visible: Boolean, onGesture: (RecordGesture) -> Unit) {
+private fun RecordButton(visible: Boolean, isVideo: Boolean, onGesture: (RecordGesture) -> Unit) {
     val currentOnGesture by rememberUpdatedState(onGesture)
-    val description = stringResource(R.string.nc_description_record_voice)
+    val description = stringResource(
+        if (isVideo) R.string.nc_description_record_video else R.string.nc_description_record_voice
+    )
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
         modifier = Modifier
@@ -637,7 +642,9 @@ private fun RecordButton(visible: Boolean, onGesture: (RecordGesture) -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_baseline_mic_24),
+            painter = painterResource(
+                if (isVideo) R.drawable.ic_baseline_videocam_24 else R.drawable.ic_baseline_mic_24
+            ),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -684,7 +691,7 @@ private fun Modifier.recordGestures(coordinates: () -> LayoutCoordinates?, onGes
     }
 
 @Composable
-private fun HoldRecordingContent(recording: HoldRecordingUi, modifier: Modifier = Modifier) {
+private fun HoldRecordingContent(recording: HoldRecordingUi, isVideo: Boolean, modifier: Modifier = Modifier) {
     val blink by rememberInfiniteTransition(label = "recording").animateFloat(
         initialValue = 1f,
         targetValue = 0f,
@@ -695,8 +702,16 @@ private fun HoldRecordingContent(recording: HoldRecordingUi, modifier: Modifier 
     Row(modifier = modifier.height(minClickableArea), verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(minClickableArea), contentAlignment = Alignment.Center) {
             Icon(
-                painter = painterResource(R.drawable.ic_baseline_mic_red_24),
-                contentDescription = stringResource(R.string.nc_microphone_enabled_audio_recording),
+                painter = painterResource(
+                    if (isVideo) R.drawable.ic_baseline_videocam_24 else R.drawable.ic_baseline_mic_red_24
+                ),
+                contentDescription = stringResource(
+                    if (isVideo) {
+                        R.string.nc_description_record_video
+                    } else {
+                        R.string.nc_microphone_enabled_audio_recording
+                    }
+                ),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.alpha(blink)
             )

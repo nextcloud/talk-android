@@ -78,7 +78,7 @@ fun MicInputCloud(
 
     Box(
         modifier = modifier
-            .size(cloudSize)
+            .size(MicInputCloudSize)
             .clip(CircleShape)
             .clickable(
                 interactionSource = null,
@@ -181,5 +181,6 @@ private const val ANIMATION_CAP = 15f
 private const val CLOUD_ALPHA = 108f / 255f
 private const val FRAME_MILLIS = 1000f / 60f
 private const val HALF = 0.5f
-private val cloudSize = 110.dp
+/** The size of the microphone cloud: a video recording reserves the same space without showing it. */
+val MicInputCloudSize = 110.dp
 private val iconSize = 28.dp

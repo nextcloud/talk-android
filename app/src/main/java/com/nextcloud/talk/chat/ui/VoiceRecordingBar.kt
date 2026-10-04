@@ -10,6 +10,7 @@ package com.nextcloud.talk.chat.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,8 @@ import com.nextcloud.talk.R
 data class VoiceRecordingBarState(
     /** Whether the recording is stopped and can be listened to before it's sent. */
     val isPreview: Boolean = false,
+    /** Whether the recording is a video message: the microphone cloud is hidden, but its space is kept. */
+    val isVideo: Boolean = false,
     /** [android.os.SystemClock.elapsedRealtime] when the running recording started. */
     val recordingStartedAt: Long = 0L,
     val isPlaying: Boolean = false,
@@ -85,12 +88,16 @@ fun VoiceRecordingBar(
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
-            MicInputCloud(
-                isRecording = !state.isPreview,
-                rotationSpeed = state.cloudRotationSpeed,
-                radius = state.cloudRadius,
-                onClick = callbacks.onToggleRecording
-            )
+            if (state.isVideo) {
+                Spacer(modifier = Modifier.size(MicInputCloudSize))
+            } else {
+                MicInputCloud(
+                    isRecording = !state.isPreview,
+                    rotationSpeed = state.cloudRotationSpeed,
+                    radius = state.cloudRadius,
+                    onClick = callbacks.onToggleRecording
+                )
+            }
             IconButton(onClick = callbacks.onSend, modifier = Modifier.size(buttonSize)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_send_24px),
