@@ -57,7 +57,6 @@ import com.nextcloud.talk.models.json.chat.ChatUtils
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.mention.MentionDto
 import com.nextcloud.talk.models.json.signaling.NCSignalingMessageDto
-import com.nextcloud.talk.ui.dialog.AttachmentDialog
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.components.IncognitoKeyboard
@@ -233,7 +232,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         onAttachmentClick = {
             // the capabilities are needed for the attachment options
             if (spreedCapabilities != null) {
-                AttachmentDialog(chatActivity, chatActivity).show()
+                chatActivity.showAttachmentSheet()
             }
         },
         onAttachmentLongClick = { chatActivity.showGalleryPicker() },
