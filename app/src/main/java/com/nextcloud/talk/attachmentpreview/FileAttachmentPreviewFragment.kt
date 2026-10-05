@@ -36,6 +36,7 @@ class FileAttachmentPreviewFragment : DialogFragment() {
     private lateinit var filesList: ArrayList<String>
     private var conversationName: String = ""
     private var showFilePermissionsOption: Boolean = false
+    private var startDrawing: Boolean = false
     private var composeView: ComposeView? = null
 
     // set when the files are sent, so their copies are kept for the upload
@@ -59,6 +60,7 @@ class FileAttachmentPreviewFragment : DialogFragment() {
             filesList = it.getStringArrayList(FILES_TO_UPLOAD_ARG)!!
             conversationName = it.getString(CONVERSATION_NAME_ARG, "")
             showFilePermissionsOption = it.getBoolean(FILE_PERMISSIONS_OPTION_ARG, false)
+            startDrawing = it.getBoolean(START_DRAWING_ARG, false)
         }
 
         composeView = ComposeView(requireContext())
@@ -94,7 +96,7 @@ class FileAttachmentPreviewFragment : DialogFragment() {
         NextcloudTalkApplication.sharedApplication!!.componentApplication.inject(this)
         viewThemeUtils = hostViewThemeUtils(activity, viewThemeUtils)
 
-        viewModel.setInitialFiles(filesList)
+        viewModel.setInitialFiles(filesList, startDrawing)
 
         composeView?.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -139,6 +141,7 @@ class FileAttachmentPreviewFragment : DialogFragment() {
         private const val FILES_TO_UPLOAD_ARG = "FILES_TO_UPLOAD_ARG"
         private const val CONVERSATION_NAME_ARG = "CONVERSATION_NAME_ARG"
         private const val FILE_PERMISSIONS_OPTION_ARG = "FILE_PERMISSIONS_OPTION_ARG"
+        private const val START_DRAWING_ARG = "START_DRAWING_ARG"
 
         const val RESULT_KEY = "FILE_ATTACHMENT_PREVIEW_RESULT"
         const val RESULT_FILES = "RESULT_FILES"
@@ -161,13 +164,15 @@ class FileAttachmentPreviewFragment : DialogFragment() {
         fun newInstance(
             filesToUpload: MutableList<String>,
             conversationName: String,
-            showFilePermissionsOption: Boolean = false
+            showFilePermissionsOption: Boolean = false,
+            startDrawing: Boolean = false
         ): FileAttachmentPreviewFragment {
             val fileAttachmentFragment = FileAttachmentPreviewFragment()
             val args = Bundle()
             args.putStringArrayList(FILES_TO_UPLOAD_ARG, ArrayList(filesToUpload))
             args.putString(CONVERSATION_NAME_ARG, conversationName)
             args.putBoolean(FILE_PERMISSIONS_OPTION_ARG, showFilePermissionsOption)
+            args.putBoolean(START_DRAWING_ARG, startDrawing)
             fileAttachmentFragment.arguments = args
             return fileAttachmentFragment
         }

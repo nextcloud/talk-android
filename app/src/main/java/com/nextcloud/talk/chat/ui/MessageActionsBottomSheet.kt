@@ -124,6 +124,10 @@ data class MessageActionsState(
     val showOpenThread: Boolean,
     val showSelect: Boolean,
     val showForward: Boolean,
+    /** Sending a file message on to another conversation; offered by the media viewer, not by the sheet. */
+    val showForwardFile: Boolean,
+    /** Whether new content (e.g. a drawn copy of a photo) may be posted to this conversation. */
+    val canSendToConversation: Boolean,
     val showEdit: Boolean,
     val showCopy: Boolean,
     val showCopyMessageLink: Boolean,
@@ -248,6 +252,14 @@ internal fun buildMessageActionsState(
             !(message.isDeletedCommentMessage || message.isDeleted) &&
             isOnline &&
             !isClassifiedRoom,
+        // a file of a federated conversation does not lie in the user's own storage, so it can't be shared on
+        showForwardFile = messageHasFileAttachment &&
+            !message.isDeleted &&
+            isOnline &&
+            !isClassifiedRoom &&
+            conversation?.remoteServer.isNullOrEmpty() &&
+            !message.fileParameters.path.isNullOrBlank(),
+        canSendToConversation = hasChatPermission && !isConversationReadOnly,
         showEdit = isMessageEditable,
         showCopy = !message.isDeleted,
         showCopyMessageLink = !message.isDeleted &&
@@ -795,7 +807,7 @@ private fun EditedInfo(editedBy: String, editedAt: String) {
 }
 
 @Composable
-private fun DeleteConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun DeleteConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -853,6 +865,8 @@ private fun PreviewMessageActionsSheetContent() {
         showOpenThread = false,
         showSelect = true,
         showForward = true,
+        showForwardFile = false,
+        canSendToConversation = true,
         showEdit = true,
         showCopy = true,
         showCopyMessageLink = true,
@@ -915,6 +929,8 @@ private fun PreviewMessageActionsSheetPinned() {
                     showOpenThread = false,
                     showSelect = false,
                     showForward = false,
+                    showForwardFile = false,
+                    canSendToConversation = true,
                     showEdit = false,
                     showCopy = true,
                     showCopyMessageLink = true,

@@ -151,6 +151,12 @@ import com.nextcloud.talk.events.WebSocketCommunicationEvent
 import com.nextcloud.talk.jobs.DeleteConversationWorker
 import com.nextcloud.talk.jobs.DownloadFileToCacheWorker
 import com.nextcloud.talk.jobs.ShareOperationWorker
+import com.nextcloud.talk.mediaviewer.model.MediaViewerChatAction
+import com.nextcloud.talk.mediaviewer.model.MediaViewerChatRequest
+import com.nextcloud.talk.mediaviewer.model.PendingFileForward
+import com.nextcloud.talk.mediaviewer.model.isInsideDirectory
+import com.nextcloud.talk.mediaviewer.model.isMediaActionAllowed
+import com.nextcloud.talk.mediaviewer.model.remoteSharePath
 import com.nextcloud.talk.jobs.UploadAndShareFilesWorker
 import com.nextcloud.talk.location.LocationPickerActivity
 import com.nextcloud.talk.mediaviewer.activities.MediaViewerActivity
@@ -250,6 +256,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -464,6 +471,9 @@ class ChatActivity :
     private var pendingCameraUri: Uri? = null
     private var attachmentSheetModel by mutableStateOf<AttachmentSheetModel?>(null)
     private var pendingTargetMessageId: Long? = null
+
+    /** An action the media viewer handed over (reply, delete, forward, draw); runs once the room is joined. */
+    private var pendingMediaRequest: MediaViewerChatRequest? = null
     private var pendingTargetThreadId: Long? = null
     private var pendingTargetSearchQuery: String? = null
 
@@ -611,6 +621,18 @@ class ChatActivity :
         }
         initialUser = setUpBoundUserOrFinish() ?: return
         registerAttachmentPreviewResultListener()
+        // The request of the media viewer comes from the intent only on a fresh start. When the activity is restored
+        // (rotation, process death) the system hands over the original intent again, which must not run it twice:
+        // then only what was saved, i.e. not yet run, counts.
+        pendingMediaRequest = if (savedInstanceState == null) {
+            readMediaRequest(intent)
+        } else {
+            MediaViewerChatRequest.parse(
+                savedInstanceState.getString(MediaViewerChatRequest.KEY_ACTION),
+                savedInstanceState.getLong(MediaViewerChatRequest.KEY_MESSAGE_ID),
+                savedInstanceState.getString(MediaViewerChatRequest.KEY_LOCAL_PATH)
+            )
+        }
 
         chatAudioPlayer = ChatAudioPlayer(this, chatAudioStore, lifecycleScope)
         lifecycle.addObserver(chatAudioPlayer)
@@ -702,18 +724,7 @@ class ChatActivity :
         setupMessageInputView()
         resumeRecordingAfterRecreation()
 
-        pendingTargetMessageId?.let { messageId ->
-            lifecycleScope.launch {
-                chatViewModel.openMessageFromGlobalSearch(
-                    messageId = messageId,
-                    threadId = pendingTargetThreadId,
-                    searchQuery = pendingTargetSearchQuery
-                )
-            }
-            pendingTargetMessageId = null
-            pendingTargetThreadId = null
-            pendingTargetSearchQuery = null
-        }
+        openPendingTargetMessage()
 
         pickMultipleMedia = registerForActivityResult(
             ActivityResultContracts.PickMultipleVisualMedia(MAX_AMOUNT_MEDIA_FILE_PICKER)
@@ -1066,13 +1077,7 @@ class ChatActivity :
                                     chatViewModel.addReaction(roomToken, msg, emoji)
                                 }
                             },
-                            onReply = {
-                                if (msg.isThread && conversationThreadId == null) {
-                                    openThread(msg)
-                                } else {
-                                    messageInputViewModel.reply(msg)
-                                }
-                            },
+                            onReply = { replyTo(msg) },
                             onReplyPrivately = { replyPrivately(msg) },
                             onOpenThread = { msg.threadId?.let { openThread(it) } },
                             onSelect = { toggleMessageSelection(msg.jsonMessageId, msg) },
@@ -1351,8 +1356,14 @@ class ChatActivity :
             if (newRoomToken != roomToken && DeepLinkHandler.isValidToken(newRoomToken)) {
                 switchToRoom(newRoomToken, startCallAfterRoomSwitch, isVoiceOnlyCall)
             }
+        } else if (isForOtherRoom(extras)) {
+            // e.g. back from the media viewer to a chat which is not the one underneath: open it as a new chat
+            intent.removeFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            startActivity(intent)
         } else {
             handleIntent(intent)
+            readMediaRequest(intent)?.let { pendingMediaRequest = it }
+            applyIntentTargetsToJoinedRoom()
         }
     }
 
@@ -1375,6 +1386,39 @@ class ChatActivity :
             )
         }
         forwardedTexts = emptyList()
+
+    /** Scrolls to the message the intent asked for (a search hit, "show in chat"), once. */
+    private fun openPendingTargetMessage() {
+        pendingTargetMessageId?.let { messageId ->
+            lifecycleScope.launch {
+                chatViewModel.openMessageFromGlobalSearch(
+                    messageId = messageId,
+                    threadId = pendingTargetThreadId,
+                    searchQuery = pendingTargetSearchQuery
+                )
+            }
+            pendingTargetMessageId = null
+            pendingTargetThreadId = null
+            pendingTargetSearchQuery = null
+        }
+    }
+
+    private fun isForOtherRoom(extras: Bundle?): Boolean {
+        val requestedToken = extras?.getString(KEY_ROOM_TOKEN)
+        return requestedToken != null && requestedToken != roomToken
+    }
+
+    /**
+     * An intent for the chat which is already open: scrolls to the message it names and runs the request of the media
+     * viewer, but only when the conversation is already loaded. Otherwise the request stays pending and is run when
+     * the joined-room state arrives; the scroll target is not kept for that case.
+     */
+    private fun applyIntentTargetsToJoinedRoom() {
+        if (currentConversation == null) {
+            return
+        }
+        openPendingTargetMessage()
+        runPendingMediaRequest()
     }
 
     private fun handleIntent(intent: Intent) {
@@ -1415,6 +1459,18 @@ class ChatActivity :
         pendingTargetSearchQuery = extras?.getString(BundleKeys.KEY_SEARCH_QUERY)
     }
 
+    /** The request of the media viewer in [source], if any; removes it from the intent so it is read only once. */
+    private fun readMediaRequest(source: Intent): MediaViewerChatRequest? {
+        val extras = source.extras
+        val request = MediaViewerChatRequest.parse(
+            actionName = extras?.getString(MediaViewerChatRequest.KEY_ACTION),
+            messageId = extras?.getLong(MediaViewerChatRequest.KEY_MESSAGE_ID) ?: 0L,
+            localPath = extras?.getString(MediaViewerChatRequest.KEY_LOCAL_PATH)
+        )
+        source.removeExtra(MediaViewerChatRequest.KEY_ACTION)
+        return request
+    }
+
     override fun onStart() {
         super.onStart()
         active = true
@@ -1428,6 +1484,11 @@ class ChatActivity :
         }
         outState.putBoolean(KEY_SHARED_TEXT_TAKEN, isSharedTextTaken)
         outState.putBoolean(KEY_SHARED_FILES_TAKEN, areSharedFilesTaken)
+        pendingMediaRequest?.let {
+            outState.putString(MediaViewerChatRequest.KEY_ACTION, it.action.name)
+            outState.putLong(MediaViewerChatRequest.KEY_MESSAGE_ID, it.messageId)
+            outState.putString(MediaViewerChatRequest.KEY_LOCAL_PATH, it.localPath)
+        }
         super.onSaveInstanceState(outState)
     }
 
@@ -1599,6 +1660,8 @@ class ChatActivity :
                     chatViewModel.activeVideoMessageRecorder?.takeIf { it.hasPendingResult }?.let {
                         attachVideoRecorder(it)
                     }
+
+                    runPendingMediaRequest()
 
                     updateToolbarState()
                     refreshConversationExtras(state.conversationModel)
@@ -2918,12 +2981,13 @@ class ChatActivity :
         }
     }
 
-    private fun showFileAttachmentPreview(files: MutableList<String>) {
+    private fun showFileAttachmentPreview(files: MutableList<String>, startDrawing: Boolean = false) {
         val newFragment = FileAttachmentPreviewFragment.newInstance(
             files,
             currentConversation?.displayName ?: "",
             ::spreedCapabilities.isInitialized &&
-                CapabilitiesUtil.hasConversationSubfoldersForAttachments(spreedCapabilities)
+                CapabilitiesUtil.hasConversationSubfoldersForAttachments(spreedCapabilities),
+            startDrawing
         )
         newFragment.show(supportFragmentManager, FileAttachmentPreviewFragment.TAG)
     }
@@ -3617,19 +3681,16 @@ class ChatActivity :
     }
 
     private fun showSharedItems() {
-        val intent = Intent(this, SharedItemsActivity::class.java)
-        intent.putExtra(KEY_INTERNAL_USER_ID, conversationUserId)
-        intent.putExtra(KEY_CONVERSATION_NAME, currentConversation?.displayName)
-        intent.putExtra(KEY_ROOM_TOKEN, roomToken)
-        intent.putExtra(
-            SharedItemsActivity.KEY_USER_IS_OWNER_OR_MODERATOR,
-            ConversationUtils.isParticipantOwnerOrModerator(currentConversation!!)
+        startActivity(
+            SharedItemsActivity.createIntent(
+                context = this,
+                userId = conversationUserId,
+                roomToken = roomToken,
+                conversationName = currentConversation?.displayName,
+                isOwnerOrModerator = ConversationUtils.isParticipantOwnerOrModerator(currentConversation!!),
+                isOneToOne = currentConversation?.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL
+            )
         )
-        intent.putExtra(
-            SharedItemsActivity.KEY_IS_ONE_2_ONE,
-            currentConversation?.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL
-        )
-        startActivity(intent)
     }
 
     private fun startMessageSearch() {
@@ -3762,6 +3823,14 @@ class ChatActivity :
     /** Whether [message] can be forwarded, or null while the capabilities of the server are not loaded yet. */
     private fun canForwardOrNull(message: ChatMessage, isOnline: Boolean): Boolean? =
         if (::spreedCapabilities.isInitialized) actionsStateFor(message, isOnline).showForward else null
+
+    private fun replyTo(message: ChatMessage) {
+        if (message.isThread && conversationThreadId == null) {
+            openThread(message)
+        } else {
+            messageInputViewModel.reply(message)
+        }
+    }
 
     private fun actionsStateFor(message: ChatMessage, isOnline: Boolean): MessageActionsState =
         buildMessageActionsState(
@@ -3969,6 +4038,80 @@ class ChatActivity :
 
         val intent = ConversationsListActivity.createInPlaceAccountSwitchIntent(this, conversationUserId)
         startActivity(intent.putExtras(bundle))
+        finish()
+    }
+
+    /**
+     * Runs the request the media viewer handed over, with the chat's own handlers. The rules of the message actions
+     * are checked again here, with the chat's data, so a request is never run for what the chat would not offer.
+     */
+    private fun runPendingMediaRequest() {
+        val request = pendingMediaRequest ?: return
+        if (currentConversation == null) {
+            return
+        }
+        pendingMediaRequest = null
+        lifecycleScope.launch {
+            val message = loadMessageOrNull(request.messageId)
+            val state = message?.let { actionsStateFor(it, networkMonitor.isOnline.value) }
+            if (message == null || state == null || !isMediaActionAllowed(request.action, state)) {
+                Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                return@launch
+            }
+            when (request.action) {
+                MediaViewerChatAction.REPLY -> replyTo(message)
+                MediaViewerChatAction.DELETE -> deleteMessage(message)
+                MediaViewerChatAction.FORWARD -> forwardFile(message)
+                MediaViewerChatAction.DRAW -> startDrawingOnCopy(request.localPath)
+            }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun loadMessageOrNull(messageId: Long): ChatMessage? =
+        try {
+            withTimeoutOrNull(MESSAGE_LOAD_TIMEOUT_MS) { chatViewModel.getMessageById(messageId).first() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not load the message of the media viewer request", e)
+            null
+        }
+
+    /**
+     * Opens the upload preview of the cached file, with the drawing editor on. The preview works on copies: drawing
+     * and cropping write new files, the cached file and the sent message stay as they are.
+     */
+    private fun startDrawingOnCopy(localPath: String?) {
+        val directory = FileUtils.getSharedAttachmentsDirectory(cacheDir)
+        val file = localPath?.let { File(it) }
+        if (directory == null || file == null || !file.isFile || !isInsideDirectory(directory, file)) {
+            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, BuildConfig.APPLICATION_ID, file)
+        showFileAttachmentPreview(mutableListOf(uri.toString()), startDrawing = true)
+    }
+
+    /**
+     * Forwards the file of [message] to a conversation to be picked. The path comes from the message in the database
+     * and goes to the conversation list as the key of an entry in [PendingFileForward], never as a path in an intent.
+     */
+    private fun forwardFile(message: ChatMessage) {
+        val path = message.fileParameters.path
+        if (path.isNullOrBlank()) {
+            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            return
+        }
+        val caption = message.message?.takeIf { it != "{file}" }.orEmpty()
+        val key = PendingFileForward.put(PendingFileForward.Entry(conversationUserId, remoteSharePath(path), caption))
+        val intent = Intent(this, ConversationsListActivity::class.java)
+        intent.putExtra(BundleKeys.KEY_FORWARD_MSG_FLAG, true)
+        intent.putExtra(BundleKeys.KEY_FORWARD_FILE_KEY, key)
+        intent.putExtra(BundleKeys.KEY_FORWARD_HIDE_SOURCE_ROOM, roomToken)
+        intent.putExtra(KEY_INTERNAL_USER_ID, conversationUserId)
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(intent)
         finish()
     }
 
@@ -4646,6 +4789,10 @@ class ChatActivity :
         private const val GET_ROOM_INFO_DELAY_NORMAL: Long = 30000
         private const val GET_ROOM_INFO_DELAY_LOBBY: Long = 5000
         private const val MILLIS_250 = 250L
+        private const val MESSAGE_LOAD_TIMEOUT_MS = 10_000L
+        private const val MILLIS_150 = 150L
+        private const val MILLIS_1000 = 1000L
+        private const val FLOAT_100 = 100f
         private const val AGE_THRESHOLD_FOR_DELETE_MESSAGE: Int = 21600000 // (6 hours in millis = 6 * 3600 * 1000)
         private const val REQUEST_SHARE_FILE_PERMISSION: Int = 221
         private const val REQUEST_RECORD_AUDIO_PERMISSION = 222
