@@ -938,12 +938,20 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             !voiceRecording.isVideo
 
     private fun clearLockedRecording() {
-        chatViewModel.setVoiceRecordingLocked(false)
+        val isVideo = chatViewModel.activeRecordingMode == RecordInputMode.VIDEO
+        val recorderActive = chatViewModel.activeVideoMessageRecorder?.isActive == true
         messageInputViewModel.stopMicInput()
-        if (chatViewModel.activeRecordingMode == RecordInputMode.VIDEO) {
-            chatViewModel.onVideoRecordingEnded()
-        } else {
-            chatViewModel.stopAudioRecording()
+        // A video recording is finished by CameraX later: ChatActivity.onVideoRecordingFinished releases the lock
+        // and the in-progress state then, also when the recording failed or was cancelled.
+        if (!clearsRecordingStateOnFinalize(isVideo, recorderActive)) {
+            chatViewModel.setVoiceRecordingLocked(false)
+            if (isVideo) {
+                if (chatViewModel.getVoiceRecordingInProgress.value == true) {
+                    chatViewModel.onVideoRecordingEnded()
+                }
+            } else {
+                chatViewModel.stopAudioRecording()
+            }
         }
         messageInputViewModel.stopMediaPlayer()
     }
