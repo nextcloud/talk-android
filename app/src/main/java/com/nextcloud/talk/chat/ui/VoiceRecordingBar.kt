@@ -103,7 +103,7 @@ private fun VideoRecordingPanel(state: VoiceRecordingBarState, callbacks: VoiceR
         IconButton(onClick = callbacks.onDelete, modifier = Modifier.size(buttonSize)) {
             Icon(
                 painter = painterResource(R.drawable.ic_delete),
-                contentDescription = stringResource(R.string.delete_voice_recording),
+                contentDescription = stringResource(R.string.nc_video_message_delete_recording),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
@@ -152,7 +152,7 @@ private fun VoiceRecordingPanel(state: VoiceRecordingBarState, callbacks: VoiceR
         IconButton(onClick = callbacks.onSend, modifier = Modifier.size(buttonSize)) {
             Icon(
                 painter = painterResource(R.drawable.ic_send_24px),
-                contentDescription = stringResource(R.string.nc_send_voice_recording),
+                contentDescription = stringResource(R.string.nc_video_message_send_recording),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
