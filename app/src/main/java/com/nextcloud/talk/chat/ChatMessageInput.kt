@@ -111,7 +111,9 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
     private val recordGesture = RecordButtonGesture(VOICE_RECORD_CANCEL_SLIDER_X.toFloat())
     private var isRecordingGesture = false
-    private var voiceRecordStartTime = 0L
+
+    /** [SystemClock.elapsedRealtime] when the running recording actually started, after the hold threshold. */
+    private var recordingStartedAt = 0L
     private var pendingRecordStart: Job? = null
 
     /** Whether the record button records a video message instead of a voice message. */
@@ -707,10 +709,9 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                 ) {
                     return
                 }
-                val duration = System.currentTimeMillis() - voiceRecordStartTime
                 if (chatViewModel.activeRecordingMode == RecordInputMode.VIDEO) {
                     chatActivity.stopAndSendRecording()
-                } else if (duration < MINIMUM_VOICE_RECORD_DURATION) {
+                } else if (isVoiceRecordTooShort()) {
                     chatActivity.showSnackbar(R.string.nc_voice_message_hold_to_record_info, SnackbarDuration.Short)
                     chatActivity.stopAndDiscardRecording()
                     return
@@ -749,6 +750,9 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         }
     }
 
+    private fun isVoiceRecordTooShort(): Boolean =
+        RecordButtonGesture.isTooShort(recordingStartedAt, SystemClock.elapsedRealtime(), MINIMUM_VOICE_RECORD_DURATION)
+
     /** Starts the recording of the active mode and shows the held recording panel. */
     private fun beginRecording(isVideo: Boolean) {
         val base = SystemClock.elapsedRealtime()
@@ -757,6 +761,8 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         } else {
             chatViewModel.startAudioRecording(chatActivity, chatActivity.currentConversation!!)
         }
+        // the minimum duration counts from the start of the recording, not from the touch which preceded the hold
+        recordingStartedAt = SystemClock.elapsedRealtime()
         messageInputViewModel.setRecordingTime(base)
         isEmojiPickerVisible = false
         holdRecording = HoldRecordingUi(startedAt = base, slideOffsetPx = 0f)
