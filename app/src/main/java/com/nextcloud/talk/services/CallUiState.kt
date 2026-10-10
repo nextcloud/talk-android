@@ -94,6 +94,13 @@ data class CallUiState(
     val isSessionAttached: Boolean
         get() = status != null
 
+    /**
+     * Answering an incoming call by voice only gives up the own camera, not the video of the caller:
+     * the kind of the call may not be known when the call is answered.
+     */
+    val receivesVideo: Boolean
+        get() = !isVoiceOnlyCall || isIncomingCallFromNotification
+
     val isLeaving: Boolean
         get() = status == CallStatus.LEAVING
 

@@ -262,9 +262,11 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         val roomToken = pushMessage.id!!
         val cachedConversation = readCachedConversation(roomToken)
         val capabilities = userBeingCalled?.capabilities?.spreedCapability
-        val pushedCall = cachedConversation
-            ?.let { CallPushPayload.IncomingCall.fromConversation(it, pushMessage.subject, capabilities) }
-            ?: CallPushPayload.IncomingCall.fromPush(roomToken, pushMessage.subject)
+        val pushedCall = (
+            cachedConversation
+                ?.let { CallPushPayload.IncomingCall.fromConversation(it, pushMessage.subject, capabilities) }
+                ?: CallPushPayload.IncomingCall.fromPush(roomToken, pushMessage.subject)
+            ).withUnknownCallType()
 
         val sentTime = inputData.getLong(BundleKeys.KEY_NOTIFICATION_PUSH_SENT_TIME, 0L)
         val isStale = CallPushPayload.isStale(sentTime, pushMessage.timestamp)
@@ -474,7 +476,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                         .setIsVideo(isVideoCall)
                 )
         val notification = NotificationUtils.applyCallDismissal(
-            notificationBuilder,
+            notificationBuilder.addExtras(call.toNotificationExtras(user.id!!, pushMessage.timestamp.toInt())),
             user.id!!,
             pushMessage.notificationId
         ).build()
