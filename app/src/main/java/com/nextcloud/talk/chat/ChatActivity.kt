@@ -1430,6 +1430,8 @@ class ChatActivity :
         super.onStop()
         active = false
         orientationTracker.disable()
+        // reopened on the next start, so that the live camera preview follows the call state of that moment
+        attachmentSheetModel = null
         if (!changingConfigurations) {
             // the user leaves the chat: a video recording must not go on with camera and microphone
             chatViewModel.activeVideoMessageRecorder?.cancel()
@@ -2972,7 +2974,8 @@ class ChatActivity :
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == UploadAndShareFilesWorker.REQUEST_PERMISSION) {
             // Only the voice recording asks for this permission; the user taps the microphone again.
-            if (grantResults.isEmpty() || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+            // A partial media grant counts as files access (Android 14 selected photos).
+            if (!isShareFileRequestGranted(grantResults, permissionUtil.isFilesPermissionGranted())) {
                 Snackbar
                     .make(binding.root, context.getString(R.string.read_storage_no_permission), Snackbar.LENGTH_LONG)
                     .show()
