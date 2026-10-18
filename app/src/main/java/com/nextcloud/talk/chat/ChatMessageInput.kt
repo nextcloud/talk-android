@@ -258,6 +258,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         onScheduledMessagesClick = { chatActivity.showScheduledMessagesFromInput() },
         onMentionClick = { insertMention(it) },
         onRecordGesture = { onRecordGesture(it) },
+        onRecordClick = { toggleRecordInputMode() },
         onImageReceived = { uri ->
             chatViewModel.uploadFile(
                 fileUri = uri.toString(),
@@ -781,14 +782,21 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             pendingRecordStart = null
             if (!recordGesture.holdElapsed()) return@launch
             val isVideo = chatViewModel.recordInputMode == RecordInputMode.VIDEO
-            when {
-                isVideo && !chatActivity.isVideoRecordPermissionGranted() ->
-                    chatActivity.requestVideoRecordPermissions()
-                !isVideo && !chatActivity.isRecordAudioPermissionGranted() ->
-                    chatActivity.requestRecordAudioPermissions()
-                !chatActivity.permissionUtil.isFilesPermissionGranted() ->
+            when (
+                resolveRecordStart(
+                    isVideo = isVideo,
+                    videoRecorderActive = chatViewModel.activeVideoMessageRecorder?.isActive == true,
+                    videoPermissionGranted = chatActivity.isVideoRecordPermissionGranted(),
+                    audioPermissionGranted = chatActivity.isRecordAudioPermissionGranted(),
+                    filesPermissionGranted = chatActivity.permissionUtil.isFilesPermissionGranted()
+                )
+            ) {
+                RecordStartStep.BUSY -> Unit
+                RecordStartStep.REQUEST_VIDEO_PERMISSIONS -> chatActivity.requestVideoRecordPermissions()
+                RecordStartStep.REQUEST_AUDIO_PERMISSION -> chatActivity.requestRecordAudioPermissions()
+                RecordStartStep.REQUEST_FILES_PERMISSION ->
                     UploadAndShareFilesWorker.requestStoragePermission(chatActivity)
-                else -> beginRecording(isVideo)
+                RecordStartStep.START -> beginRecording(isVideo)
             }
         }
     }

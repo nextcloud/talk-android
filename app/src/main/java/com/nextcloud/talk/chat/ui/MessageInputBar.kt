@@ -101,6 +101,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -191,6 +192,7 @@ data class MessageInputBarCallbacks(
     val onScheduledMessagesClick: () -> Unit = {},
     val onMentionClick: (MentionDto) -> Unit = {},
     val onRecordGesture: (RecordGesture) -> Unit = {},
+    val onRecordClick: () -> Unit = {},
     val onImageReceived: (Uri) -> Unit = {},
     val onJoinVideoCall: () -> Unit = {},
     val onJoinAudioCall: () -> Unit = {}
@@ -399,7 +401,8 @@ private fun InputRow(
                 EndButton.RECORD -> RecordButton(
                     visible = state.isOnline,
                     isVideo = state.isVideoRecording,
-                    onGesture = callbacks.onRecordGesture
+                    onGesture = callbacks.onRecordGesture,
+                    onAccessibilityClick = callbacks.onRecordClick
                 )
             }
         }
@@ -610,7 +613,12 @@ private fun SendOptionItem(@DrawableRes iconRes: Int, text: String, visible: Boo
 }
 
 @Composable
-private fun RecordButton(visible: Boolean, isVideo: Boolean, onGesture: (RecordGesture) -> Unit) {
+private fun RecordButton(
+    visible: Boolean,
+    isVideo: Boolean,
+    onGesture: (RecordGesture) -> Unit,
+    onAccessibilityClick: () -> Unit
+) {
     val currentOnGesture by rememberUpdatedState(onGesture)
     val description = stringResource(
         if (isVideo) R.string.nc_description_record_video else R.string.nc_description_record_voice
@@ -626,6 +634,11 @@ private fun RecordButton(visible: Boolean, isVideo: Boolean, onGesture: (RecordG
                     Modifier.semantics {
                         contentDescription = description
                         role = Role.Button
+                        // a click which does not come from a touch (TalkBack, Switch Access, keyboard)
+                        onClick {
+                            onAccessibilityClick()
+                            true
+                        }
                     }
                 } else {
                     Modifier.clearAndSetSemantics {}
