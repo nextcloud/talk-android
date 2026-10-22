@@ -13,12 +13,14 @@ import androidx.annotation.StringRes
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.CallStatus
 import com.nextcloud.talk.data.user.model.User
+import com.nextcloud.talk.jobs.CallPushPayload
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.conversations.ConversationDto
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.ConversationUtils
 import com.nextcloud.talk.utils.ParticipantPermissions
 import com.nextcloud.talk.utils.SpreedFeatures
+import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_FLAG
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_VOICE_ONLY
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_WITHOUT_NOTIFICATION
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
@@ -83,6 +85,7 @@ data class CallUiState(
     val isModerator: Boolean = false,
     val isOneToOneConversation: Boolean = false,
     val isIncomingCallFromNotification: Boolean = false,
+    val isIncomingCallTypeUnknown: Boolean = false,
     val notificationId: Int = 0,
     val isBreakoutRoom: Boolean = false,
     val recordingState: Int = 0,
@@ -95,11 +98,11 @@ data class CallUiState(
         get() = status != null
 
     /**
-     * Answering an incoming call by voice only gives up the own camera, not the video of the caller:
-     * the kind of the call may not be known when the call is answered.
+     * Answering an incoming call of unknown kind by voice only gives up the own camera, not the video of the
+     * caller: the call may be a video call. A call known to be a video call answered by voice receives no video.
      */
     val receivesVideo: Boolean
-        get() = !isVoiceOnlyCall || isIncomingCallFromNotification
+        get() = !isVoiceOnlyCall || isIncomingCallTypeUnknown
 
     val isLeaving: Boolean
         get() = status == CallStatus.LEAVING
@@ -233,6 +236,8 @@ data class CallUiState(
         fun fromExtras(extras: Bundle, user: User, credentials: String): CallUiState {
             val modifiedBaseUrl = extras.getString(KEY_MODIFIED_BASE_URL, "")
             val hasNotificationKey = extras.containsKey(KEY_FROM_NOTIFICATION_START_CALL)
+            val isIncomingCallFromNotification = hasNotificationKey &&
+                extras.getBoolean(KEY_FROM_NOTIFICATION_START_CALL)
             return CallUiState(
                 status = CallStatus.CONNECTING,
                 roomToken = extras.getString(KEY_ROOM_TOKEN, ""),
@@ -248,8 +253,9 @@ data class CallUiState(
                 canPublishVideoStream = extras.getBoolean(KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_VIDEO),
                 isModerator = extras.getBoolean(KEY_IS_MODERATOR, false),
                 isOneToOneConversation = extras.getBoolean(KEY_ROOM_ONE_TO_ONE, false),
-                isIncomingCallFromNotification = hasNotificationKey &&
-                    extras.getBoolean(KEY_FROM_NOTIFICATION_START_CALL),
+                isIncomingCallFromNotification = isIncomingCallFromNotification,
+                isIncomingCallTypeUnknown = isIncomingCallFromNotification &&
+                    !CallPushPayload.isCallTypeKnown(extras.getInt(KEY_CALL_FLAG, 0)),
                 notificationId = if (hasNotificationKey) extras.getInt(KEY_NOTIFICATION_TIMESTAMP, 0) else 0,
                 isBreakoutRoom = extras.containsKey(KEY_IS_BREAKOUT_ROOM) &&
                     extras.getBoolean(KEY_IS_BREAKOUT_ROOM),
