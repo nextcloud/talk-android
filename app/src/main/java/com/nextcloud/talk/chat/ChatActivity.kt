@@ -1386,6 +1386,7 @@ class ChatActivity :
             )
         }
         forwardedTexts = emptyList()
+    }
 
     /** Scrolls to the message the intent asked for (a search hit, "show in chat"), once. */
     private fun openPendingTargetMessage() {
