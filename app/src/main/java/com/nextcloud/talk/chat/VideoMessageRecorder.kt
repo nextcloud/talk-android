@@ -254,9 +254,11 @@ class VideoMessageRecorder(context: Context) {
         val previousLens = lensFacing
         lensFacing = newLens
         provider.unbind(preview, videoCapture)
-        if (!bindUseCases(provider)) {
+        lensFacing = resolveLens(provider, lensFacing)
+        if (!bindCameraUseCases(provider, cameraOwner, lensFacing, preview, videoCapture)) {
             lensFacing = previousLens
-            bindUseCases(provider)
+            lensFacing = resolveLens(provider, lensFacing)
+            bindCameraUseCases(provider, cameraOwner, lensFacing, preview, videoCapture)
         }
         // the new camera may deliver another resolution
         onFrameAspectChanged?.invoke()
@@ -296,20 +298,35 @@ class VideoMessageRecorder(context: Context) {
             .also { it.surfaceProvider = previewView?.surfaceProvider }
 
         val file = outputFile
-        if (file == null || !bindUseCases(provider)) {
+        lensFacing = resolveLens(provider, lensFacing)
+        if (file == null || !bindCameraUseCases(provider, cameraOwner, lensFacing, preview, videoCapture)) {
             finish(Outcome.FAILED, null)
             return
         }
         startRecording()
     }
 
-    private fun bindUseCases(provider: ProcessCameraProvider): Boolean {
-        lensFacing = resolveLens(provider, lensFacing)
-        val owner = cameraOwner
-        val previewUseCase = preview
-        val videoUseCase = videoCapture
-        if (owner == null || previewUseCase == null || videoUseCase == null) return false
-        return provider.bindSafely(owner, lensFacing, previewUseCase, videoUseCase) != null
+    @SuppressLint("MissingPermission")
+    @androidx.annotation.OptIn(ExperimentalPersistentRecording::class)
+    private fun startRecording() {
+        val file = outputFile ?: return
+        val videoUseCase = videoCapture ?: return
+        val options = FileOutputOptions.Builder(file)
+            .setDurationLimitMillis(MAX_DURATION_MS)
+            .build()
+        // The microphone is opened when the music of another app is silent, which has lost the audio focus a moment
+        // ago. Stopping meanwhile ends the start: it takes the session away, see stop().
+        val startedSession = session
+        musicSilenceGate.whenSilent {
+            if (startedSession != session || state != State.STARTING) return@whenSilent
+            recording = videoUseCase.output
+                .prepareRecording(context, options)
+                .withAudioEnabled()
+                .asPersistentRecording()
+                .start(ContextCompat.getMainExecutor(context), ::onRecordEvent)
+            state = State.RECORDING
+            onFrameAspectChanged?.invoke()
+        }
     }
 
     private fun onRecordEvent(event: VideoRecordEvent) {
@@ -427,6 +444,17 @@ class VideoMessageRecorder(context: Context) {
         fun videoTargetRotation(sensorDegrees: Int, displayRotation: Int): Int =
             rotationForDeviceOrientation(sensorDegrees) ?: displayRotation
     }
+}
+
+private fun bindCameraUseCases(
+    provider: ProcessCameraProvider,
+    owner: LifecycleOwner?,
+    lensFacing: Int,
+    previewUseCase: Preview?,
+    videoUseCase: VideoCapture<Recorder>?
+): Boolean {
+    if (owner == null || previewUseCase == null || videoUseCase == null) return false
+    return provider.bindSafely(owner, lensFacing, previewUseCase, videoUseCase) != null
 }
 
 /**
