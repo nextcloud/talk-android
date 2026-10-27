@@ -85,7 +85,7 @@ private fun ThumbnailStripPreview() {
     ThumbnailStripPreviewContainer(
         descriptions = previewDescriptions(),
         selectedIndex = 0,
-        unselected = setOf("file:///sdcard/Download/archive.zip")
+        unselected = setOf("file:///preview/Download/archive.zip")
     )
 }
 
