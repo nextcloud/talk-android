@@ -194,6 +194,9 @@
     <string name="nc_channel_description">Ní féidir ach le modhnóirí postáil, ní féidir le gach duine eile ach freagairt</string>
     <string name="nc_channel_only_moderators_can_post">Ní féidir ach le modhnóirí postáil sa chainéal seo</string>
     <string name="nc_chat_no_messages">Gan aon teachtaireachtaí fós. Bí ar an gcéad duine chun fáilte a chur romhat!</string>
+    <string name="nc_chat_selected_count">Roghnaithe: %1$d</string>
+    <string name="nc_chat_selection_message_limit">Is féidir leat suas le 100 teachtaireacht a roghnú</string>
+    <string name="nc_chat_selection_text_limit">Is féidir suas le 32,000 carachtar san iomlán a bheith i dteachtaireachtaí roghnaithe</string>
     <string name="nc_classified_conversation">Comhrá rúnda</string>
     <string name="nc_classified_conversation_description">Comhrá srianta do théamaí rúnda, agus rochtain phoiblí, aíonna, SIP agus taifeadadh díchumasaithe.</string>
     <string name="nc_clear_edit_button">Cealaigh eagarthóireacht</string>
@@ -275,6 +278,7 @@
     <string name="nc_delete_message">Scrios teachtaireacht</string>
     <string name="nc_delete_message_leaked_to_matterbridge">D\'éirigh leis an teachtaireacht a scriosadh, ach seans gur sceitheadh ​​chuig seirbhísí eile í</string>
     <string name="nc_delete_now">Scrios anois</string>
+    <string name="nc_delete_selected_messages_are_you_sure">An bhfuil tú cinnte gur mian leat na teachtaireachtaí roghnaithe a scriosadh?</string>
     <string name="nc_deleted_user">Baineadh úsáideoir %1$s</string>
     <string name="nc_deleted_user_display_name">Úsáideoir scriosta</string>
     <string name="nc_demote">Léim as an modhnóir</string>
@@ -878,6 +882,13 @@
         <item quantity="few">Féach ar %d teachtaireacht dá samhail</item>
         <item quantity="many">Féach ar %d teachtaireacht dá samhail</item>
         <item quantity="other">Féach ar %d teachtaireacht dá samhail</item>
+    </plurals>
+    <plurals name="nc_delete_selected_messages">
+        <item quantity="one">Scrios %d teachtaireacht</item>
+        <item quantity="two">Scrios %d teachtaireacht</item>
+        <item quantity="few">Scrios %d teachtaireacht</item>
+        <item quantity="many">Scrios %d teachtaireacht</item>
+        <item quantity="other">Scrios %d teachtaireacht</item>
     </plurals>
     <plurals name="nc_conversation_auto_delete_info">
         <item quantity="one">Scriosfar an comhrá seo go huathoibríoch do gach duine i %1$d lá gan aon ghníomhaíocht</item>

@@ -194,6 +194,9 @@
     <string name="nc_channel_description">Prispievať môžu iba moderátori, všetci ostatní môžu iba reagovať</string>
     <string name="nc_channel_only_moderators_can_post">V tomto kanáli môžu prispievať iba moderátori</string>
     <string name="nc_chat_no_messages">Zatiaľ žiadne správy. Pozdravte ako prví!</string>
+    <string name="nc_chat_selected_count">Vybrané: %1$d</string>
+    <string name="nc_chat_selection_message_limit">Môžete vybrať najviac 100 správ</string>
+    <string name="nc_chat_selection_text_limit">Vybrané správy môžu spolu obsahovať najviac 32 000 znakov</string>
     <string name="nc_classified_conversation">Dôverná konverzácia</string>
     <string name="nc_classified_conversation_description">Uzamknutá konverzácia na dôverné témy, s verejným prístupom, hosťami, SIP a nahrávaním zakázanými</string>
     <string name="nc_clear_edit_button">Zrušiť úpravy</string>
@@ -275,6 +278,7 @@
     <string name="nc_delete_message">Zmazať správu</string>
     <string name="nc_delete_message_leaked_to_matterbridge">Správa bola úspešne odstránená, ale mohla uniknúť do iných služieb</string>
     <string name="nc_delete_now">Odstrániť teraz</string>
+    <string name="nc_delete_selected_messages_are_you_sure">Naozaj chcete odstrániť vybrané správy?</string>
     <string name="nc_deleted_user">Používateľ %1$s bol vymazaný</string>
     <string name="nc_deleted_user_display_name">Zmazaný užívateľ</string>
     <string name="nc_demote">Odobrať rolu moderátora</string>
@@ -876,6 +880,12 @@
         <item quantity="few">Zobraziť %d podobné správy</item>
         <item quantity="many">Zobraziť %d podobných správ</item>
         <item quantity="other">Zobraziť %d podobných správ</item>
+    </plurals>
+    <plurals name="nc_delete_selected_messages">
+        <item quantity="one">Odstrániť %d správu</item>
+        <item quantity="few">Odstrániť %d správy</item>
+        <item quantity="many">Odstrániť %d správy</item>
+        <item quantity="other">Odstrániť %d správ</item>
     </plurals>
     <plurals name="nc_conversation_auto_delete_info">
         <item quantity="one">Táto konverzácia bude automaticky vymazaná po %1$d dni nečinnosti</item>
