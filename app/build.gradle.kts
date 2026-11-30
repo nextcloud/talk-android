@@ -43,7 +43,11 @@ val coroutinesVersion = "1.11.0"
 val mockitoKotlinVersion = "6.4.0"
 
 android {
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     namespace = "com.nextcloud.talk"
 
