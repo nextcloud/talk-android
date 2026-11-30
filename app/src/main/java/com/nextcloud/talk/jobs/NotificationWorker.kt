@@ -203,7 +203,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         } else if (isTalkNotification()) {
             logger.d(TAG, "pushMessage.type: " + pushMessage.type)
             when (pushMessage.type) {
-                TYPE_CHAT, TYPE_ROOM, TYPE_RECORDING, TYPE_REMINDER -> handleNonCallPushMessage()
+                in CHAT_OPENING_TYPES -> handleNonCallPushMessage()
                 TYPE_REMOTE_TALK_SHARE -> handleRemoteTalkSharePushMessage()
                 TYPE_CALL -> handleCallPushMessage()
                 else -> Log.e(TAG, pushMessage.type + " is not handled")
@@ -234,14 +234,16 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
     /**
      * Enqueues a [ChatMessageCatchUpWorker] that prefetches the pushed room's messages into the
      * local database so they are instantly visible when the chat is opened from the notification
-     * (or later). For messages in a thread, [threadId] targets the thread so its chat block is
-     * extended. The worker runs independently of this one: the notification is displayed
-     * beforehand and a slow or failing fetch (retried there with backoff) can never delay it.
+     * (or later). Applies to every push type whose notification opens a chat: chat, room,
+     * reminder and recording, whose push id is the room token. For messages in a thread,
+     * [threadId] targets the thread so its chat block is extended. The worker runs independently
+     * of this one: the notification is displayed beforehand and a slow or failing fetch (retried
+     * there with backoff) can never delay it.
      */
     private fun catchUpPushedRoom(threadId: Long?) {
         val roomToken = pushMessage.id
-        if (pushMessage.type != TYPE_CHAT || roomToken == null) {
-            logger.d(TAG, "Skipping message catch-up for pushed room (not a chat push)")
+        if (pushMessage.type !in CHAT_OPENING_TYPES || roomToken == null) {
+            logger.d(TAG, "Skipping message catch-up for pushed room (no chat push)")
             return
         }
         ChatMessageCatchUpWorker.enqueue(applicationContext, user.id!!, roomToken, threadId)
@@ -1425,6 +1427,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         private const val TYPE_REMOTE_TALK_SHARE = "remote_talk_share"
         private const val TYPE_REMINDER = "reminder"
         private const val TYPE_ADMIN_NOTIFICATIONS = "admin_notifications"
+        private val CHAT_OPENING_TYPES = setOf(TYPE_CHAT, TYPE_ROOM, TYPE_RECORDING, TYPE_REMINDER)
         private const val SPREED_APP = "spreed"
         private const val INTERNAL = "internal"
         private const val ADMIN_NOTIFICATION_TALK = "admin_notification_talk"
