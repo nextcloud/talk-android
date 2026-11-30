@@ -350,7 +350,7 @@ dependencies {
     "gplayImplementation"("com.google.android.gms:play-services-base:18.11.1")
     "gplayImplementation"("com.google.firebase:firebase-messaging:26.0.2")
 
-    implementation("org.unifiedpush.android:connector:3.3.5")
+    implementation("org.unifiedpush.android:connector:3.3.6")
     "genericImplementation"("org.unifiedpush.android:embedded-fcm-distributor:3.1.0")
 
     // compose
