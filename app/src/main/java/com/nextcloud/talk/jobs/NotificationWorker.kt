@@ -531,23 +531,14 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
                         showNotification(intent, ncNotification)
                         catchUpPushedRoom(threadId)
+                    } else {
+                        Log.w(TAG, "NC notification response has no notification. Using data from the push itself")
+                        showNotificationFromPushData(intent)
                     }
                 }
 
                 override fun onError(e: Throwable) {
-                    fun setContentsFromPushNotificationSubject() {
-                        if (pushMessage.subject.contains(LINEBREAK)) {
-                            pushMessage.text = pushMessage.subject.substringAfter(LINEBREAK)
-                            pushMessage.subject = pushMessage.subject.substringBefore(LINEBREAK)
-                        }
-                    }
-
-                    setContentsFromPushNotificationSubject()
-                    showNotification(intent, null)
-
-                    // without the server notification the thread id is unknown — still catch up
-                    // the room itself so the pushed message is cached for the main chat
-                    catchUpPushedRoom(threadId = null)
+                    showNotificationFromPushData(intent)
 
                     Log.e(TAG, "Failed to get NC notification. Using decrypted data from push notification itself", e)
                     if (BuildConfig.DEBUG) {
@@ -561,6 +552,20 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                     // unused atm
                 }
             })
+    }
+
+    /**
+     * Shows the notification from the decrypted push alone, with its subject split into subject
+     * and text at the first line break, and catches up the pushed room. The thread is unknown
+     * without the server notification, so the room itself is caught up.
+     */
+    private fun showNotificationFromPushData(intent: Intent) {
+        if (pushMessage.subject.contains(LINEBREAK)) {
+            pushMessage.text = pushMessage.subject.substringAfter(LINEBREAK)
+            pushMessage.subject = pushMessage.subject.substringBefore(LINEBREAK)
+        }
+        showNotification(intent, null)
+        catchUpPushedRoom(threadId = null)
     }
 
     private fun enrichPushMessageByNcNotificationData(
