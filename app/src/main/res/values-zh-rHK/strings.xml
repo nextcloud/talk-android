@@ -194,6 +194,9 @@
     <string name="nc_channel_description">只有主持人可以發佈訊息，其他人只能作出回應</string>
     <string name="nc_channel_only_moderators_can_post">只有主持人可以在此頻道發佈訊息</string>
     <string name="nc_chat_no_messages">尚未有訊息。成為第一個打招呼的人吧！</string>
+    <string name="nc_chat_selected_count">已選：%1$d</string>
+    <string name="nc_chat_selection_message_limit">您可以選取最多 100 則訊息</string>
+    <string name="nc_chat_selection_text_limit">選取的訊息總字數最多可達 32,000 個字元</string>
     <string name="nc_classified_conversation">機密對話</string>
     <string name="nc_classified_conversation_description">用於機密話題的嚴格限制對話，已停用公開存取、訪客、SIP 及錄音功能</string>
     <string name="nc_clear_edit_button">取消編輯</string>
@@ -275,6 +278,7 @@
     <string name="nc_delete_message">刪除訊息</string>
     <string name="nc_delete_message_leaked_to_matterbridge">消息已成功刪除，但可能已分發到其他服務</string>
     <string name="nc_delete_now">立刻刪除</string>
+    <string name="nc_delete_selected_messages_are_you_sure">確定要刪除所選訊息？</string>
     <string name="nc_deleted_user">用户 %1$s 已被移除</string>
     <string name="nc_deleted_user_display_name">已刪除的用戶</string>
     <string name="nc_demote">從主持人降級</string>
@@ -870,6 +874,9 @@
     </plurals>
     <plurals name="see_similar_system_messages">
         <item quantity="other">檢視 %d 則類似的訊息</item>
+    </plurals>
+    <plurals name="nc_delete_selected_messages">
+        <item quantity="other">刪除 %d 則訊息</item>
     </plurals>
     <plurals name="nc_conversation_auto_delete_info">
         <item quantity="other">此對話如無人於%1$d天內互動，將會自動為所有人刪除。</item>
