@@ -168,6 +168,7 @@
     <string name="nc_call_ongoing_notification_end_action">Avsluta samtal</string>
     <string name="nc_call_ongoing_notification_return_action">Återgå till samtalet</string>
     <string name="nc_call_ongoing_notification_screen_sharing">Du delar din skärm</string>
+    <string name="nc_call_participant_bar_scroll_to_start">Scrolla till första deltagaren</string>
     <string name="nc_call_raised_hand">%1$s räckte upp handen</string>
     <string name="nc_call_reconnecting">Återansluter …</string>
     <string name="nc_call_ringing">RINGER</string>
@@ -193,6 +194,9 @@
     <string name="nc_channel_description">Endast moderatorer kan skriva, alla andra kan bara reagera</string>
     <string name="nc_channel_only_moderators_can_post">Endast moderatorer kan skriva i den här kanalen</string>
     <string name="nc_chat_no_messages">Inga meddelanden än. Bli först med att säga hej!</string>
+    <string name="nc_chat_selected_count">Valda: %1$d</string>
+    <string name="nc_chat_selection_message_limit">Du kan välja upp till 100 meddelanden</string>
+    <string name="nc_chat_selection_text_limit">Valda meddelanden kan innehålla upp till 32 000 tecken totalt</string>
     <string name="nc_classified_conversation">Klassificerad konversation</string>
     <string name="nc_classified_conversation_description">Låst konversation för konfidentiella ämnen; offentlig åtkomst, gäster, SIP och inspelningar är inaktiverade</string>
     <string name="nc_clear_edit_button">Avbryt redigering</string>
@@ -274,6 +278,7 @@
     <string name="nc_delete_message">Radera meddelande</string>
     <string name="nc_delete_message_leaked_to_matterbridge">Meddelandet har raderats, men kan ha läckt till andra tjänster</string>
     <string name="nc_delete_now">Ta bort nu</string>
+    <string name="nc_delete_selected_messages_are_you_sure">Är du säker på att du vill ta bort de valda meddelandena?</string>
     <string name="nc_deleted_user">Användare %1$s togs bort</string>
     <string name="nc_deleted_user_display_name">Borttagen användare</string>
     <string name="nc_demote">Degradera från moderator</string>
@@ -328,6 +333,7 @@
     <string name="nc_formatted_message_you">Du: %1$s</string>
     <string name="nc_formatted_message_you_prefix">Du:</string>
     <string name="nc_forward_message">Vidarebefordra</string>
+    <string name="nc_forward_to">Vidarebefordra till</string>
     <string name="nc_forward_to_three_dots">Vidarebefordra till …</string>
     <string name="nc_gallery">Galleri</string>
     <string name="nc_get_from_provider">Har du inte en server än?\nKlicka här för att få en från en leverantör</string>
@@ -584,6 +590,7 @@
     <string name="nc_settings_notifications_declined">Aviseringar är inte tillåtna</string>
     <string name="nc_settings_notifications_granted">Aviseringar beviljade</string>
     <string name="nc_settings_other_notifications_ringtone">Meddelanden</string>
+    <string name="nc_settings_other_sound">Annat ljud…</string>
     <string name="nc_settings_phone_book_integration_desc">Matcha kontakter baserat på telefonnummer för att integrera Talk-genväg i systemkontaktappen</string>
     <string name="nc_settings_phone_book_integration_phone_number_dialog_429">Fel 429 För många förfrågningar</string>
     <string name="nc_settings_phone_book_integration_phone_number_dialog_description">Du kan ställa in ditt telefonnummer så att andra användare kan hitta dig</string>
@@ -640,6 +647,7 @@
     <string name="nc_shared_items_deck_card">Deck-kort</string>
     <string name="nc_shared_items_description">Bilder, filer, röstmeddelanden ...</string>
     <string name="nc_shared_items_empty">Inga delade objekt</string>
+    <string name="nc_shared_items_error">Delade objekt kunde inte läsas in</string>
     <string name="nc_shared_items_location">Plats</string>
     <string name="nc_shared_location">Delad plats</string>
     <string name="nc_shortcut_conversation_deleted">Den här konversationen finns inte längre</string>
@@ -869,6 +877,10 @@
         <item quantity="one">Se %d liknande meddelande</item>
         <item quantity="other">Se %d liknande meddelanden</item>
     </plurals>
+    <plurals name="nc_delete_selected_messages">
+        <item quantity="one">Ta bort %d meddelande</item>
+        <item quantity="other">Ta bort %d meddelanden</item>
+    </plurals>
     <plurals name="nc_conversation_auto_delete_info">
         <item quantity="one">Den här konversationen kommer automatiskt att tas bort för alla om %1$d dag utan aktivitet</item>
         <item quantity="other">Den här konversationen kommer automatiskt att tas bort för alla om %1$d dagar utan aktivitet</item>
@@ -881,4 +893,8 @@
         <item quantity="one">%d röst</item>
         <item quantity="other">%d röster</item>
     </plurals>
-    </resources>
+    <plurals name="nc_conversation_tags_unread_conversations">
+        <item quantity="one">%d konversation med olästa meddelanden</item>
+        <item quantity="other">%d konversationer med olästa meddelanden</item>
+    </plurals>
+</resources>
