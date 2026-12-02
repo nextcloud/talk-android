@@ -467,6 +467,11 @@ class ChatActivity :
                 return
             }
 
+            val inputFragment = supportFragmentManager.findFragmentById(R.id.fragment_container_activity_chat)
+            if ((inputFragment as? MessageInputFragment)?.consumeBack() == true) {
+                return
+            }
+
             if (chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE) {
                 chatViewModel.exitSearchMode()
                 chatToolbarState = chatToolbarState.copy(isSearchMode = false, searchQuery = "")

@@ -817,7 +817,7 @@ class MessageInputFragment : Fragment() {
     private fun showRecordAudioUi(show: Boolean) {
         if (show) {
             restoreKeyboardOnEmojiDismiss = false
-            binding.emojiPicker.isVisible = false
+            hideEmojiPicker()
             val animation: Animation = AlphaAnimation(FULLY_OPAQUE, FULLY_TRANSPARENT)
             animation.duration = ANIMATION_DURATION
             animation.interpolator = LinearInterpolator()
@@ -892,20 +892,39 @@ class MessageInputFragment : Fragment() {
         binding.fragmentMessageInputView.smileyButton.setOnClickListener {
             if (emojiPicker.isVisible) {
                 showKeyboard()
-                emojiPicker.isVisible = false
+                hideEmojiPicker()
             } else {
                 hideKeyboard()
                 emojiPicker.isVisible = true
+                updateSmileyButtonIcon()
             }
-            updateSmileyButtonIcon()
         }
 
         inputEditText.setOnClickListener {
             if (emojiPicker.isVisible) {
-                emojiPicker.isVisible = false
-                updateSmileyButtonIcon()
+                hideEmojiPicker()
             }
         }
+    }
+
+    /**
+     * Closes the emoji picker if it is open, mirroring how back dismisses the soft keyboard.
+     *
+     * @return true if the back event was consumed
+     */
+    fun consumeBack(): Boolean {
+        // isShown also covers the case where ChatActivity hid the whole input container (read-only, lobby, ...)
+        // while the picker itself is still flagged visible; such an unseen picker must not swallow back.
+        if (view == null || !binding.emojiPicker.isShown) {
+            return false
+        }
+        hideEmojiPicker()
+        return true
+    }
+
+    private fun hideEmojiPicker() {
+        binding.emojiPicker.isVisible = false
+        updateSmileyButtonIcon()
     }
 
     private class MessageInputRecentEmojiProvider(context: Context) : RecentEmojiProvider {
