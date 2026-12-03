@@ -478,15 +478,19 @@ class ChatActivity :
                 return
             }
 
-            if (!openedViaNotification && isChatThread()) {
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-            } else {
-                startActivity(
-                    ConversationsListActivity.createInPlaceAccountSwitchIntent(this@ChatActivity, conversationUserId)
-                )
-                finish()
-            }
+            navigateUp()
+        }
+    }
+
+    private fun navigateUp() {
+        if (!openedViaNotification && isChatThread()) {
+            onBackPressedCallback.isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+        } else {
+            startActivity(
+                ConversationsListActivity.createInPlaceAccountSwitchIntent(this, conversationUserId)
+            )
+            finish()
         }
     }
 
@@ -2115,7 +2119,7 @@ class ChatActivity :
                             onSelectionForward = { forwardSelectedMessages() },
                             onSelectionCopy = { copySelectedMessages() },
                             onSelectionDelete = { deleteSelectedMessages() },
-                            onNavigateUp = { onBackPressedDispatcher.onBackPressed() },
+                            onNavigateUp = { navigateUp() },
                             onTitleClick = { showConversationInfoScreen() },
                             onVoiceCall = { startACall(true, false) },
                             onSilentVoiceCall = { startACall(true, true) },

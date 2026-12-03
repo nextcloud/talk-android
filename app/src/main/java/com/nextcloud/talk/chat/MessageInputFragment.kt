@@ -123,7 +123,6 @@ class MessageInputFragment : Fragment() {
     private var typedWhileTypingTimerIsRunning: Boolean = false
     private var typingTimer: CountDownTimer? = null
     private lateinit var chatActivity: ChatActivity
-    private var restoreKeyboardOnEmojiDismiss = false
     private var mentionAutocomplete: Autocomplete<*>? = null
     private var xcounter = 0f
     private var ycounter = 0f
@@ -156,7 +155,6 @@ class MessageInputFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        restoreKeyboardOnEmojiDismiss = false
         super.onDestroyView()
         if (mentionAutocomplete != null && mentionAutocomplete!!.isPopupShowing) {
             mentionAutocomplete?.dismissPopup()
@@ -816,8 +814,7 @@ class MessageInputFragment : Fragment() {
 
     private fun showRecordAudioUi(show: Boolean) {
         if (show) {
-            restoreKeyboardOnEmojiDismiss = false
-            hideEmojiPicker()
+            setEmojiPickerVisible(false)
             val animation: Animation = AlphaAnimation(FULLY_OPAQUE, FULLY_TRANSPARENT)
             animation.duration = ANIMATION_DURATION
             animation.interpolator = LinearInterpolator()
@@ -892,38 +889,35 @@ class MessageInputFragment : Fragment() {
         binding.fragmentMessageInputView.smileyButton.setOnClickListener {
             if (emojiPicker.isVisible) {
                 showKeyboard()
-                hideEmojiPicker()
+                setEmojiPickerVisible(false)
             } else {
                 hideKeyboard()
-                emojiPicker.isVisible = true
-                updateSmileyButtonIcon()
+                setEmojiPickerVisible(true)
             }
         }
 
         inputEditText.setOnClickListener {
             if (emojiPicker.isVisible) {
-                hideEmojiPicker()
+                setEmojiPickerVisible(false)
             }
         }
     }
 
     /**
-     * Closes the emoji picker if it is open, mirroring how back dismisses the soft keyboard.
+     * Hides the emoji picker if it is shown on screen.
      *
-     * @return true if the back event was consumed
+     * @return true if the picker was hidden
      */
     fun consumeBack(): Boolean {
-        // isShown also covers the case where ChatActivity hid the whole input container (read-only, lobby, ...)
-        // while the picker itself is still flagged visible; such an unseen picker must not swallow back.
         if (view == null || !binding.emojiPicker.isShown) {
             return false
         }
-        hideEmojiPicker()
+        setEmojiPickerVisible(false)
         return true
     }
 
-    private fun hideEmojiPicker() {
-        binding.emojiPicker.isVisible = false
+    private fun setEmojiPickerVisible(visible: Boolean) {
+        binding.emojiPicker.isVisible = visible
         updateSmileyButtonIcon()
     }
 
