@@ -16,21 +16,17 @@ class EndCallReceiver : BroadcastReceiver() {
     companion object {
         private val TAG = EndCallReceiver::class.simpleName
         const val END_CALL_ACTION = "com.nextcloud.talk.END_CALL"
-        const val END_CALL_FROM_NOTIFICATION = "com.nextcloud.talk.END_CALL_FROM_NOTIFICATION"
     }
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        if (intent?.action == END_CALL_ACTION) {
+        if (intent?.action == END_CALL_ACTION && context != null) {
             Log.i(TAG, "Received end call broadcast")
-
-            // Stop the foreground service
-            context?.let {
-                CallForegroundService.stop(it)
-
-                // Send broadcast to CallActivity to end the call
-                val endCallIntent = Intent(END_CALL_FROM_NOTIFICATION)
-                endCallIntent.setPackage(context.packageName)
-                context.sendBroadcast(endCallIntent)
+            try {
+                context.startService(
+                    Intent(context, CallForegroundService::class.java).setAction(CallForegroundService.ACTION_END_CALL)
+                )
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Ignoring end-call request while CallForegroundService is not running", e)
             }
         }
     }
