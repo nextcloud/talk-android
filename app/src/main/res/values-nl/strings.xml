@@ -176,14 +176,14 @@
     <string name="nc_conversation_settings">Gespreksinstellingen</string>
     <string name="nc_conversation_tags">Labels</string>
     <string name="nc_conversation_tags_create">Creëer</string>
-    <string name="nc_conversation_tags_delete"> Label verwijderen</string>
+    <string name="nc_conversation_tags_delete">Label verwijderen</string>
     <string name="nc_conversation_tags_empty">Nog geen labels</string>
     <string name="nc_conversation_tags_favorites">Favorieten</string>
     <string name="nc_conversation_tags_filter_all">Alle</string>
     <string name="nc_conversation_tags_manage">Beheer labels</string>
     <string name="nc_conversation_tags_name_hint">Labelnaam</string>
     <string name="nc_conversation_tags_new">Nieuwe label</string>
-    <string name="nc_conversation_tags_rename">Hernoem label</string>
+    <string name="nc_conversation_tags_rename">Label hernoemen</string>
     <string name="nc_conversation_tags_save">Save</string>
     <string name="nc_conversations_empty">Doe mee met een gesprek, of start een nieuw</string>
     <string name="nc_conversations_empty_details">Zeg hallo tegen je vrienden en collega\'s!</string>
@@ -247,6 +247,7 @@
     <string name="nc_federation_no_invitations">Geen wachtende uitnodigingen</string>
     <string name="nc_federation_pending_invitation_hint">Je hebt wachtende uitnodigingen</string>
     <string name="nc_file_browser_back">Terug</string>
+    <string name="nc_file_permission_editable">Bewerkbaar</string>
     <string name="nc_file_storage_permission">Toestemming voor bestandstoegang is vereist</string>
     <string name="nc_filter">Filter gesprekken</string>
     <string name="nc_following_link">Gebruiker die een openbare link volgde</string>
