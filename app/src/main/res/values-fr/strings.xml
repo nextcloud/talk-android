@@ -773,7 +773,7 @@
     <string name="search_icon">Icône de recherche</string>
     <string name="secondsAgo">secondes avant</string>
     <string name="selected_list_item">Sélectionné</string>
-    <string name="send_to">Envoyer a</string>
+    <string name="send_to">Envoyer à</string>
     <string name="send_to_forbidden">Vous n\'êtes pas autorisé à partager du contenu dans cette conversation</string>
     <string name="send_to_three_dots">Envoyer à…</string>
     <string name="send_without_notification">Envoyer sans notification</string>
