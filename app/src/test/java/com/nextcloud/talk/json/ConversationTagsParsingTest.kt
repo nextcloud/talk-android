@@ -26,7 +26,11 @@ import retrofit2.Retrofit
 class ConversationTagsParsingTest {
 
     private val factory = KotlinxSerializationConverterFactory.create()
+    // Without a call factory Retrofit creates an OkHttpClient, which initialises OkHttp's Android platform and
+    // its android.util.Log handler for the rest of the test JVM. The test Log stub has no println(), so later
+    // MockWebServer tests would fail. The converters never make a call, so this factory is never used.
     private val retrofit = Retrofit.Builder()
+        .callFactory { throw UnsupportedOperationException("No calls in converter tests") }
         .baseUrl("https://nextcloud.com")
         .addConverterFactory(factory)
         .build()
