@@ -73,13 +73,13 @@ class MoreCallActionsDialog(private val callActivity: CallActivity) : BottomShee
             binding.callEmojiBar.visibility = View.GONE
         }
 
-        if (callActivity.isAllowedToStartOrStopRecording) {
+        if (callActivity.uiState.isAllowedToStartOrStopRecording) {
             binding.recordCall.visibility = View.VISIBLE
         } else {
             binding.recordCall.visibility = View.GONE
         }
 
-        if (callActivity.isAllowedToRaiseHand) {
+        if (callActivity.uiState.isAllowedToRaiseHand) {
             binding.raiseHand.visibility = View.VISIBLE
         } else {
             binding.raiseHand.visibility = View.GONE
