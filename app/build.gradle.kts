@@ -28,7 +28,7 @@ val coilKtVersion = "2.7.0"
 val daggerVersion = "2.60.1"
 val emojiVersion = "1.7.0"
 val fidoVersion = "4.1.0-patch2"
-val lifecycleVersion = "2.11.0"
+val lifecycleVersion = "2.11.1"
 val maplibreComposeVersion = "0.20.0"
 val okhttpVersion = "5.5.1"
 val markwonVersion = "4.6.2"
@@ -273,6 +273,7 @@ dependencies {
     implementation("com.squareup.retrofit2:adapter-rxjava2:$retrofit2Version")
     implementation("com.squareup.retrofit2:converter-gson:$retrofit2Version")
     implementation("de.mannodermaus.retrofit2:converter-logansquare:1.4.1")
+    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:$retrofit2Version")
 
     implementation("com.google.dagger:dagger:$daggerVersion")
     kapt("com.google.dagger:dagger-compiler:$daggerVersion")
