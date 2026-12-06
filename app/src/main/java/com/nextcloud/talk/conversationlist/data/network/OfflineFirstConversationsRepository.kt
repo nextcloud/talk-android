@@ -142,41 +142,69 @@ class OfflineFirstConversationsRepository @Inject constructor(
     @Suppress("Detekt.TooGenericExceptionCaught")
     override fun getRoom(user: User, roomToken: String): Job =
         scope.launch {
-            try {
-                val requestedAtNanos = System.nanoTime()
-                val model = chatNetworkDataSource.getRoom(user, roomToken)
-                val existingEntity = dao.getConversationForUser(user.id!!, model.token).first()
-                model.hiddenUpcomingEvent = existingEntity?.hiddenUpcomingEvent
-                _conversationFlow.emit(model)
-                // the entry is read again under the lock: a sync may have written it since
-                conversationListUpdater.withServerWriteLock(user.id!!) {
-                    val previous = dao.getConversationForUser(user.id!!, model.token).first()
-                        ?.let { mapOf(it.internalId to it) }.orEmpty()
-                    val entityList = conversationListUpdater.preservePendingLocalState(
-                        previous,
-                        listOf(model.asEntity()),
-                        requestedAtNanos,
-                        user.userId
-                    )
-                    try {
-                        // the write and its mark are one step even if the caller gives up meanwhile
-                        withContext(NonCancellable) {
-                            dao.upsertConversations(user.id!!, entityList)
-                            conversationListUpdater.recordServerWrite(
-                                entityList.map { it.internalId },
-                                requestedAtNanos
-                            )
-                        }
-                    } catch (e: SQLiteConstraintException) {
-                        Log.w(TAG, "Skipping conversation upsert for removed account ${user.id}", e)
-                    }
-                }
-            } catch (e: Exception) {
-                // In case network is offline, the call fails, or getRoom can't resolve a supported
-                // conversation API version (e.g. capabilities not loaded yet)
-                fallBackToLocalConversation(user, roomToken, e)
-            }
+            // a fresh request is newer than every write that held the first response back, so it
+            // applies, and the server's value stands whatever its activity is; the re-request is
+            // made once: a response held back again waits for the next room list sync like before
+            if (fetchRoom(user, roomToken)) fetchRoom(user, roomToken)
         }
+
+    /**
+     * Fetches the room from the server, merges the response into the stored entry and emits the
+     * model; on a failure falls back to the locally stored conversation. Returns whether the merge
+     * held the response back (dropped, or kept with the stored preview), so the entry does not
+     * reflect it — the same cases the room list sync requests again.
+     */
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private suspend fun fetchRoom(user: User, roomToken: String): Boolean {
+        try {
+            val requestedAtNanos = System.nanoTime()
+            val model = chatNetworkDataSource.getRoom(user, roomToken)
+            val existingEntity = dao.getConversationForUser(user.id!!, model.token).first()
+            model.hiddenUpcomingEvent = existingEntity?.hiddenUpcomingEvent
+            _conversationFlow.emit(model)
+            val serverItem = model.asEntity()
+            var heldBack = false
+            // the entry is read again under the lock: a sync may have written it since
+            conversationListUpdater.withServerWriteLock(user.id!!) {
+                val previous = dao.getConversationForUser(user.id!!, model.token).first()
+                    ?.let { mapOf(it.internalId to it) }.orEmpty()
+                val entityList = conversationListUpdater.preservePendingLocalState(
+                    previous,
+                    listOf(serverItem),
+                    requestedAtNanos,
+                    user.userId
+                )
+                heldBack = responseHeldBack(serverItem, entityList)
+                try {
+                    // the write and its mark are one step even if the caller gives up meanwhile
+                    withContext(NonCancellable) {
+                        dao.upsertConversations(user.id!!, entityList)
+                        conversationListUpdater.recordServerWrite(
+                            entityList.map { it.internalId },
+                            requestedAtNanos
+                        )
+                    }
+                } catch (e: SQLiteConstraintException) {
+                    Log.w(TAG, "Skipping conversation upsert for removed account ${user.id}", e)
+                }
+            }
+            return heldBack
+        } catch (e: Exception) {
+            // In case network is offline, the call fails, or getRoom can't resolve a supported
+            // conversation API version (e.g. capabilities not loaded yet)
+            fallBackToLocalConversation(user, roomToken, e)
+            return false
+        }
+    }
+
+    /**
+     * Whether the merge did not take the response's preview: the item was dropped, or kept with
+     * the stored preview (the same test the room list sync uses to request a room again).
+     */
+    private fun responseHeldBack(serverItem: ConversationEntity, mergedItems: List<ConversationEntity>): Boolean =
+        mergedItems.firstOrNull { it.internalId == serverItem.internalId }
+            ?.let { it.lastMessage != serverItem.lastMessage || it.lastActivity != serverItem.lastActivity }
+            ?: true
 
     private suspend fun fallBackToLocalConversation(user: User, roomToken: String, e: Throwable) {
         logger.e(TAG, "Failed to fetch room $roomToken from server", e)

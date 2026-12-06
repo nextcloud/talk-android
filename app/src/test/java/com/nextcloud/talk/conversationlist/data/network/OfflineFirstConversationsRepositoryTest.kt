@@ -709,6 +709,40 @@ class OfflineFirstConversationsRepositoryTest {
         }
 
     @Test
+    fun `a getRoom response that kept the stored preview is requested again`() =
+        runBlocking<Unit> {
+            val stored = conversation(token = ROOM_TOKEN, lastActivity = 5, unreadMessages = 0).asEntity(ACCOUNT_ID)
+            stubStoredConversations(stored)
+            val response = conversation(token = ROOM_TOKEN, lastActivity = 9, unreadMessages = 0)
+            // the stored preview came from a later write, so the merge keeps it instead of the response's
+            wheneverBlocking { conversationListUpdater.preservePendingLocalState(any(), any(), any(), any()) }
+                .thenReturn(listOf(response.asEntity(ACCOUNT_ID).copy(lastActivity = 5)))
+            wheneverBlocking { chatNetworkDataSource.getRoom(any(), any()) }.thenReturn(
+                ConversationModel.mapToConversationModel(response, user())
+            )
+
+            repository.getRoom(user(), ROOM_TOKEN).join()
+
+            verify(chatNetworkDataSource, timeout(AWAIT_TIMEOUT_MILLIS).times(2)).getRoom(any(), eq(ROOM_TOKEN))
+        }
+
+    @Test
+    fun `a getRoom response whose preview was applied is not requested again`() =
+        runBlocking<Unit> {
+            // the last message was deleted: the server's lower activity is legitimate
+            val response = conversation(token = ROOM_TOKEN, lastActivity = 5, unreadMessages = 0)
+            wheneverBlocking { conversationListUpdater.preservePendingLocalState(any(), any(), any(), any()) }
+                .thenReturn(listOf(response.asEntity(ACCOUNT_ID)))
+            wheneverBlocking { chatNetworkDataSource.getRoom(any(), any()) }.thenReturn(
+                ConversationModel.mapToConversationModel(response, user())
+            )
+
+            repository.getRoom(user(), ROOM_TOKEN).join()
+
+            verify(chatNetworkDataSource, after(500)).getRoom(any(), eq(ROOM_TOKEN))
+        }
+
+    @Test
     fun `a conversation that arrives while the request is in flight is not treated as left`() =
         runBlocking {
             val known = conversation(token = "known", lastActivity = 5, unreadMessages = 0).asEntity(ACCOUNT_ID)
