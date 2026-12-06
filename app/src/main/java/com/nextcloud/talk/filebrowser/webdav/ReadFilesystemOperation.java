@@ -82,10 +82,10 @@ public class ReadFilesystemOperation {
 
         final List<BrowserFile> remoteFiles = new ArrayList<>(1 + memberElements.size());
         remoteFiles.add(BrowserFile.Companion.getModelFromResponse(rootElement[0],
-                rootElement[0].getHref().toString().substring(basePath.length())));
+                DavPathUtils.relativePath(rootElement[0].getHref().toString())));
         for (Response memberElement : memberElements) {
             remoteFiles.add(BrowserFile.Companion.getModelFromResponse(memberElement,
-                    memberElement.getHref().toString().substring(basePath.length())));
+                    DavPathUtils.relativePath(memberElement.getHref().toString())));
         }
 
         davResponse.setData(remoteFiles);

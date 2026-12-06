@@ -92,10 +92,7 @@ class ReadFolderListingOperation(okHttpClient: OkHttpClient, currentUser: User, 
             remoteFiles.add(
                 getModelFromResponse(
                     memberElement,
-                    memberElement
-                        .href
-                        .toString()
-                        .substring(basePath.length)
+                    DavPathUtils.relativePath(memberElement.href.toString())
                 )
             )
         }
