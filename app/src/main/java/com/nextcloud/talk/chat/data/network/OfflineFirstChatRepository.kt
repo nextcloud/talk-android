@@ -22,7 +22,6 @@ import com.nextcloud.talk.data.database.model.ChatMessageEntity
 import com.nextcloud.talk.data.database.model.SendStatus
 import com.nextcloud.talk.data.network.NetworkMonitor
 import com.nextcloud.talk.data.user.model.User
-import com.nextcloud.talk.extensions.toIntOrZero
 import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
@@ -86,6 +85,23 @@ class OfflineFirstChatRepository @Inject constructor(
             val timestamp = maxOf(System.currentTimeMillis() / MILLIES, lastPlaceholderTimestampSeconds + 1)
             lastPlaceholderTimestampSeconds = timestamp
             timestamp
+        }
+
+    // Temporary text messages are keyed in the UI by their id and sorted by "timestamp ASC, id ASC" (ChatMessagesDao),
+    // so messages added within the same second, as in a forward of several messages, need distinct ids that grow in
+    // the order of the calls. The time of day counts up for that and becomes the id in createChatMessageEntity.
+    private var lastTemporaryTimeOfDayMillis = 0
+
+    private fun nextTemporaryTimeOfDayMillis(timeOfDayMillis: Int): Int =
+        synchronized(this) {
+            val last = lastTemporaryTimeOfDayMillis
+            val next = if (timeOfDayMillis <= last && last - timeOfDayMillis < TEMPORARY_ID_CLASH_WINDOW_MILLIS) {
+                last + 1
+            } else {
+                timeOfDayMillis
+            }
+            lastTemporaryTimeOfDayMillis = next
+            next
         }
 
     override val messageFlow:
@@ -436,10 +452,6 @@ class OfflineFirstChatRepository @Inject constructor(
 
     override suspend fun updateLocalReadState(lastReadMessage: Int) {
         conversationListUpdater.updateLocalReadState(syncTarget, lastReadMessage)
-    }
-
-    override suspend fun updateLocalUnreadCountOnly(lastReadMessage: Int) {
-        conversationListUpdater.updateLocalUnreadCountOnly(syncTarget, lastReadMessage)
     }
 
     override suspend fun updateLocalUnreadState(lastReadMessage: Int) {
@@ -808,7 +820,7 @@ class OfflineFirstChatRepository @Inject constructor(
                     // "{file}" is the sentinel the server (and rest of this app) uses for "no caption"
                     message = caption.ifEmpty { "{file}" },
                     deleted = false,
-                    token = conversationModel.token,
+                    token = roomToken,
                     actorId = currentUser.userId!!,
                     actorType = EnumActorTypeConverter().convertToString(ParticipantDto.ActorType.USERS),
                     accountId = currentUser.id!!,
@@ -1004,30 +1016,33 @@ class OfflineFirstChatRepository @Inject constructor(
             }
         }
 
-    override suspend fun sendUnsentChatMessages(credentials: String, url: String) {
+    override suspend fun markUnsentMessagesForResend(): List<String> {
         val tempMessages = chatDao.getTempUnsentMessagesForConversation(internalConversationId, threadId).first()
         // File-upload placeholders are also temporary messages, but they must never be resent as plain
         // text here: their "message" field is just the "{file}" sentinel, and a failed/interrupted upload
         // needs a real re-upload, not a bogus text message reusing its referenceId.
-        val unsentTextMessages = tempMessages.filterNot { it.messageParameters?.containsKey("file") == true }
-        unsentTextMessages.sortedBy { it.internalId }.onEach {
-            sendChatMessage(
-                credentials,
-                url,
-                it.message,
-                it.actorDisplayName,
-                it.parentMessageId?.toIntOrZero() ?: 0,
-                it.silent,
-                it.referenceId.orEmpty(),
-                null
-            ).collect { result ->
-                if (result.isSuccess) {
-                    Log.d(TAG, "Sent temp message")
-                } else {
-                    Log.e(TAG, "Failed to send temp message")
+        val unsentTextMessages = tempMessages
+            .filterNot { it.messageParameters?.containsKey("file") == true }
+            .filterNot { it.referenceId.isNullOrEmpty() }
+            // A later temporary message gets a larger id, so messages of the same second keep their order.
+            .sortedWith(compareBy({ it.timestamp }, { it.id }))
+
+        return unsentTextMessages.filter { message ->
+            when (message.sendStatus) {
+                SendStatus.PENDING -> true
+                SendStatus.FAILED -> {
+                    val reset = chatDao.resetFailedTempMessageToPending(
+                        internalConversationId,
+                        message.referenceId!!
+                    ) > 0
+                    if (reset) {
+                        _updateMessageFlow.emit(message.copy(sendStatus = SendStatus.PENDING).toDomainModel())
+                    }
+                    reset
                 }
+                else -> false
             }
-        }
+        }.map { it.referenceId!! }
     }
 
     override suspend fun deleteTempMessage(chatMessage: ChatMessage) {
@@ -1260,10 +1275,11 @@ class OfflineFirstChatRepository @Inject constructor(
         val currentTimeMillis = System.currentTimeMillis()
 
         // only use the time of a day so it can fit into an integer
-        val timeOfDayMillis = SendMessageUtils().timeOfDayMillis(currentTimeMillis)
+        val timeOfDayMillis = nextTemporaryTimeOfDayMillis(SendMessageUtils().timeOfDayMillis(currentTimeMillis))
 
-        // make it negative -> sending the lastReadMessage to server checks "-1 < messageId" to avoid temporary messages
-        val negativeTimeOfDayMillis = timeOfDayMillis * MINUS_ONE
+        // negative -> sending the lastReadMessage to server checks "-1 < messageId" to avoid temporary messages; a
+        // later message gets a larger id, so messages of the same second keep their order
+        val temporaryId = timeOfDayMillis - TEMPORARY_ID_OFFSET
 
         val parentMessageId = if (replyTo != 0) {
             replyTo.toLong()
@@ -1272,13 +1288,13 @@ class OfflineFirstChatRepository @Inject constructor(
         }
 
         val entity = ChatMessageEntity(
-            internalId = "$internalConversationId@_temp_$currentTimeMillis",
+            internalId = "$internalConversationId@_temp_$referenceId",
             internalConversationId = internalConversationId,
-            id = negativeTimeOfDayMillis,
+            id = temporaryId,
             threadId = threadId,
             message = message,
             deleted = false,
-            token = conversationModel.token,
+            token = roomToken,
             actorId = currentUser.userId!!,
             actorType = EnumActorTypeConverter().convertToString(ParticipantDto.ActorType.USERS),
             accountId = currentUser.id!!,
@@ -1307,7 +1323,9 @@ class OfflineFirstChatRepository @Inject constructor(
         private const val MILLIES = 1000L
         private const val INSURANCE_REQUEST_DELAY = 2 * 60 * MILLIES
 
-        private const val MINUS_ONE = -1L
+        // two days, so the id stays negative also for a time of day counted up past midnight
+        private const val TEMPORARY_ID_OFFSET = 2 * 24 * 60 * 60 * MILLIES
+        private const val TEMPORARY_ID_CLASH_WINDOW_MILLIS = 60_000
 
         private const val MESSAGE_TYPE_DELETED = "comment_deleted"
         private const val HTTP_OK = 200

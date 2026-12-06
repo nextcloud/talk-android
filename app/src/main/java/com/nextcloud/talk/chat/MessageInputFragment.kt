@@ -314,12 +314,8 @@ class MessageInputFragment : Fragment() {
                     Log.d(TAG, "isOnline: $isOnline\nconnectionGained: $connectionGained")
                     if (connectionGained) {
                         messageInputViewModel.sendUnsentMessages(
-                            chatActivity.conversationUser!!.getCredentials(),
-                            ApiUtils.getUrlForChat(
-                                chatActivity.chatApiVersion,
-                                chatActivity.conversationUser!!.baseUrl!!,
-                                chatActivity.roomToken
-                            )
+                            userId = chatActivity.conversationUser!!.id!!,
+                            roomToken = chatActivity.roomToken
                         )
                     }
                     handleUI(isOnline)
@@ -476,6 +472,10 @@ class MessageInputFragment : Fragment() {
         }
 
         binding.fragmentMessageInputView.setAttachmentsListener {
+            // A fragment restored after process death exists before the capabilities are loaded again
+            if (!::spreedCapabilities.isInitialized) {
+                return@setAttachmentsListener
+            }
             AttachmentDialog(requireActivity(), requireActivity() as ChatActivity).show()
         }
 
@@ -547,6 +547,9 @@ class MessageInputFragment : Fragment() {
         }
 
         binding.fragmentMessageInputView.button?.setOnLongClickListener {
+            if (!::spreedCapabilities.isInitialized) {
+                return@setOnLongClickListener false
+            }
             showSendButtonMenu()
             true
         }
@@ -1080,20 +1083,10 @@ class MessageInputFragment : Fragment() {
             Spans.MentionChipSpan::class.java
         )
         for (mentionSpan in mentionSpans) {
-            var mentionId = mentionSpan.id
-            val shouldQuote = mentionId.contains(" ") ||
-                mentionId.contains("@") ||
-                mentionId.startsWith("guest/") ||
-                mentionId.startsWith("group/") ||
-                mentionId.startsWith("email/") ||
-                mentionId.startsWith("team/")
-            if (shouldQuote) {
-                mentionId = "\"$mentionId\""
-            }
             editable.replace(
                 editable.getSpanStart(mentionSpan),
                 editable.getSpanEnd(mentionSpan),
-                "@$mentionId"
+                ChatUtils.mentionSyntax(mentionSpan.id)
             )
         }
     }

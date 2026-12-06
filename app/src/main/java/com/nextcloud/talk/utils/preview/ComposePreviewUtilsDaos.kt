@@ -124,6 +124,8 @@ class DummyChatMessagesDaoImpl : ChatMessagesDao {
         sendStatus: SendStatus
     ): Int = 0
 
+    override suspend fun resetFailedTempMessageToPending(internalConversationId: String, referenceId: String): Int = 0
+
     override fun updateMessageText(internalConversationId: String, messageId: Long, message: String): Int = 0
 
     override fun updateChatMessage(message: ChatMessageEntity) {
@@ -335,10 +337,6 @@ class DummyConversationDaoImpl : ConversationsDao {
     ): Int = 0
 
     override suspend fun updateReadState(internalId: String, lastReadMessage: Int, unreadMessages: Int) {
-        /* */
-    }
-
-    override suspend fun updateUnreadMessages(internalId: String, unreadMessages: Int) {
         /* */
     }
 
