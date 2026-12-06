@@ -54,6 +54,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
@@ -64,6 +65,7 @@ import org.mockito.kotlin.whenever
 import org.mockito.kotlin.wheneverBlocking
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import retrofit2.HttpException
 import retrofit2.Response
 
 /**
@@ -437,10 +439,23 @@ class ConversationListFreshnessIntegrationTest {
             seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
             val refreshRequested = CompletableDeferred<Unit>()
             val refreshAnswer = CompletableDeferred<Unit>()
+            var getRoomCalls = 0
             wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
                 refreshRequested.complete(Unit)
-                refreshAnswer.await()
-                ConversationModel.mapToConversationModel(serverRoom(lastActivity = 12, lastRead = 10, unread = 2), user)
+                if (getRoomCalls++ == 0) {
+                    refreshAnswer.await()
+                    ConversationModel.mapToConversationModel(
+                        serverRoom(lastActivity = 12, lastRead = 10, unread = 2),
+                        user
+                    )
+                } else {
+                    // the re-request of a held-back refresh returns the server's current state,
+                    // which is what the sync wrote and whatever moved on since
+                    ConversationModel.mapToConversationModel(
+                        serverRoom(lastActivity = 20, lastRead = 20, unread = 0).apply { hasCall = true },
+                        user
+                    )
+                }
             }
             val refresh = repository.getRoom(user, ROOM_TOKEN)
             refreshRequested.await()
@@ -617,10 +632,19 @@ class ConversationListFreshnessIntegrationTest {
             seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
             val refreshRequested = CompletableDeferred<Unit>()
             val refreshAnswer = CompletableDeferred<Unit>()
+            var getRoomCalls = 0
             wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
                 refreshRequested.complete(Unit)
-                refreshAnswer.await()
-                ConversationModel.mapToConversationModel(serverRoom(lastActivity = 10, lastRead = 10, unread = 0), user)
+                if (getRoomCalls++ == 0) {
+                    refreshAnswer.await()
+                    ConversationModel.mapToConversationModel(
+                        serverRoom(lastActivity = 10, lastRead = 10, unread = 0),
+                        user
+                    )
+                } else {
+                    // the re-request of a held-back refresh finds the room deleted on the server
+                    throw HttpException(Response.error<Any>(404, "".toResponseBody()))
+                }
             }
             val refresh = repository.getRoom(user, ROOM_TOKEN)
             refreshRequested.await()
@@ -687,13 +711,27 @@ class ConversationListFreshnessIntegrationTest {
             seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
             val refreshRequested = CompletableDeferred<Unit>()
             val refreshAnswer = CompletableDeferred<Unit>()
+            var getRoomCalls = 0
             wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
                 refreshRequested.complete(Unit)
-                refreshAnswer.await()
-                ConversationModel.mapToConversationModel(
-                    serverRoom(lastActivity = 10, lastRead = 10, unread = 0).apply { hasCall = true },
-                    user
-                )
+                if (getRoomCalls++ == 0) {
+                    refreshAnswer.await()
+                    ConversationModel.mapToConversationModel(
+                        serverRoom(lastActivity = 10, lastRead = 10, unread = 0).apply { hasCall = true },
+                        user
+                    )
+                } else {
+                    // the re-request of a held-back refresh returns the server's current state,
+                    // which already contains what the catch-up fetched
+                    ConversationModel.mapToConversationModel(
+                        serverRoom(lastActivity = 12, lastRead = 10, unread = 2)
+                            .apply {
+                                hasCall = true
+                                lastMessage = message(12)
+                            },
+                        user
+                    )
+                }
             }
             val refresh = repository.getRoom(user, ROOM_TOKEN)
             refreshRequested.await()
@@ -879,7 +917,13 @@ class ConversationListFreshnessIntegrationTest {
     @Test
     fun `a catch-up during a refresh keeps its unread count while the marker is the same`() {
         runBlocking {
-            refreshAcrossCatchUp(storedLastRead = 10, answer = serverRoom(lastActivity = 10, lastRead = 10, unread = 0))
+            // the re-request of a held-back refresh answers with the server's current state,
+            // which counts the messages the catch-up fetched
+            refreshAcrossCatchUp(
+                storedLastRead = 10,
+                answer = serverRoom(lastActivity = 10, lastRead = 10, unread = 0),
+                currentAnswer = serverRoom(lastActivity = 12, lastRead = 10, unread = 2)
+            )
 
             val conversation = conversationEntity()
             assertEquals(10, conversation.lastReadMessage)
@@ -911,24 +955,30 @@ class ConversationListFreshnessIntegrationTest {
                 storedLastRead = 12,
                 answer = serverRoom(lastActivity = 15, lastRead = 10, unread = 2),
                 storedUnread = 3,
-                fetched = listOf(message(14), message(15))
+                fetched = listOf(message(14), message(15)),
+                // the re-request of a held-back refresh answers with the server's current state,
+                // which counts the messages above the marker
+                currentAnswer = serverRoom(lastActivity = 15, lastRead = 10, unread = 3)
             )
 
             val conversation = conversationEntity()
             assertEquals(10, conversation.lastReadMessage)
-            assertEquals("both counts are lower bounds", 3, conversation.unreadMessages)
+            assertEquals("the re-requested answer confirms the higher count", 3, conversation.unreadMessages)
         }
     }
 
     /**
      * Stores a room, requests a refresh, lets a catch-up that fetches messages 10 to 12 write the room
-     * while the refresh is under way, and then lets the refresh answer with [answer].
+     * while the refresh is under way, and then lets the refresh answer with [answer]. A refresh whose
+     * response is held back is requested again, and [currentAnswer] is what that re-request answers
+     * with; by default it repeats [answer].
      */
     private suspend fun refreshAcrossCatchUp(
         storedLastRead: Int,
         answer: ConversationDto,
         storedUnread: Int = 0,
-        fetched: List<ChatMessageDto> = listOf(message(10), message(11), message(12))
+        fetched: List<ChatMessageDto> = listOf(message(10), message(11), message(12)),
+        currentAnswer: ConversationDto? = null
     ) {
         val user = user(withKeepNotificationsCapability = false)
         seedConversation(lastActivity = 10, lastReadMessage = storedLastRead, unreadMessages = storedUnread)
@@ -937,7 +987,7 @@ class ConversationListFreshnessIntegrationTest {
         wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
             refreshRequested.complete(Unit)
             refreshAnswer.await()
-            ConversationModel.mapToConversationModel(answer, user)
+            ConversationModel.mapToConversationModel(currentAnswer ?: answer, user)
         }
         val refresh = repository().getRoom(user, ROOM_TOKEN)
         refreshRequested.await()
