@@ -4,7 +4,7 @@
     <string name="add_participants">Toevoegen</string>
     <string name="add_to_notes">Toevoegen aan Notities</string>
     <string name="appbar_search_in">Zoeken in %s</string>
-    <string name="appear_offline">Offline weergeven</string>
+    <string name="appear_offline">Als offline weergeven</string>
     <string name="archive_conversation">Gesprek archiveren</string>
     <string name="archive_hint">Wanneer een gesprek wordt gearchiveerd is het standaard verborgen. Selecteer de filter \"Gearchiveerd\" om gearchiveerde gesprekken te zien. Directe vermeldingen worden nog steeds ontvangen.</string>
     <string name="archived">Gearchiveerd</string>
@@ -210,7 +210,7 @@
     <string name="nc_common_copy">Kopiëren</string>
     <string name="nc_common_copy_success">Gekopieerd naar het klembord</string>
     <string name="nc_common_disabled">Uitgeschakeld</string>
-    <string name="nc_common_dismiss">Wissen</string>
+    <string name="nc_common_dismiss">Sluiten</string>
     <string name="nc_common_error_sorry">Sorry, er is iets fout gegaan!</string>
     <string name="nc_common_more">Meer</string>
     <string name="nc_common_more_options">Meer opties</string>
@@ -265,7 +265,7 @@
     <string name="nc_copy_password">Wachtwoord kopiëren</string>
     <string name="nc_create_new_conversation">Nieuw gesprek maken</string>
     <string name="nc_create_poll">Peiling maken</string>
-    <string name="nc_custom_color">Kleur op maat</string>
+    <string name="nc_custom_color">Aangepaste kleur</string>
     <string name="nc_date_header_today">Vandaag</string>
     <string name="nc_date_header_yesterday">Gisteren</string>
     <string name="nc_deep_link_join">Deelnemen</string>
@@ -295,7 +295,7 @@
     <string name="nc_dialog_outdated_client">App is verouderd</string>
     <string name="nc_dialog_outdated_client_description">De app is te oud en wordt niet meer ondersteund door deze server. Werk de app bij.</string>
     <string name="nc_dialog_outdated_client_option_update">Bijwerken</string>
-    <string name="nc_dialog_reauth_or_delete">Wil je dit account opnieuw authenticeren of verwijderen?</string>
+    <string name="nc_dialog_reauth_or_delete">Wil je dit account opnieuw autoriseren of verwijderen?</string>
     <string name="nc_dialog_save_to_storage_content">Het opslaan van deze media naar de lokale opslag betekent dat deze benaderbaar is voor andere apps op je apparaat.</string>
     <string name="nc_dialog_save_to_storage_continue">Doorgaan?</string>
     <string name="nc_dialog_save_to_storage_no">Nee</string>
@@ -368,7 +368,7 @@
     <string name="nc_last_modified">%1$s | Laatst gewijzigd: %2$s</string>
     <string name="nc_leave">Gesprek verlaten</string>
     <string name="nc_leaving_call">Oproep verlaten …</string>
-    <string name="nc_license_summary">GNU General Public Licence, versie 3</string>
+    <string name="nc_license_summary">GNU General Public License, versie 3</string>
     <string name="nc_license_title">Licentie</string>
     <string name="nc_limit_hit">Limiet van %s tekens bereikt</string>
     <string name="nc_lobby">Lobby</string>
@@ -509,7 +509,7 @@
     <string name="nc_reschedule_message_with_notification">Opnieuw plannen met melding</string>
     <string name="nc_reschedule_message_without_notification">Opnieuw plannen zonder melding</string>
     <string name="nc_retry">Opnieuw proberen</string>
-    <string name="nc_room_retention">De ruimte is met succes gereserveerd</string>
+    <string name="nc_room_retention">De ruimte is behouden</string>
     <string name="nc_save_message">Opslaan</string>
     <string name="nc_save_success">Succesvol opgeslagen</string>
     <string name="nc_schedule_message">Bericht plannen</string>
@@ -572,7 +572,7 @@
     <string name="nc_set_new_password">Nieuw wachtwoord instellen</string>
     <string name="nc_set_password">Wachtwoord instellen</string>
     <string name="nc_settings">Instellingen</string>
-    <string name="nc_settings_account_updated">Je al bestaande account werd bijgewerkt, in plaats van een nieuwe aan te maken</string>
+    <string name="nc_settings_account_updated">Je bestaande account is bijgewerkt in plaats van dat er een nieuw is toegevoegd</string>
     <string name="nc_settings_advanced_title">Geavanceerd</string>
     <string name="nc_settings_appearance">Uiterlijk</string>
     <string name="nc_settings_call_ringtone">Oproepen</string>
@@ -625,7 +625,7 @@
     <string name="nc_settings_server_notification_app_not_installed_title">De app Meldingen is niet geïnstalleerd op de server</string>
     <string name="nc_settings_share_report_subtitle">De logboeken en diagnose-informatie delen</string>
     <string name="nc_settings_share_report_title">Diagnoserapport delen</string>
-    <string name="nc_settings_theme_battery_saver">Ingesteld door batterijbespaarder</string>
+    <string name="nc_settings_theme_battery_saver">Ingesteld door batterijbesparing</string>
     <string name="nc_settings_theme_dark">Donker</string>
     <string name="nc_settings_theme_follow_system">Systeemstandaard gebruiken</string>
     <string name="nc_settings_theme_key">thema</string>
@@ -837,7 +837,7 @@
     <string name="unarchive_conversation">Gesprek uit archief halen</string>
     <string name="unarchive_hint">Als een gesprek uit het archief is gehaald, wordt het standaard weer weergegeven.</string>
     <string name="unarchived_conversation">%1$s uit archief gehaald</string>
-    <string name="unban">Uitsluiten opheffen</string>
+    <string name="unban">Blokkering opheffen</string>
     <string name="unifiedpush">UnifiedPush</string>
     <string name="unpin_message">Bericht losmaken</string>
     <string name="unread">Ongelezen</string>
