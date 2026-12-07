@@ -31,7 +31,7 @@ public class DavUtils {
 
     public static final String OC_NAMESPACE = "http://owncloud.org/ns";
     public static final String NC_NAMESPACE = "http://nextcloud.org/ns";
-    public static final String DAV_PATH = "/remote.php/dav/files/";
+    public static final String DAV_PATH = DavPathUtils.DAV_PATH;
 
     public static final String EXTENDED_PROPERTY_NAME_PERMISSIONS = "permissions";
     public static final String EXTENDED_PROPERTY_NAME_REMOTE_ID = "id";
