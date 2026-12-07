@@ -101,7 +101,7 @@
     <string name="menu_item_sort_by_date_oldest_first">Älteste zuerst</string>
     <string name="menu_item_sort_by_name_a_z">A - Z</string>
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
-    <string name="menu_item_sort_by_size_biggest_first">Größste zuerst</string>
+    <string name="menu_item_sort_by_size_biggest_first">Größte zuerst</string>
     <string name="menu_item_sort_by_size_smallest_first">Kleinste zuerst</string>
     <string name="message_copied">Nachricht kopiert</string>
     <string name="message_delete_are_you_sure">Soll diese Nachricht gelöscht werden?</string>
@@ -354,7 +354,7 @@
     <string name="nc_guest_access_resend_invitations_successful">Es wurden erneut Einladungen verschickt.</string>
     <string name="nc_guest_access_share_link">Unterhaltungs-Link teilen</string>
     <string name="nc_hint_enter_a_message">Eine Nachricht eingeben …</string>
-    <string name="nc_ignore_battery_optimization_dialog_text">Die Akkuoptimierung wird nicht ignoriert. Dies sollte geändert werden, um sicherzustellen, dass Benachrichtigungen im Hintergrund funktionieren! Bitte dazu  auf OK klicken und \"Alle Apps\" wählen -> %1$s und anschließend \"Nicht optimieren\" bzw. \"Hintergrundnutzung zulassen -> Uneingeschränkt\" auswählen.</string>
+    <string name="nc_ignore_battery_optimization_dialog_text">Die Akkuoptimierung wird nicht ignoriert. Dies sollte geändert werden, um sicherzustellen, dass Benachrichtigungen im Hintergrund funktionieren! Bitte dazu auf OK klicken und \"Alle Apps\" wählen -> %1$s und anschließend \"Nicht optimieren\" bzw. \"Hintergrundnutzung zulassen -> Uneingeschränkt\" auswählen.</string>
     <string name="nc_ignore_battery_optimization_dialog_title">Batterieoptimierung ignorieren</string>
     <string name="nc_important_conversation">Wichtige Unterhaltung</string>
     <string name="nc_important_conversation_desc">\"Nicht stören\"-Benutzerstatus wird für wichtige Unterhaltungen ignoriert</string>
@@ -505,7 +505,7 @@
     <string name="nc_rename_confirm">Umbenennen</string>
     <string name="nc_reply">Antworten</string>
     <string name="nc_reply_privately">Privat antworten</string>
-    <string name="nc_reply_to_thread">Antwort zum Thema:  %1$s</string>
+    <string name="nc_reply_to_thread">Antwort zum Thema: %1$s</string>
     <string name="nc_reschedule_message_with_notification">Umplanen mit Benachrichtigung</string>
     <string name="nc_reschedule_message_without_notification">Umplanen ohne Benachrichtigung</string>
     <string name="nc_retry">Wiederholen</string>
@@ -551,7 +551,7 @@
     <string name="nc_sent_an_audio_you">Sie haben eine Audio-Datei gesendet.</string>
     <string name="nc_sent_an_image" formatted="true">%1$s hat ein Bild gesendet.</string>
     <string name="nc_sent_an_image_you">Sie haben ein Bild gesendet.</string>
-    <string name="nc_server_connect">Prüfe Verbindung zum Server</string>
+    <string name="nc_server_connect">Verbindung zum Server prüfen</string>
     <string name="nc_server_db_upgrade_needed">Bitte aktualisieren Sie Ihre %1$s Datenbank</string>
     <string name="nc_server_failed_to_import_account">Das ausgewählte Konto konnte nicht importiert werden</string>
     <string name="nc_server_helper_text">Der Link zu Ihrer %1$s Webseite, wenn Sie diese im Browser öffnen.</string>
@@ -564,7 +564,7 @@
     <string name="nc_server_import_accounts_plain">Konten importieren</string>
     <string name="nc_server_maintenance">Bitte den Wartungsmodus von %1$s beenden</string>
     <string name="nc_server_not_installed">Bitte beenden Sie Ihre %1$s Installation</string>
-    <string name="nc_server_testing_connection">Teste Verbindung </string>
+    <string name="nc_server_testing_connection">Verbindung wird getestet</string>
     <string name="nc_server_unsupported">Auf dem Server ist keine unterstützte Talk-App installiert</string>
     <string name="nc_server_url">Serveradresse https://…</string>
     <string name="nc_server_version">%1$s funktioniert nur mit %2$s 13 und höher</string>
@@ -635,7 +635,7 @@
     <string name="nc_settings_typing_status_hpb_description">Der Eingabestatus ist nur verfügbar, wenn ein Hochleistungs-Backend (HPB) verwendet wird.</string>
     <string name="nc_settings_typing_status_title">Schreibstatus</string>
     <string name="nc_settings_use_credentials_title">Proxy erfordert eine Authentifizierung</string>
-    <string name="nc_settings_warning">Warnung</string>
+    <string name="nc_settings_warning">Achtung</string>
     <string name="nc_settings_wrong_account">Nur das aktuelle Konto kann reautorisiert werden</string>
     <string name="nc_share_contact">Kontakt teilen</string>
     <string name="nc_share_contact_permission">Leseberechtigung für Kontakte erforderlich</string>
@@ -655,8 +655,8 @@
     <string name="nc_shortcut_created">Tastaturkürzel erstellt</string>
     <string name="nc_show_ecosystem_description">Nextcloud-App-Vorschläge im Konten-Auswahldialog</string>
     <string name="nc_show_ecosystem_title">App-Umschalter anzeigen</string>
-    <string name="nc_show_notification_warning_description">Wenn Benachrichtigungen nicht korrekt konfiguriert sind, zeige regelmäßig eine Warnung</string>
-    <string name="nc_show_notification_warning_title">Zeige regelmäßige Benachrichtigungswarnung</string>
+    <string name="nc_show_notification_warning_description">Wenn Benachrichtigungen nicht korrekt eingerichtet sind, regelmäßig eine Warnung anzeigen</string>
+    <string name="nc_show_notification_warning_title">Regelmäßige Benachrichtigungswarnung anzeigen</string>
     <string name="nc_sort_by">Sortieren nach</string>
     <string name="nc_start_group_chat">Gruppenchat starten</string>
     <string name="nc_start_screen_sharing">Bildschirm teilen</string>
@@ -862,7 +862,7 @@
     <string name="user_info_role">Rolle</string>
     <string name="user_info_twitter">X</string>
     <string name="user_info_website">Webseite</string>
-    <string name="userinfo_error_text">Persönliche Nutzerinformationen konnten nicht geladen werden</string>
+    <string name="userinfo_error_text">Persönliche Benutzerinformationen konnten nicht geladen werden.</string>
     <string name="userinfo_no_info_headline">Keine persönlichen Informationen eingestellt</string>
     <string name="userinfo_no_info_text">Fügen Sie Name, Bild und Kontaktdaten auf Ihrer Profilseite hinzu.</string>
     <string name="video_call">Videoanruf</string>
