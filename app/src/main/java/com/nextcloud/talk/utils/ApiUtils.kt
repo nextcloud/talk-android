@@ -253,6 +253,9 @@ object ApiUtils {
     fun getUrlForCall(version: Int, baseUrl: String?, token: String): String =
         getUrlForApi(version, baseUrl) + "/call/" + token
 
+    fun getUrlForCallNotificationState(version: Int, baseUrl: String?, token: String): String =
+        getUrlForCall(version, baseUrl, token) + "/notification-state"
+
     fun getUrlForChat(version: Int, baseUrl: String?, token: String): String =
         getUrlForApi(version, baseUrl) + "/chat/" + token
 

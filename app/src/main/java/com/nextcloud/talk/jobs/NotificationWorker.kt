@@ -54,15 +54,19 @@ import com.nextcloud.talk.BuildConfig
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.CallActivity
 import com.nextcloud.talk.api.NcApi
+import com.nextcloud.talk.api.NcApiCoroutines
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.application.NextcloudTalkApplication.Companion.sharedApplication
 import com.nextcloud.talk.arbitrarystorage.ArbitraryStorageManager
+import com.nextcloud.talk.call.CallRingState
+import com.nextcloud.talk.call.IncomingCallRingWatcher
 import com.nextcloud.talk.call.TelecomManager
 import com.nextcloud.talk.callnotification.CallNotificationActivity
 import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.chat.data.network.ChatNetworkDataSource
 import com.nextcloud.talk.conversationlist.ConversationsListActivity
 import com.nextcloud.talk.conversationlist.DirectShareHelper
+import com.nextcloud.talk.dagger.modules.ApplicationScope
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.invitation.InvitationsActivity
 import com.nextcloud.talk.logger.Logger
@@ -71,7 +75,6 @@ import com.nextcloud.talk.models.json.chat.ChatUtils.Companion.getParsedMessage
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.notifications.NotificationOverall
 import com.nextcloud.talk.models.json.participants.ParticipantDto
-import com.nextcloud.talk.models.json.participants.ParticipantsOverall
 import com.nextcloud.talk.models.json.push.DecryptedPushMessageDto
 import com.nextcloud.talk.models.json.push.NotificationUserDto
 import com.nextcloud.talk.receivers.DeclineCallReceiver
@@ -96,6 +99,7 @@ import com.nextcloud.talk.utils.NotificationUtils.loadAvatarSync
 import com.nextcloud.talk.utils.ParticipantPermissions
 import com.nextcloud.talk.utils.PushUtils
 import com.nextcloud.talk.utils.ShortcutManagerHelper
+import com.nextcloud.talk.utils.SpreedFeatures
 import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_DISMISS_RECORDING_URL
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FROM_NOTIFICATION_START_CALL
@@ -111,10 +115,11 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SHARE_RECORDING_TO_CHAT_UR
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SYSTEM_NOTIFICATION_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_THREAD_ID
 import com.nextcloud.talk.utils.preferences.AppPreferences
-import io.reactivex.Observable
 import io.reactivex.Observer
 import io.reactivex.disposables.Disposable
-import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.JavaNetCookieJar
 import okhttp3.OkHttpClient
@@ -123,7 +128,6 @@ import java.net.CookieManager
 import java.security.InvalidKeyException
 import java.security.NoSuchAlgorithmException
 import java.security.PrivateKey
-import java.util.concurrent.TimeUnit
 import java.util.zip.CRC32
 import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
@@ -157,11 +161,16 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
     @Inject
     lateinit var userManager: UserManager
 
+    @Inject
+    @field:ApplicationScope
+    lateinit var appScope: CoroutineScope
+
     @JvmField
     @Inject
     var okHttpClient: OkHttpClient? = null
     private lateinit var credentials: String
     private lateinit var ncApi: NcApi
+    private lateinit var ncApiCoroutines: NcApiCoroutines
     private lateinit var pushMessage: DecryptedPushMessageDto
     private lateinit var user: User
     private var context: Context? = null
@@ -420,15 +429,15 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     private fun initNcApiAndCredentials() {
         credentials = user.getCredentials()
-        ncApi = retrofit!!.newBuilder().client(
+        val retrofitWithOwnCookies = retrofit!!.newBuilder().client(
             okHttpClient!!.newBuilder().cookieJar(
                 JavaNetCookieJar(
                     CookieManager()
                 )
             ).build()
-        ).build().create(
-            NcApi::class.java
-        )
+        ).build()
+        ncApi = retrofitWithOwnCookies.create(NcApi::class.java)
+        ncApiCoroutines = retrofitWithOwnCookies.create(NcApiCoroutines::class.java)
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -1236,102 +1245,58 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     /**
      * Polls whether the call still rings for the user, and withdraws it once the caller hung up, the user joined on
-     * another device or the ring timed out.
+     * another device or the ring timed out, see [IncomingCallRingWatcher].
      *
      * The call waits for the user while its notification is shown or Telecom still has it unattended
      * ([TelecomManager.isWaitingForUser]). The latter also covers a missing notification (no notification permission)
      * and a call answered via Telecom whose call screen was never opened.
      */
-    @Suppress("LongMethod")
     private fun checkIfCallIsActive(conversation: ConversationModel, telecomRegistrationId: String) {
         Log.d(TAG, "checkIfCallIsActive")
-        var hasParticipantsInCall = true
-        var inCallOnDifferentDevice = false
-
-        val apiVersion = ApiUtils.getConversationApiVersion(
-            user,
-            intArrayOf(ApiUtils.API_V4, 1)
+        val notificationId = pushMessage.timestamp.toInt()
+        val ringWatcher = IncomingCallRingWatcher(
+            checkRing = ::checkCallRingState,
+            isWaitingForUser = {
+                NotificationUtils.isNotificationVisible(context, notificationId) ||
+                    telecomManager.isWaitingForUser(telecomRegistrationId)
+            }
         )
 
-        val notificationId = pushMessage.timestamp.toInt()
-        val isWaitingForUser = {
-            NotificationUtils.isNotificationVisible(context, notificationId) ||
-                telecomManager.isWaitingForUser(telecomRegistrationId)
-        }
-        var isCallWaitingForUser = true
-        var isWithdrawn = false
-
-        // TelecomManager applies the withdrawal on the main thread, so its state may still lag behind here
-        fun withdrawCall(disconnectCause: Int, reportMissed: Boolean) {
-            if (isWithdrawn) {
-                return
-            }
-            isWithdrawn = true
-            isCallWaitingForUser = false
+        appScope.launch {
+            val ringEnd = ringWatcher.awaitRingEnd() ?: return@launch
+            Log.d(TAG, "call stopped ringing: $ringEnd")
+            val isMissed = ringEnd == CallRingState.MISSED
             // the user picked up via Telecom, so the call was not missed
-            if (reportMissed && !telecomManager.isAnsweredNotTakenOver(telecomRegistrationId)) {
+            if (isMissed && !telecomManager.isAnsweredNotTakenOver(telecomRegistrationId)) {
                 showMissedCallNotification(conversation)
             }
+            val disconnectCause = if (isMissed) DisconnectCause.MISSED else DisconnectCause.REMOTE
+            // TelecomManager applies the withdrawal on the main thread, so its state may still lag behind here
             telecomManager.endUnattendedIncomingCall(telecomRegistrationId, disconnectCause)
             removeNotification(notificationId)
         }
-
-        ncApi.getPeersForCall(
-            credentials,
-            ApiUtils.getUrlForCall(
-                apiVersion,
-                user.baseUrl!!,
-                pushMessage.id!!
-            )
-        )
-            .repeatWhen { completed ->
-                completed.zipWith(Observable.range(TIMER_START, TIMER_COUNT)) { _, i -> i }
-                    .flatMap { Observable.timer(TIMER_DELAY, TimeUnit.SECONDS) }
-                    .takeWhile { isCallWaitingForUser && hasParticipantsInCall && !inCallOnDifferentDevice }
-            }
-            .subscribeOn(Schedulers.io())
-            .subscribe(object : Observer<ParticipantsOverall> {
-                override fun onSubscribe(d: Disposable) = Unit
-
-                override fun onNext(participantsOverall: ParticipantsOverall) {
-                    val participantList: List<ParticipantDto> = participantsOverall.ocs!!.data!!
-                    hasParticipantsInCall = participantList.isNotEmpty()
-                    if (hasParticipantsInCall) {
-                        for (participant in participantList) {
-                            if (participant.actorId == user.userId &&
-                                participant.actorType == ParticipantDto.ActorType.USERS
-                            ) {
-                                inCallOnDifferentDevice = true
-                                break
-                            }
-                        }
-                    }
-                    if (inCallOnDifferentDevice) {
-                        Log.d(TAG, "inCallOnDifferentDevice is true")
-                        withdrawCall(DisconnectCause.REMOTE, reportMissed = false)
-                    }
-
-                    if (!hasParticipantsInCall) {
-                        Log.d(TAG, "no participants in call")
-                        withdrawCall(DisconnectCause.MISSED, reportMissed = true)
-                    }
-
-                    if (!isWithdrawn) {
-                        isCallWaitingForUser = isWaitingForUser()
-                    }
-                }
-
-                override fun onError(e: Throwable) {
-                    Log.e(TAG, "Error in getPeersForCall", e)
-                    withdrawCall(DisconnectCause.MISSED, reportMissed = isCallWaitingForUser)
-                }
-
-                override fun onComplete() {
-                    // this state can be reached when call timeout is reached.
-                    withdrawCall(DisconnectCause.MISSED, reportMissed = isCallWaitingForUser)
-                }
-            })
     }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun checkCallRingState(): CallRingState =
+        try {
+            val roomToken = pushMessage.id!!
+            if (user.hasSpreedFeatureCapability(SpreedFeatures.CALL_NOTIFICATION_STATE_API.value)) {
+                val url = ApiUtils.getUrlForCallNotificationState(ApiUtils.API_V4, user.baseUrl, roomToken)
+                val response = ncApiCoroutines.getCallNotificationState(credentials, url)
+                IncomingCallRingWatcher.ringStateOfNotificationState(response.code())
+            } else {
+                val apiVersion = ApiUtils.getConversationApiVersion(user, intArrayOf(ApiUtils.API_V4, 1))
+                val url = ApiUtils.getUrlForCall(apiVersion, user.baseUrl, roomToken)
+                val response = ncApiCoroutines.getPeersForCall(credentials, url)
+                IncomingCallRingWatcher.ringStateOfPeers(response.code(), response.body()?.ocs?.data, user.userId)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to check whether the call still rings", e)
+            CallRingState.RINGING
+        }
 
     fun showMissedCallNotification(conversation: ConversationModel) {
         val isOngoingCallNotificationVisible = NotificationUtils.isNotificationVisible(
@@ -1436,9 +1401,6 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         private const val SPREED_APP = "spreed"
         private const val INTERNAL = "internal"
         private const val ADMIN_NOTIFICATION_TALK = "admin_notification_talk"
-        private const val TIMER_START = 1
-        private const val TIMER_COUNT = 12
-        private const val TIMER_DELAY: Long = 5
         private const val LINEBREAK: String = "\n"
         private const val ANSWER_VOICE_REQUEST_OFFSET = 1
         private const val ANSWER_VIDEO_REQUEST_OFFSET = 2
