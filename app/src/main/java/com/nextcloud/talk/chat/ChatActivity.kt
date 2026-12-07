@@ -91,7 +91,6 @@ import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.BaseActivity
 import com.nextcloud.talk.activities.CallActivity
 import com.nextcloud.talk.adapters.messages.CallStartedMessageInterface
-import com.nextcloud.talk.api.NcApi
 import com.nextcloud.talk.api.NcApiCoroutines
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.attachmentpreview.FileAttachmentPreviewFragment
@@ -148,7 +147,6 @@ import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.participants.ParticipantDto
-import com.nextcloud.talk.models.json.signaling.settings.SignalingSettingsOverall
 import com.nextcloud.talk.models.json.threads.ThreadInfoDto
 import com.nextcloud.talk.polls.ui.PollCreateDialogFragment
 import com.nextcloud.talk.polls.ui.PollMainDialogFragment
@@ -217,17 +215,13 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SWITCH_TO_ROOM
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_THREAD_ID
 import com.nextcloud.talk.utils.keepContentOutOfDisplayCutout
 import com.nextcloud.talk.utils.permissions.PlatformPermissionUtil
-import com.nextcloud.talk.utils.rx.DisposableSet
 import com.nextcloud.talk.utils.setExpeditedIfSupported
 import com.nextcloud.talk.utils.singletons.ApplicationWideCurrentRoomHolder
 import com.nextcloud.talk.webrtc.Globals
 import com.nextcloud.talk.webrtc.WebSocketConnectionHelper
 import com.nextcloud.talk.webrtc.WebSocketInstance
 import com.otaliastudios.autocomplete.Autocomplete
-import io.reactivex.Observer
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.disposables.Disposable
-import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -269,9 +263,6 @@ class ChatActivity :
     var active = false
 
     private lateinit var binding: ActivityChatBinding
-
-    @Inject
-    lateinit var ncApi: NcApi
 
     @Inject
     lateinit var ncApiCoroutines: NcApiCoroutines
@@ -377,8 +368,6 @@ class ChatActivity :
 
     override val view: View
         get() = binding.root
-
-    val disposables = DisposableSet()
 
     var sessionIdAfterRoomJoined: String? = null
 
@@ -2952,8 +2941,6 @@ class ChatActivity :
         if (actionBar != null) {
             actionBar?.setIcon(null)
         }
-
-        disposables.dispose()
     }
 
     private fun joinRoomWithPassword() {
@@ -3019,60 +3006,7 @@ class ChatActivity :
         }
 
         if (currentConversation!!.remoteServer?.isNotEmpty() == true) {
-            val apiVersion = ApiUtils.getSignalingApiVersion(conversationUser!!, intArrayOf(ApiUtils.API_V3, 2, 1))
-            ncApi.getSignalingSettings(
-                credentials,
-                ApiUtils.getUrlForSignalingSettings(apiVersion, conversationUser!!.baseUrl, roomToken)
-            )
-                .subscribeOn(Schedulers.io())
-                ?.observeOn(AndroidSchedulers.mainThread())
-                ?.subscribe(object : Observer<SignalingSettingsOverall> {
-                    override fun onSubscribe(d: Disposable) {
-                        disposables.add(d)
-                    }
-
-                    override fun onNext(signalingSettingsOverall: SignalingSettingsOverall) {
-                        if (signalingSettingsOverall.ocs!!.settings!!.externalSignalingServer == null ||
-                            signalingSettingsOverall.ocs!!.settings!!.externalSignalingServer?.isEmpty() == true
-                        ) {
-                            return
-                        }
-
-                        externalSignalingServer = ExternalSignalingServer()
-                        externalSignalingServer!!.externalSignalingServer = signalingSettingsOverall.ocs!!.settings!!
-                            .externalSignalingServer
-                        externalSignalingServer!!.externalSignalingTicket = signalingSettingsOverall.ocs!!.settings!!
-                            .externalSignalingTicket
-                        externalSignalingServer!!.federation = signalingSettingsOverall.ocs!!.settings!!.federation
-
-                        webSocketInstance = WebSocketConnectionHelper.getExternalSignalingInstanceForServer(
-                            externalSignalingServer!!.externalSignalingServer,
-                            conversationUser,
-                            externalSignalingServer!!.externalSignalingTicket,
-                            TextUtils.isEmpty(credentials)
-                        )
-
-                        if (webSocketInstance != null) {
-                            webSocketInstance?.joinRoomWithRoomTokenAndSession(
-                                roomToken,
-                                sessionIdAfterRoomJoined,
-                                externalSignalingServer?.federation
-                            )
-                        }
-
-                        signalingMessageSender = webSocketInstance?.signalingMessageSender
-                        webSocketInstance?.getSignalingMessageReceiver()?.addListener(localParticipantMessageListener)
-                        webSocketInstance?.getSignalingMessageReceiver()?.addListener(conversationMessageListener)
-                    }
-
-                    override fun onError(e: Throwable) {
-                        Log.e(TAG, e.message, e)
-                    }
-
-                    override fun onComplete() {
-                        // unused atm
-                    }
-                })
+            lifecycleScope.launch { setupFederatedWebsocket() }
         } else {
             webSocketInstance = WebSocketConnectionHelper.getWebSocketInstanceForUser(conversationUser!!)
 
@@ -3090,6 +3024,43 @@ class ChatActivity :
                 Log.d(TAG, "webSocketInstance not set up. This is only expected when not using the HPB")
             }
         }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun setupFederatedWebsocket() {
+        val apiVersion = ApiUtils.getSignalingApiVersion(conversationUser, intArrayOf(ApiUtils.API_V3, 2, 1))
+        val settings = try {
+            ncApiCoroutines.getSignalingSettings(
+                credentials,
+                ApiUtils.getUrlForSignalingSettings(apiVersion, conversationUser.baseUrl, roomToken)
+            ).ocs?.settings
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, e.message, e)
+            return
+        }
+        if (settings?.externalSignalingServer.isNullOrEmpty()) {
+            return
+        }
+
+        val server = ExternalSignalingServer()
+        server.externalSignalingServer = settings.externalSignalingServer
+        server.externalSignalingTicket = settings.externalSignalingTicket
+        server.federation = settings.federation
+        externalSignalingServer = server
+
+        webSocketInstance = WebSocketConnectionHelper.getExternalSignalingInstanceForServer(
+            server.externalSignalingServer,
+            conversationUser,
+            server.externalSignalingTicket,
+            TextUtils.isEmpty(credentials)
+        )
+        webSocketInstance?.joinRoomWithRoomTokenAndSession(roomToken, sessionIdAfterRoomJoined, server.federation)
+
+        signalingMessageSender = webSocketInstance?.signalingMessageSender
+        webSocketInstance?.getSignalingMessageReceiver()?.addListener(localParticipantMessageListener)
+        webSocketInstance?.getSignalingMessageReceiver()?.addListener(conversationMessageListener)
     }
 
     // this is triggered too often when scrolling. Must be made sure it's triggered only once.

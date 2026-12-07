@@ -132,8 +132,8 @@ class RepositoryModule {
     fun translateRepository(ncApi: NcApi): TranslateRepository = TranslateRepositoryImpl(ncApi)
 
     @Provides
-    fun provideChatNetworkDataSource(ncApi: NcApi, ncApiCoroutines: NcApiCoroutines): ChatNetworkDataSource =
-        RetrofitChatNetwork(ncApi, ncApiCoroutines)
+    fun provideChatNetworkDataSource(ncApiCoroutines: NcApiCoroutines): ChatNetworkDataSource =
+        RetrofitChatNetwork(ncApiCoroutines)
 
     @Provides
     fun provideConversationsNetworkDataSource(ncApi: NcApi): ConversationsNetworkDataSource =

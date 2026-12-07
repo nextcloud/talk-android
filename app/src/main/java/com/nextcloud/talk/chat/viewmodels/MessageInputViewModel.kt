@@ -28,7 +28,6 @@ import com.nextcloud.talk.models.MessageDraft
 import com.nextcloud.talk.models.json.chat.ChatOverallSingleMessage
 import com.nextcloud.talk.models.json.chat.ChatUtils
 import com.nextcloud.talk.utils.message.SendMessageUtils
-import io.reactivex.disposables.Disposable
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -82,7 +81,6 @@ class MessageInputViewModel :
     lateinit var chatRepository: ChatMessageRepository
     lateinit var chatNetworkDataSource: ChatNetworkDataSource
     lateinit var currentLifeCycleFlag: LifeCycleFlag
-    val disposableSet = mutableSetOf<Disposable>()
 
     // Serializes addTemporaryMessage()+SendMessageWorker.enqueue() across sendChatMessage() calls.
     // Without it, several messages sent in quick succession each await their own independent local
@@ -105,8 +103,6 @@ class MessageInputViewModel :
     override fun onPause(owner: LifecycleOwner) {
         super.onPause(owner)
         currentLifeCycleFlag = LifeCycleFlag.PAUSED
-        disposableSet.forEach { disposable -> disposable.dispose() }
-        disposableSet.clear()
         audioRecorderManager.handleOnPause()
         mediaPlayerManager.handleOnPause()
     }

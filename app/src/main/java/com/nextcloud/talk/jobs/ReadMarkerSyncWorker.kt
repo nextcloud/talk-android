@@ -95,7 +95,6 @@ class ReadMarkerSyncWorker(context: Context, workerParams: WorkerParameters) :
             )
             Log.d(TAG, "Sending read marker $lastReadMessage for room $roomToken")
             val httpResponse = chatNetworkDataSource.setChatReadMarker(credentials, url, lastReadMessage)
-                .blockingSingle()
             check(httpResponse.isSuccessful) { "HTTP ${httpResponse.code()}" }
             httpResponse
         } catch (e: CancellationException) {
