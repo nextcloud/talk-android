@@ -1270,15 +1270,14 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
     private fun checkIfCallIsActive(conversation: ConversationModel, telecomRegistrationId: String) {
         Log.d(TAG, "checkIfCallIsActive")
         val notificationId = pushMessage.timestamp.toInt()
-        val isWaitingForUser = {
+        val ringWatcher = IncomingCallRingWatcher(::checkCallRingState, isCallWaitingForUser = {
             NotificationUtils.isNotificationVisible(context, notificationId) ||
                 telecomManager.isWaitingForUser(telecomRegistrationId)
-        }
-        val ringWatcher = IncomingCallRingWatcher(::checkCallRingState, isWaitingForUser)
+        })
 
         fun withdrawCall(ringEnd: CallRingState) {
             // the user answered or declined it on this device meanwhile
-            if (!isWaitingForUser()) {
+            if (!ringWatcher.isWaitingForUser()) {
                 return
             }
             Log.d(TAG, "call stopped ringing: $ringEnd")

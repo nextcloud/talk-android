@@ -37,7 +37,7 @@ class RingingCallRegistryTest {
                 checks++
                 serverState
             },
-            isWaitingForUser = { isWaitingForUser }
+            isCallWaitingForUser = { isWaitingForUser }
         )
     }
 
@@ -51,7 +51,7 @@ class RingingCallRegistryTest {
         runTest {
             val call = RingingCall()
             val job = ring(call)
-            advanceTimeBy(6_000)
+            advanceTimeBy(3 * IncomingCallRingWatcher.CHECK_INTERVAL_MILLIS)
             val checksBeforeDelete = call.checks
 
             assertTrue(registry.withdraw(USER, NOTIFICATION))
@@ -113,6 +113,22 @@ class RingingCallRegistryTest {
         }
 
     @Test
+    fun `a push delivered twice keeps both rings withdrawable`() =
+        runTest {
+            val first = RingingCall()
+            val duplicate = RingingCall()
+            ring(first)
+            ring(duplicate)
+
+            first.serverState = CallRingState.MISSED
+            advanceTimeBy(IncomingCallRingWatcher.CHECK_INTERVAL_MILLIS + 1)
+            assertEquals(listOf(CallRingState.MISSED), first.withdrawals)
+
+            assertTrue(registry.withdraw(USER, NOTIFICATION))
+            assertEquals(listOf(CallRingState.ENDED), duplicate.withdrawals)
+        }
+
+    @Test
     fun `a delete of all notifications withdraws all ringing calls of the account`() =
         runTest {
             val first = RingingCall()
@@ -151,7 +167,7 @@ class RingingCallRegistryTest {
                     isChecking.countDown()
                     CallRingState.MISSED
                 },
-                isWaitingForUser = { true }
+                isCallWaitingForUser = { true }
             )
             val deleter = thread {
                 isChecking.await()

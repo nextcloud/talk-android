@@ -10,6 +10,7 @@ import com.nextcloud.talk.models.json.participants.ParticipantDto
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the server says about an incoming call that rings for the user. */
 enum class CallRingState {
@@ -30,10 +31,24 @@ enum class CallRingState {
  */
 class IncomingCallRingWatcher(
     private val checkRing: suspend () -> CallRingState,
-    private val isWaitingForUser: () -> Boolean,
+    private val isCallWaitingForUser: () -> Boolean,
     private val maxRingTimeMillis: Long = MAX_RING_TIME_MILLIS,
     private val checkIntervalMillis: Long = CHECK_INTERVAL_MILLIS
 ) {
+    private val hasWaitedForUser = AtomicBoolean(false)
+
+    /**
+     * Whether the call waits for the user on this device. Posting its notification and registering it with Telecom
+     * take effect asynchronously, so it counts as waiting until it did so once.
+     */
+    fun isWaitingForUser(): Boolean {
+        if (isCallWaitingForUser()) {
+            hasWaitedForUser.set(true)
+            return true
+        }
+        return !hasWaitedForUser.get()
+    }
+
     /**
      * Returns [CallRingState.MISSED] or [CallRingState.ENDED] when the ring has to be withdrawn, and null when the
      * call no longer waits for the user on this device, e.g. because they answered or declined it here.

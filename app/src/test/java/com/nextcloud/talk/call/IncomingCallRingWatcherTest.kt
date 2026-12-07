@@ -6,6 +6,8 @@
  */
 package com.nextcloud.talk.call
 
+import com.nextcloud.talk.call.IncomingCallRingWatcher.Companion.CHECK_INTERVAL_MILLIS
+import com.nextcloud.talk.call.IncomingCallRingWatcher.Companion.MAX_RING_TIME_MILLIS
 import com.nextcloud.talk.call.IncomingCallRingWatcher.Companion.ringStateOfNotificationState
 import com.nextcloud.talk.call.IncomingCallRingWatcher.Companion.ringStateOfPeers
 import com.nextcloud.talk.models.json.participants.ParticipantDto
@@ -31,20 +33,35 @@ class IncomingCallRingWatcherTest {
                 delay(requestDurationMillis)
                 answers(checkTimes.size)
             },
-            isWaitingForUser = isWaitingForUser
+            isCallWaitingForUser = isWaitingForUser
         )
         return watcher to checkTimes
     }
 
     @Test
-    fun `checks right away and then five seconds after each answer`() =
+    fun `checks right away and then the check interval after each answer`() =
         runTest {
-            val (watcher, checkTimes) = watcher(requestDurationMillis = 2_000) { check ->
+            val requestDuration = 300L
+            val (watcher, checkTimes) = watcher(requestDurationMillis = requestDuration) { check ->
                 if (check == 3) CallRingState.ENDED else CallRingState.RINGING
             }
 
             assertEquals(CallRingState.ENDED, watcher.awaitRingEnd())
-            assertEquals(listOf(0L, 7_000L, 14_000L), checkTimes)
+            val step = requestDuration + CHECK_INTERVAL_MILLIS
+            assertEquals(listOf(0L, step, 2 * step), checkTimes)
+        }
+
+    @Test
+    fun `keeps checking while the call notification is not posted yet`() =
+        runTest {
+            var isPosted = false
+            val (watcher, checkTimes) = watcher(isWaitingForUser = { isPosted }) { check ->
+                isPosted = true
+                if (check == 2) CallRingState.ENDED else CallRingState.RINGING
+            }
+
+            assertEquals(CallRingState.ENDED, watcher.awaitRingEnd())
+            assertEquals(2, checkTimes.size)
         }
 
     @Test
@@ -58,13 +75,16 @@ class IncomingCallRingWatcherTest {
         }
 
     @Test
-    fun `ends as missed after ringing for 45 seconds`() =
+    fun `ends as missed after ringing for the maximum ring time`() =
         runTest {
             val (watcher, checkTimes) = watcher { CallRingState.RINGING }
 
             assertEquals(CallRingState.MISSED, watcher.awaitRingEnd())
-            assertEquals(45_000L, currentTime)
-            assertEquals((0L..40_000L step 5_000L).toList(), checkTimes.take(9))
+            assertEquals(MAX_RING_TIME_MILLIS, currentTime)
+            assertEquals(
+                (0L until MAX_RING_TIME_MILLIS step CHECK_INTERVAL_MILLIS).toList(),
+                checkTimes.filter { it < MAX_RING_TIME_MILLIS }
+            )
         }
 
     @Test
@@ -97,9 +117,14 @@ class IncomingCallRingWatcherTest {
     fun `does not report a missed call on timeout once the call no longer waits for the user`() =
         runTest {
             var isWaiting = true
-            val (watcher, _) = watcher(isWaitingForUser = { isWaiting }, requestDurationMillis = 60_000) {
+            val (watcher, _) = watcher(
+                isWaitingForUser = { isWaiting },
+                requestDurationMillis =
+                2 * MAX_RING_TIME_MILLIS
+            ) {
                 CallRingState.RINGING
             }
+            watcher.isWaitingForUser()
             isWaiting = false
 
             assertNull(watcher.awaitRingEnd())

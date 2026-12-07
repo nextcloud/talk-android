@@ -20,9 +20,8 @@ import javax.inject.Singleton
 @Singleton
 class RingingCallRegistry @Inject constructor() {
 
-    private data class Key(val userId: Long, val notificationId: Long)
-
-    private val calls = ConcurrentHashMap<Key, Registration>()
+    // one entry per watch, so that a push delivered twice can't replace the registration of the other ring
+    private val calls = ConcurrentHashMap.newKeySet<Registration>()
 
     /**
      * Watches a ringing call with [ringWatcher] and withdraws it once through [withdraw]: when it stops ringing, or as
@@ -37,10 +36,10 @@ class RingingCallRegistry @Inject constructor() {
     ) {
         val ringing = currentCoroutineContext().job
         val registration = notificationId?.let {
-            Registration(Key(userId, it)) {
+            Registration(userId, it) {
                 ringing.cancel()
                 withdraw(CallRingState.ENDED)
-            }.also { registration -> calls[registration.key] = registration }
+            }.also(calls::add)
         }
         try {
             val ringEnd = ringWatcher.awaitRingEnd()
@@ -54,21 +53,23 @@ class RingingCallRegistry @Inject constructor() {
     }
 
     /** Withdraws the ringing call whose notification was deleted; returns whether there was one. */
-    fun withdraw(userId: Long, notificationId: Long): Boolean {
-        val registration = calls.remove(Key(userId, notificationId)) ?: return false
-        registration.withdraw()
-        return true
-    }
+    fun withdraw(userId: Long, notificationId: Long): Boolean =
+        withdrawMatching { it.userId == userId && it.notificationId == notificationId }
 
     /** Withdraws all ringing calls of the account [userId], whose notifications were all deleted. */
     fun withdrawAll(userId: Long) {
-        calls.values
-            .filter { it.key.userId == userId }
-            .forEach { if (calls.remove(it.key, it)) it.withdraw() }
+        withdrawMatching { it.userId == userId }
     }
 
-    private inner class Registration(val key: Key, val withdraw: () -> Unit) {
+    private fun withdrawMatching(predicate: (Registration) -> Boolean): Boolean {
+        // only whoever removes a registration withdraws its call
+        val withdrawn = calls.filter(predicate).filter { calls.remove(it) }
+        withdrawn.forEach { it.withdraw() }
+        return withdrawn.isNotEmpty()
+    }
+
+    private inner class Registration(val userId: Long, val notificationId: Long, val withdraw: () -> Unit) {
         /** Returns false when the call was unregistered already, e.g. withdrawn because of a delete push. */
-        fun unregister(): Boolean = calls.remove(key, this)
+        fun unregister(): Boolean = calls.remove(this)
     }
 }
