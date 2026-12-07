@@ -60,6 +60,7 @@ import com.nextcloud.talk.application.NextcloudTalkApplication.Companion.sharedA
 import com.nextcloud.talk.arbitrarystorage.ArbitraryStorageManager
 import com.nextcloud.talk.call.CallRingState
 import com.nextcloud.talk.call.IncomingCallRingWatcher
+import com.nextcloud.talk.call.RingingCallRegistry
 import com.nextcloud.talk.call.TelecomManager
 import com.nextcloud.talk.callnotification.CallNotificationActivity
 import com.nextcloud.talk.chat.ChatActivity
@@ -118,6 +119,7 @@ import com.nextcloud.talk.utils.preferences.AppPreferences
 import io.reactivex.Observer
 import io.reactivex.disposables.Disposable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -165,6 +167,9 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
     @field:ApplicationScope
     lateinit var appScope: CoroutineScope
 
+    @Inject
+    lateinit var ringingCallRegistry: RingingCallRegistry
+
     @JvmField
     @Inject
     var okHttpClient: OkHttpClient? = null
@@ -202,11 +207,14 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         logger.d(TAG, "pushMessage.timestamp: " + pushMessage.timestamp)
 
         if (pushMessage.delete) {
+            pushMessage.notificationId?.let { ringingCallRegistry.withdraw(user.id!!, it) }
             cancelNotification(context, user, pushMessage.notificationId)
         } else if (pushMessage.deleteAll) {
+            ringingCallRegistry.withdrawAll(user.id!!)
             cancelAllNotificationsForAccount(context, user)
         } else if (pushMessage.deleteMultiple) {
             for (notificationId in pushMessage.notificationIds!!) {
+                ringingCallRegistry.withdraw(user.id!!, notificationId)
                 cancelNotification(context, user, notificationId)
             }
         } else if (isTalkNotification()) {
@@ -388,6 +396,13 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                         NotificationCompat.CallStyle
                             .forIncomingCall(callerPerson, declinePendingIntent, primaryAnswerIntent)
                             .setIsVideo(isVideoCall)
+                    )
+                    // no room token, so that neither chat notifications of the room nor opening its chat touch it
+                    .addExtras(
+                        Bundle().apply {
+                            putLong(KEY_INTERNAL_USER_ID, user.id!!)
+                            pushMessage.notificationId?.let { putLong(KEY_NOTIFICATION_ID, it) }
+                        }
                     )
                     .build()
             notification.flags = notification.flags or Notification.FLAG_INSISTENT
@@ -1245,7 +1260,8 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     /**
      * Polls whether the call still rings for the user, and withdraws it once the caller hung up, the user joined on
-     * another device or the ring timed out, see [IncomingCallRingWatcher].
+     * another device or the ring timed out, see [IncomingCallRingWatcher]. A delete push for the notification of the
+     * call on the server withdraws it right away, see [RingingCallRegistry].
      *
      * The call waits for the user while its notification is shown or Telecom still has it unattended
      * ([TelecomManager.isWaitingForUser]). The latter also covers a missing notification (no notification permission)
@@ -1254,16 +1270,17 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
     private fun checkIfCallIsActive(conversation: ConversationModel, telecomRegistrationId: String) {
         Log.d(TAG, "checkIfCallIsActive")
         val notificationId = pushMessage.timestamp.toInt()
-        val ringWatcher = IncomingCallRingWatcher(
-            checkRing = ::checkCallRingState,
-            isWaitingForUser = {
-                NotificationUtils.isNotificationVisible(context, notificationId) ||
-                    telecomManager.isWaitingForUser(telecomRegistrationId)
-            }
-        )
+        val isWaitingForUser = {
+            NotificationUtils.isNotificationVisible(context, notificationId) ||
+                telecomManager.isWaitingForUser(telecomRegistrationId)
+        }
+        val ringWatcher = IncomingCallRingWatcher(::checkCallRingState, isWaitingForUser)
 
-        appScope.launch {
-            val ringEnd = ringWatcher.awaitRingEnd() ?: return@launch
+        fun withdrawCall(ringEnd: CallRingState) {
+            // the user answered or declined it on this device meanwhile
+            if (!isWaitingForUser()) {
+                return
+            }
             Log.d(TAG, "call stopped ringing: $ringEnd")
             val isMissed = ringEnd == CallRingState.MISSED
             // the user picked up via Telecom, so the call was not missed
@@ -1274,6 +1291,11 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             // TelecomManager applies the withdrawal on the main thread, so its state may still lag behind here
             telecomManager.endUnattendedIncomingCall(telecomRegistrationId, disconnectCause)
             removeNotification(notificationId)
+        }
+
+        // undispatched, so that the call is registered before a delete push for its notification can be handled
+        appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            ringingCallRegistry.watch(user.id!!, pushMessage.notificationId, ringWatcher, ::withdrawCall)
         }
     }
 
