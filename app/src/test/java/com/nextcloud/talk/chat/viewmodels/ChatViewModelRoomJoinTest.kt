@@ -460,6 +460,28 @@ class ChatViewModelRoomJoinTest {
     }
 
     @Test
+    fun `lifting the lobby loads the initial messages again`() {
+        wheneverBlocking { network.getCapabilities(any(), any()) }.thenReturn(
+            SpreedCapabilityDto(features = listOf("webinary-lobby"), config = null, version = "")
+        )
+        conversation.value = ConversationResult.Found(
+            conversationModel(5, REMOTE_SERVER, ConversationEnums.LobbyState.LOBBY_STATE_MODERATORS_ONLY)
+        )
+
+        owner.send(Lifecycle.Event.ON_CREATE)
+        resumeScreen()
+        viewModel.initData()
+
+        assertTrue(viewModel.uiState.value.isInLobby)
+        verifyBlocking(chatRepository, times(1)) { loadInitialMessages(any()) }
+
+        conversation.value = ConversationResult.Found(conversationModel(5, REMOTE_SERVER))
+
+        assertFalse(viewModel.uiState.value.isInLobby)
+        verifyBlocking(chatRepository, times(2)) { loadInitialMessages(any()) }
+    }
+
+    @Test
     fun `opening the main chat writes the reply counts of the recent threads into the cached thread roots`() {
         wheneverBlocking { network.getCapabilities(any(), any()) }.thenReturn(
             SpreedCapabilityDto(features = listOf("threads"), config = null, version = "")
@@ -515,7 +537,11 @@ class ChatViewModelRoomJoinTest {
             assertEquals(emptyList<Int>(), viewModel.cachedThreadReplies.toList())
         }
 
-    private fun conversationModel(lastReadMessage: Int, remoteServer: String = ""): ConversationModel =
+    private fun conversationModel(
+        lastReadMessage: Int,
+        remoteServer: String = "",
+        lobbyState: ConversationEnums.LobbyState = ConversationEnums.LobbyState.LOBBY_STATE_ALL_PARTICIPANTS
+    ): ConversationModel =
         ConversationModel.mapToConversationModel(
             ConversationDto(
                 token = TOKEN,
@@ -531,7 +557,7 @@ class ChatViewModelRoomJoinTest {
                 objectType = ConversationEnums.ObjectType.DEFAULT,
                 notificationLevel = ConversationEnums.NotificationLevel.DEFAULT,
                 conversationReadOnlyState = ConversationEnums.ConversationReadOnlyState.CONVERSATION_READ_WRITE,
-                lobbyState = ConversationEnums.LobbyState.LOBBY_STATE_ALL_PARTICIPANTS,
+                lobbyState = lobbyState,
                 lobbyTimer = 0,
                 lastReadMessage = lastReadMessage,
                 canLeaveConversation = true,

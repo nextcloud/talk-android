@@ -1164,6 +1164,7 @@ class ChatViewModel @AssistedInject constructor(
     }
 
     private fun observeLobbyPolling() {
+        var wasInLobby = false
         uiState
             .map { it.isInLobby }
             .distinctUntilChanged()
@@ -1176,9 +1177,27 @@ class ChatViewModel @AssistedInject constructor(
                             getRoom(chatRoomToken)
                         }
                     }
+                } else if (wasInLobby) {
+                    reloadMessagesAfterLobby()
                 }
+                wasInLobby = isInLobby
             }
             .launchIn(viewModelScope)
+    }
+
+    /**
+     * The server refuses the chat messages while the user waits in the lobby, so the initial load found none. It
+     * is repeated once the lobby is lifted, because neither the polling nor the insurance requests load them.
+     */
+    private fun reloadMessagesAfterLobby() {
+        viewModelScope.launch {
+            val user = boundUserFlow.first()
+            val credentials = ApiUtils.getCredentials(user.username, user.token) ?: return@launch
+            loadInitialMessages(
+                withCredentials = credentials,
+                withUrl = ApiUtils.getUrlForChat(1, user.baseUrl, chatRoomToken)
+            )
+        }
     }
 
     private fun observePinnedMessage() {
