@@ -55,7 +55,7 @@ class IncomingCallRingWatcher(
 
     companion object {
         const val MAX_RING_TIME_MILLIS = 45_000L
-        const val CHECK_INTERVAL_MILLIS = 5_000L
+        const val CHECK_INTERVAL_MILLIS = 2_000L
 
         /** Maps the status code of the call notification state endpoint of the server. */
         fun ringStateOfNotificationState(statusCode: Int): CallRingState =
