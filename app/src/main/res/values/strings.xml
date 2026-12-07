@@ -753,6 +753,9 @@ How to translate with transifex:
     <string name="nc_voice_message_missing_audio_permission">Permission for audio recording is required</string>
     <string name="playback_speed_control">Playback speed control</string>
     <string name="delete_voice_recording">Delete voice recording</string>
+    <string name="nc_voice_message_stop_recording">Stop recording</string>
+    <string name="nc_voice_message_record_again">Record again</string>
+    <string name="nc_show_keyboard">Show keyboard</string>
     <string name="nc_audio_seek">Playback position</string>
     <string name="nc_audio_retry">Retry playback</string>
     <string name="nc_audio_player_play_pause">Play/pause</string>
