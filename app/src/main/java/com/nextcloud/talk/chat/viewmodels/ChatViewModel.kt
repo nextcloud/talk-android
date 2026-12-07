@@ -388,6 +388,12 @@ class ChatViewModel @AssistedInject constructor(
     // initData() again, which must not start a second polling loop next to the running one.
     private var messagePollingJob: Job? = null
 
+    // the first load of the messages, which the load after the lobby waits for, so that the two never run at once
+    private var initialLoadJob: Job? = null
+
+    // the load of the messages once the lobby is lifted, cancelled when the user is sent back to the lobby
+    private var lobbyReloadJob: Job? = null
+
     private val _uploadProgressMap = MutableStateFlow<Map<String, Int>>(emptyMap())
     val uploadProgressMap: StateFlow<Map<String, Int>> = _uploadProgressMap
 
@@ -1170,7 +1176,12 @@ class ChatViewModel @AssistedInject constructor(
             .distinctUntilChanged()
             .onEach { isInLobby ->
                 lobbyPollingJob?.cancel()
+                lobbyReloadJob?.cancel()
                 if (isInLobby) {
+                    // The server refuses every message request in the lobby, and a refused long poll returns at
+                    // once. The message polling pauses until the lobby is lifted.
+                    messagePollingJob?.cancel()
+                    messagePollingJob = null
                     lobbyPollingJob = viewModelScope.launch {
                         while (true) {
                             delay(LOBBY_POLLING_INTERVAL_MS)
@@ -1188,15 +1199,33 @@ class ChatViewModel @AssistedInject constructor(
     /**
      * The server refuses the chat messages while the user waits in the lobby, so the initial load found none. It
      * is repeated once the lobby is lifted, because neither the polling nor the insurance requests load them.
+     * The message polling, paused in the lobby, starts only after this load: a long poll before it would store
+     * the oldest messages of the conversation as its newest ones.
      */
     private fun reloadMessagesAfterLobby() {
-        viewModelScope.launch {
+        lobbyReloadJob = viewModelScope.launch {
+            initialLoadJob?.join()
             val user = boundUserFlow.first()
             val credentials = ApiUtils.getCredentials(user.username, user.token) ?: return@launch
+            // the read marker and the unread count of the lifted lobby, which the repository may not have yet
+            chatRepository.updateConversation(rawConversationFlow.first())
             loadInitialMessages(
                 withCredentials = credentials,
                 withUrl = ApiUtils.getUrlForChat(1, user.baseUrl, chatRoomToken)
             )
+            startMessagePollingIfNeeded(user)
+        }
+    }
+
+    private fun startMessagePollingIfNeeded(user: User) {
+        if (messagePollingJob != null || uiState.value.isInLobby) return
+        // The live-update mode (chat relay vs long polling) is decided in parallel: the
+        // initial load must never wait for the websocket to connect.
+        messagePollingJob = viewModelScope.launch {
+            val isChatRelaySupported = withTimeoutOrNull(WEBSOCKET_CONNECT_TIMEOUT_MS) {
+                awaitChatRelaySupport(user)
+            } ?: false
+            startMessagePolling(isChatRelaySupported)
         }
     }
 
@@ -1534,7 +1563,7 @@ class ChatViewModel @AssistedInject constructor(
     }
 
     fun observeConversationAndUserFirstTime() {
-        conversationAndUserFlow
+        initialLoadJob = conversationAndUserFlow
             .take(1)
             .onEach { (conversation, user) ->
                 val credentials =
@@ -1545,16 +1574,7 @@ class ChatViewModel @AssistedInject constructor(
 
                 chatRepository.updateConversation(conversation)
 
-                // The live-update mode (chat relay vs long polling) is decided in parallel: the
-                // initial load must never wait for the websocket to connect.
-                if (messagePollingJob == null) {
-                    messagePollingJob = viewModelScope.launch {
-                        val isChatRelaySupported = withTimeoutOrNull(WEBSOCKET_CONNECT_TIMEOUT_MS) {
-                            awaitChatRelaySupport(user)
-                        } ?: false
-                        startMessagePolling(isChatRelaySupported)
-                    }
-                }
+                startMessagePollingIfNeeded(user)
 
                 loadInitialMessages(
                     withCredentials = credentials,
