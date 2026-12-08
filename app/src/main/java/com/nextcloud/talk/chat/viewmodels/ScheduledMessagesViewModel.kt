@@ -20,6 +20,7 @@ import com.nextcloud.talk.utils.message.SendMessageUtils
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -120,13 +121,11 @@ class ScheduledMessagesViewModel @AssistedInject constructor(
                 }
 
                 val preview = withContext(Dispatchers.IO) {
-                    runCatching {
-                        chatNetworkDataSource.getOpenGraph(
-                            credentials = user.getCredentials(),
-                            baseUrl = user.baseUrl!!,
-                            extractedLinkToPreview = extractedLink
-                        )
-                    }.getOrNull()
+                    chatNetworkDataSource.getOpenGraph(
+                        credentials = user.getCredentials(),
+                        baseUrl = user.baseUrl!!,
+                        extractedLinkToPreview = extractedLink
+                    )
                 }
 
                 preview?.let {
@@ -134,6 +133,8 @@ class ScheduledMessagesViewModel @AssistedInject constructor(
                         current + (messageToken to it)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Error loading link preview for scheduled message", e)
             }

@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Yeniden oynat</string>
     <string name="nc_audio_seek">Oynatma konumu</string>
     <string name="nc_biometric_unlock">%1$s kilidini aç</string>
-    <string name="nc_bluetooth_permission_hint">Bluetooth hoparlörleri açmak için lütfen \"Yakındaki aygıtlar\" iznini verin.</string>
     <string name="nc_call_button_content_description_answer_video_call">Görüntülü arama olarak yanıtla</string>
     <string name="nc_call_button_content_description_answer_voice_only">Yalnızca sesli arama olarak yanıtla</string>
     <string name="nc_call_button_content_description_audio_output">Ses çıkışını değiştir</string>

@@ -32,9 +32,13 @@ object InternalEntryPoint {
     /**
      * Passes [intent], which another app sent to an exported activity that doesn't handle it, on to [target], with
      * [flags] and the read grant of its uri.
+     *
+     * The HTML text is left out: the app doesn't use it, and starting an activity with it but without a plain text
+     * throws, as the system then fails to move the shared content into the clip data.
      */
     fun createForwardIntent(context: Context, intent: Intent, target: Class<out Activity>, flags: Int = 0): Intent =
         Intent(intent)
             .setClass(context, target)
             .setFlags(flags or (intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            .apply { removeExtra(Intent.EXTRA_HTML_TEXT) }
 }

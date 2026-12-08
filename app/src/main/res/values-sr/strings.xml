@@ -113,7 +113,6 @@
     <string name="nc_audio_player_next">Следеће</string>
     <string name="nc_audio_player_previous">Претходно</string>
     <string name="nc_biometric_unlock">Откључај %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Ако желите да укључите bluetooth звучнике, молимо вас да дате дозволу „Оближњи уређаји”</string>
     <string name="nc_call_button_content_description_answer_video_call">Одговори као видео позив</string>
     <string name="nc_call_button_content_description_answer_voice_only">Одговори као гласовни позив</string>
     <string name="nc_call_button_content_description_audio_output">Промени аудио излаз</string>
