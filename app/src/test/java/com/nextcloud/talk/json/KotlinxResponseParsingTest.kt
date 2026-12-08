@@ -1,0 +1,61 @@
+/*
+ * Nextcloud Talk - Android Client
+ *
+ * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.nextcloud.talk.json
+
+import com.nextcloud.talk.translate.repositories.model.LanguageDto
+import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
+import com.nextcloud.talk.translate.repositories.model.TranslationsOverall
+import com.nextcloud.talk.utils.serialization.KotlinxSerializationConverterFactory
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import retrofit2.Retrofit
+
+class KotlinxResponseParsingTest {
+
+    private val factory = KotlinxSerializationConverterFactory.create()
+
+    // See ConversationTagsParsingTest: a throwing call factory keeps Retrofit from initialising OkHttp's
+    // Android platform, which would break later MockWebServer tests in the same JVM.
+    private val retrofit = Retrofit.Builder()
+        .callFactory { throw UnsupportedOperationException("No calls in converter tests") }
+        .baseUrl("https://nextcloud.com")
+        .addConverterFactory(factory)
+        .build()
+
+    private inline fun <reified T> parse(json: String): T {
+        val converter = factory.responseBodyConverter(T::class.java, emptyArray(), retrofit)
+        assertNotNull("${T::class.java.simpleName} is not handled by kotlinx serialization", converter)
+        return converter!!.convert(json.trimIndent().toResponseBody()) as T
+    }
+
+    @Test
+    fun parsesTranslation() {
+        val overall = parse<TranslationsOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"text":"Hallo","from":"en"}}}"""
+        )
+
+        assertEquals("Hallo", overall.ocs!!.data!!.text)
+        assertEquals("en", overall.ocs!!.data!!.fromLanguage)
+    }
+
+    @Test
+    fun parsesLanguages() {
+        val overall = parse<LanguagesOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"languageDetection":true,"languages":[
+              {"from":"en","fromLabel":"English","to":"de","toLabel":"German","extra":1}
+            ]}}}
+            """
+        )
+
+        assertEquals(true, overall.ocs!!.data!!.languageDetection)
+        assertEquals(listOf(LanguageDto("en", "English", "de", "German")), overall.ocs!!.data!!.languages)
+    }
+}
