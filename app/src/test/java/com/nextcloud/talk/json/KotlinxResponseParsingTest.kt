@@ -7,6 +7,7 @@
 
 package com.nextcloud.talk.json
 
+import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
 import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
 import com.nextcloud.talk.translate.repositories.model.TranslationsOverall
@@ -57,5 +58,14 @@ class KotlinxResponseParsingTest {
 
         assertEquals(true, overall.ocs!!.data!!.languageDetection)
         assertEquals(listOf(LanguageDto("en", "English", "de", "German")), overall.ocs!!.data!!.languages)
+    }
+
+    @Test
+    fun parsesTestNotification() {
+        val overall = parse<TestNotificationOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"message":"sent"}}}"""
+        )
+
+        assertEquals("sent", overall.ocs!!.data!!.message)
     }
 }
