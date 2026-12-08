@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Попробовать воспроизвести снова</string>
     <string name="nc_audio_seek">Позиция воспроизведения</string>
     <string name="nc_biometric_unlock">Разблокировать %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Чтобы включить динамики Bluetooth, предоставьте разрешение «Устройства поблизости».</string>
     <string name="nc_call_button_content_description_answer_video_call">Ответить с видео</string>
     <string name="nc_call_button_content_description_answer_voice_only">Ответить только голосом</string>
     <string name="nc_call_button_content_description_audio_output">Изменить аудиовыход</string>

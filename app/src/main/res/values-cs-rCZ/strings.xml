@@ -126,7 +126,6 @@
     <string name="nc_audio_player_queue">Seznam stop</string>
     <string name="nc_audio_player_shuffle">Zamíchat</string>
     <string name="nc_biometric_unlock">Odemknout %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Pro použití bluetooth reproduktorů je třeba udělit oprávnění „Zařízení poblíž“.</string>
     <string name="nc_call_button_content_description_answer_video_call">Zvednou videohovor</string>
     <string name="nc_call_button_content_description_answer_voice_only">Zvednout pouze jako hlasový</string>
     <string name="nc_call_button_content_description_audio_output">Změnit zvukový výstup</string>

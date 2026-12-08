@@ -108,7 +108,6 @@
     <string name="nc_audio_player_next">Següent</string>
     <string name="nc_audio_player_previous">Anterior</string>
     <string name="nc_biometric_unlock">Desbloca %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Per a habilitar els altaveus Bluetooth, concediu el permís de \"Dispositius propers\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Respon com a trucada de vídeo</string>
     <string name="nc_call_button_content_description_answer_voice_only">Respon només com a trucada de veu</string>
     <string name="nc_call_button_content_description_audio_output">Canvia la sortida d\'àudio</string>
@@ -606,6 +605,7 @@
     <string name="user_absence_replacement">Substitució:</string>
     <string name="user_avatar">Utilitzar avatar</string>
     <string name="user_info_address">Adreça</string>
+    <string name="user_info_bluesky">Bluesky</string>
     <string name="user_info_displayname">Nom complet</string>
     <string name="user_info_email">Correu electrònic</string>
     <string name="user_info_fediverse">Fedivers</string>

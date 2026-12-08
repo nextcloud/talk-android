@@ -114,7 +114,6 @@
     <string name="nc_audio_player_next">Successivo</string>
     <string name="nc_audio_player_previous">Precedente</string>
     <string name="nc_biometric_unlock">Sblocca %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Per abilitare gli altoparlanti Bluetooth, concedi l\'autorizzazione “Dispositivi vicini”.</string>
     <string name="nc_call_button_content_description_answer_video_call">Rispondi come videochiamata</string>
     <string name="nc_call_button_content_description_answer_voice_only">Rispondi solo come chiamata vocale</string>
     <string name="nc_call_button_content_description_audio_output">Cambia l\'uscita audio</string>

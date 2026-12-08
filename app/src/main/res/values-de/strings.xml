@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Wiedergabe erneut versuchen</string>
     <string name="nc_audio_seek">Wiedergabeposition</string>
     <string name="nc_biometric_unlock">%1$s entsperren</string>
-    <string name="nc_bluetooth_permission_hint">Um Bluetooth-Lautsprecher zu aktivieren, bitte die Berechtigung \"Geräte in der Nähe\" erteilen.</string>
     <string name="nc_call_button_content_description_answer_video_call">Als Videoanruf annehmen</string>
     <string name="nc_call_button_content_description_answer_voice_only">Nur als Sprachanruf annehmen</string>
     <string name="nc_call_button_content_description_audio_output">Audioausgabe ändern</string>
@@ -157,7 +156,7 @@
     <string name="nc_call_button_content_description_microphone">Mikrofon umschalten</string>
     <string name="nc_call_button_content_description_pip">Bild-in-Bild-Modus öffnen</string>
     <string name="nc_call_button_content_description_switch_camera">Kamera wechseln</string>
-    <string name="nc_call_e2ee_requires_hpb">Ende-zu Ende verschlüsselte Anrufe benötigen das Hochleistungs-Backend (HPB)</string>
+    <string name="nc_call_e2ee_requires_hpb">Ende-zu-Ende-verschlüsselte Anrufe benötigen das Hochleistungs-Backend (HPB)</string>
     <string name="nc_call_e2ee_setup_failed">Für diesen Anruf konnte keine Ende-zu-Ende-Verschlüsselung eingerichtet werden</string>
     <string name="nc_call_incoming">EINGEHEND</string>
     <string name="nc_call_join_failed">Konnte dem Anruf nicht beitreten. Bitte erneut versuchen.</string>
@@ -419,7 +418,7 @@
     <string name="nc_microphone_enabled_audio_recording">Das Mikrofon ist aktiviert und Audio wird aufgenommen</string>
     <string name="nc_microphone_permission_hint">Um Sprachkommunikation zu ermöglichen, bitte die Berechtigung \"Mikrofon\" erteilen.</string>
     <string name="nc_missed_call">Sie haben einen Anruf von %s verpasst</string>
-    <string name="nc_moderator">Moderator</string>
+    <string name="nc_moderator">Moderation</string>
     <string name="nc_new_conversation">Neue Unterhaltung</string>
     <string name="nc_new_conversation_visibility">Sichtbarkeit</string>
     <string name="nc_new_mention">Ungelesene Erwähnungen</string>

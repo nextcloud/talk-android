@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Coba putar kembali</string>
     <string name="nc_audio_seek">Posisi pemutaran</string>
     <string name="nc_biometric_unlock">Buka kunci %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Untuk mengaktifkan pengeras suara Bluetooth, berikan izin \"Perangkat di sekitar\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Jawab sebagai panggilan video</string>
     <string name="nc_call_button_content_description_answer_voice_only">Jawab sebagai panggilan suara saja</string>
     <string name="nc_call_button_content_description_audio_output">Ubah keluaran audio</string>

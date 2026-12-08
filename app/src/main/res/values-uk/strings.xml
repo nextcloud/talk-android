@@ -113,7 +113,6 @@
     <string name="nc_audio_player_next">Далі</string>
     <string name="nc_audio_player_previous">Назад</string>
     <string name="nc_biometric_unlock">Розблокувати %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Щоб увімкнути Bluetooth-динаміки, надайте дозвіл \"Пристрої поблизу\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Відповісти як відеодзвінок</string>
     <string name="nc_call_button_content_description_answer_voice_only">Відповісти тільки як голосовий виклик</string>
     <string name="nc_call_button_content_description_audio_output">Змінити аудіовихід</string>

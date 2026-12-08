@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Försök spela upp igen</string>
     <string name="nc_audio_seek">Uppspelningsposition</string>
     <string name="nc_biometric_unlock">Lås upp %1$s</string>
-    <string name="nc_bluetooth_permission_hint">För att aktivera bluetooth-högtalare måste du bevilja tillstånd för \"Enheter i närheten\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Svara som videosamtal</string>
     <string name="nc_call_button_content_description_answer_voice_only">Svara endast som röstsamtal</string>
     <string name="nc_call_button_content_description_audio_output">Ändra ljudutgång</string>

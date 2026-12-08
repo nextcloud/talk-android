@@ -89,7 +89,6 @@
     <string name="nc_audio_player_next">下一个</string>
     <string name="nc_audio_player_previous">上一个</string>
     <string name="nc_biometric_unlock">解锁 %1$s</string>
-    <string name="nc_bluetooth_permission_hint">使用蓝牙音箱需要“附近的设备”权限</string>
     <string name="nc_call_button_content_description_answer_video_call">以视频通话接听</string>
     <string name="nc_call_button_content_description_answer_voice_only">以语音通话接听</string>
     <string name="nc_call_button_content_description_audio_output">切换音频输出</string>

@@ -60,7 +60,7 @@
     <string name="ecosystem_apps_notes">Notes</string>
     <string name="edit">Modifier</string>
     <string name="edit_error_24_hours_old_message">Les messages datant de plus de 24 heures ne peuvent pas être modifiés</string>
-    <string name="emoji_more">Plus d\'emojis</string>
+    <string name="emoji_more">Plus d’émojis</string>
     <string name="encrypted">Chiffré</string>
     <string name="end_call">Terminer l\'appel</string>
     <string name="end_call_for_everyone">Mettre fin à l\'appel pour tout le monde</string>
@@ -120,7 +120,7 @@
     <string name="nc_account_chooser_add_account">Ajouter un compte</string>
     <string name="nc_account_removal_pending">La suppression de ce compte n\'est pas encore terminée. Veuillez réessayer dans un moment.</string>
     <string name="nc_add_attachment">Ajouter une pièce jointe</string>
-    <string name="nc_add_emojis">Ajouter des emojis</string>
+    <string name="nc_add_emojis">Ajouter des émojis</string>
     <string name="nc_add_file">Ajouter à la conversation</string>
     <string name="nc_add_more_files">Ajouter d\'autres fichiers</string>
     <string name="nc_add_participants">Ajouter des participants</string>
@@ -144,7 +144,6 @@
     <string name="nc_audio_player_show_message">Afficher le message</string>
     <string name="nc_audio_seek">Position de lecture</string>
     <string name="nc_biometric_unlock">Déverrouiller %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Pour activer les écouteurs Bluetooth, merci de donner la permission « Appareils à proximité ».</string>
     <string name="nc_call_button_content_description_answer_video_call">Répondre par appel vidéo</string>
     <string name="nc_call_button_content_description_answer_voice_only">Répondre par appel vocal uniquement</string>
     <string name="nc_call_button_content_description_audio_output">Changer de sortie audio</string>
@@ -559,7 +558,7 @@
     <string name="nc_server_unsupported">Le serveur n\'a pas d\'application Talk prise en charge installée.</string>
     <string name="nc_server_url">Adresse du serveur https://…</string>
     <string name="nc_server_version">%1$s ne fonctionne qu\'avec %2$s 13 et supérieur</string>
-    <string name="nc_set_emoji_as_conversation_picture">Définir l\'emoji comme icône de la conversation</string>
+    <string name="nc_set_emoji_as_conversation_picture">Définir l’émoji comme icône de la conversation</string>
     <string name="nc_set_new_password">Définir un nouveau mot de passe</string>
     <string name="nc_set_password">Définir le Mot de passe</string>
     <string name="nc_settings">Paramètres</string>

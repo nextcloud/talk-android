@@ -113,7 +113,6 @@
     <string name="nc_audio_player_next">ຕໍ່ໄປ</string>
     <string name="nc_audio_player_previous">ກ່ອນໜ້າ</string>
     <string name="nc_biometric_unlock">Unlock %1$s</string>
-    <string name="nc_bluetooth_permission_hint">To enable bluetooth speakers please grant \"Nearby devices\" permission.</string>
     <string name="nc_call_button_content_description_answer_video_call">Answer as video call</string>
     <string name="nc_call_button_content_description_answer_voice_only">Answer as voice call only</string>
     <string name="nc_call_button_content_description_audio_output">Change audio output</string>

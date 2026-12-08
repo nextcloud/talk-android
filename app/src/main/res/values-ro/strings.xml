@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Reîncearcă redarea</string>
     <string name="nc_audio_seek">Poziția redării</string>
     <string name="nc_biometric_unlock">Deblochează %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Pentru a folosi difuzoare Bluetooth, acordă permisiunea „Dispozitive din apropiere”.</string>
     <string name="nc_call_button_content_description_answer_video_call">Răspunde cu video</string>
     <string name="nc_call_button_content_description_answer_voice_only">Răspunde doar cu audio</string>
     <string name="nc_call_button_content_description_audio_output">Schimbă ieșirea audio</string>

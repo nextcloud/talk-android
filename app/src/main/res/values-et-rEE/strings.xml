@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Proovi uuesti taasesitust</string>
     <string name="nc_audio_seek">Taasesituse järg</string>
     <string name="nc_biometric_unlock">Ava lukustus: %1$s </string>
-    <string name="nc_bluetooth_permission_hint">Et saaksid pruukida Bluetoothi abil ühendatud kõlareid, palun luba rakendusel kasutada õigust „Seadmes lähikonnas“.</string>
     <string name="nc_call_button_content_description_answer_video_call">Vasta videokõnena</string>
     <string name="nc_call_button_content_description_answer_voice_only">Vasta vaid häälkõnena</string>
     <string name="nc_call_button_content_description_audio_output">Muuda heliväljundit</string>

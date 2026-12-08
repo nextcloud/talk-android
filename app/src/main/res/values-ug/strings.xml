@@ -113,7 +113,6 @@
     <string name="nc_audio_player_next">كېيىنكى</string>
     <string name="nc_audio_player_previous">ئالدىنقى</string>
     <string name="nc_biometric_unlock">قۇلۇپ ئېچىش%1$s</string>
-    <string name="nc_bluetooth_permission_hint">كۆك چىش ياڭراتقۇنى قوزغىتىش ئۈچۈن \ \"يېقىن ئەتراپتىكى ئۈسكۈنىلەر \" ئىجازەتنامىسىنى بېرىڭ.</string>
     <string name="nc_call_button_content_description_answer_video_call">سىنلىق تېلېفون سۈپىتىدە جاۋاب بېرىڭ</string>
     <string name="nc_call_button_content_description_answer_voice_only">پەقەت ئاۋازلىق تېلېفون سۈپىتىدە جاۋاب بېرىڭ</string>
     <string name="nc_call_button_content_description_audio_output">ئاۋاز چىقىرىشنى ئۆزگەرتىش</string>
