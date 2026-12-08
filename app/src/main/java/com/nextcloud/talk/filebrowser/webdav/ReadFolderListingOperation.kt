@@ -7,7 +7,6 @@
  */
 package com.nextcloud.talk.filebrowser.webdav
 
-import android.net.Uri
 import android.text.TextUtils
 import android.util.Log
 import at.bitfire.dav4jvm.DavResource
@@ -31,16 +30,17 @@ import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.remotefilebrowser.model.RemoteFileBrowserItem
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.Mimetype.FOLDER
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
 
 class ReadFolderListingOperation(okHttpClient: OkHttpClient, currentUser: User, path: String, depth: Int) {
     private val okHttpClient: OkHttpClient
-    private val url: String
+    private val url: HttpUrl?
     private val depth: Int
-    private val basePath: String
+    private val baseUrl: HttpUrl?
 
     init {
         val okHttpClientBuilder: OkHttpClient.Builder = okHttpClient.newBuilder()
@@ -56,8 +56,14 @@ class ReadFolderListingOperation(okHttpClient: OkHttpClient, currentUser: User, 
             )
         )
         this.okHttpClient = okHttpClientBuilder.build()
-        basePath = currentUser.baseUrl + DavUtils.DAV_PATH + currentUser.userId
-        url = basePath + path
+        val serverBaseUrl = currentUser.baseUrl
+        val userId = currentUser.userId
+        baseUrl = if (serverBaseUrl.isNullOrBlank() || userId.isNullOrBlank()) {
+            null
+        } else {
+            buildDavBaseUrl(serverBaseUrl, userId)
+        }
+        url = baseUrl?.let { buildDavUrl(it, path) }
         this.depth = depth
     }
 
@@ -66,10 +72,15 @@ class ReadFolderListingOperation(okHttpClient: OkHttpClient, currentUser: User, 
         val memberElements: MutableList<Response> = ArrayList()
         val rootElement = arrayOfNulls<Response>(1)
         val remoteFiles: MutableList<RemoteFileBrowserItem> = ArrayList()
+        if (baseUrl == null || url == null) {
+            Log.w(TAG, "Unable to read remote path: user has no base url or user id")
+            davResponse.setData(remoteFiles)
+            return davResponse
+        }
         try {
             DavResource(
                 okHttpClient,
-                url.toHttpUrlOrNull()!!
+                url
             ).propfind(
                 depth = depth,
                 reqProp = DavUtils.getAllPropSet()
@@ -84,20 +95,17 @@ class ReadFolderListingOperation(okHttpClient: OkHttpClient, currentUser: User, 
                 Unit
             }
         } catch (e: IOException) {
-            Log.w(TAG, "Error reading remote path")
+            Log.w(TAG, "Error reading remote path", e)
         } catch (e: DavException) {
-            Log.w(TAG, "Error reading remote path")
+            Log.w(TAG, "Error reading remote path", e)
         }
         for (memberElement in memberElements) {
-            remoteFiles.add(
-                getModelFromResponse(
-                    memberElement,
-                    memberElement
-                        .href
-                        .toString()
-                        .substring(basePath.length)
-                )
-            )
+            val remotePath = getRelativePath(baseUrl, memberElement.href)
+            if (remotePath == null) {
+                Log.w(TAG, "Skipping element outside of the user's files root")
+                continue
+            }
+            remoteFiles.add(getModelFromResponse(memberElement, remotePath))
         }
         davResponse.setData(remoteFiles)
         return davResponse
@@ -105,8 +113,8 @@ class ReadFolderListingOperation(okHttpClient: OkHttpClient, currentUser: User, 
 
     private fun getModelFromResponse(response: Response, remotePath: String): RemoteFileBrowserItem {
         val remoteFileBrowserItem = RemoteFileBrowserItem()
-        remoteFileBrowserItem.path = Uri.decode(remotePath)
-        remoteFileBrowserItem.displayName = Uri.decode(File(remotePath).name)
+        remoteFileBrowserItem.path = remotePath
+        remoteFileBrowserItem.displayName = File(remotePath).name
         val properties = response.properties
         for (property in properties) {
             mapPropertyToBrowserFile(property, remoteFileBrowserItem)
@@ -162,5 +170,41 @@ class ReadFolderListingOperation(okHttpClient: OkHttpClient, currentUser: User, 
     companion object {
         private const val TAG = "ReadFilesystemOperation"
         private const val READ_PERMISSION = "R"
+
+        /**
+         * Builds the WebDAV root of the user's files, e.g. https://host/remote.php/dav/files/Jane%20Doe
+         * The user ID is added as a path segment so it gets encoded correctly (spaces, @, etc.).
+         */
+        internal fun buildDavBaseUrl(serverBaseUrl: String, userId: String): HttpUrl =
+            (serverBaseUrl.trimEnd('/') + DavUtils.DAV_PATH).toHttpUrl()
+                .newBuilder()
+                .addPathSegment(userId)
+                .build()
+
+        /**
+         * Appends the decoded, user relative [path] (e.g. "/", "/Projects/") to [baseUrl], encoding each segment.
+         */
+        internal fun buildDavUrl(baseUrl: HttpUrl, path: String): HttpUrl {
+            val builder = baseUrl.newBuilder()
+            path.split('/').filter { it.isNotEmpty() }.forEach { builder.addPathSegment(it) }
+            if (path.isEmpty() || path.endsWith('/')) {
+                builder.addPathSegment("")
+            }
+            return builder.build()
+        }
+
+        /**
+         * Returns the decoded path of [href] relative to [baseUrl] (e.g. "/Projects/"), or null if [href] is not
+         * located below [baseUrl]. Decoded segments are compared, as the server may encode the user ID differently
+         * than the client (e.g. "Jane%20Doe" vs. "Jane Doe").
+         */
+        internal fun getRelativePath(baseUrl: HttpUrl, href: HttpUrl): String? {
+            val baseSegments = baseUrl.pathSegments.dropLastWhile { it.isEmpty() }
+            val hrefSegments = href.pathSegments
+            if (hrefSegments.size < baseSegments.size || hrefSegments.subList(0, baseSegments.size) != baseSegments) {
+                return null
+            }
+            return "/" + hrefSegments.drop(baseSegments.size).joinToString("/")
+        }
     }
 }
