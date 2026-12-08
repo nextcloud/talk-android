@@ -11,6 +11,7 @@ import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
+import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
 import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
@@ -118,5 +119,25 @@ class KotlinxResponseParsingTest {
             listOf(HoverCardActionDto("Talk to Alice", "https://icon", "https://link", "spreed")),
             overall.ocs!!.data!!.actions
         )
+    }
+
+    @Test
+    fun parsesProfile() {
+        val overall = parse<ProfileOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"userId":"alice","address":"Berlin",
+              "biography":"Hello","displayname":"Alice","headline":null,"organisation":"Nextcloud",
+              "pronouns":"she/her","role":"Developer","isUserAvatarVisible":true,"timezone":"Europe/Berlin",
+              "timezoneOffset":3600,"actions":[{"id":"spreed","icon":"https://icon","title":"Talk","target":"https://t"}]}}}
+            """
+        )
+
+        val profile = overall.ocs!!.data!!
+        assertEquals("Hello", profile.biography)
+        assertEquals("Alice", profile.displayName)
+        assertEquals("Nextcloud", profile.company)
+        assertNull(profile.headline)
+        assertEquals(3600, profile.timezoneOffset)
+        assertEquals("spreed", profile.actions!!.single().id)
     }
 }
