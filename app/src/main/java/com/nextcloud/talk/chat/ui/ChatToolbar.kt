@@ -69,7 +69,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -503,6 +502,8 @@ private fun SearchField(state: ChatToolbarState, callbacks: ChatToolbarCallbacks
         focusRequester.requestFocus()
     }
 
+    // the hint and the text share one style, so the cursor lines up with the hint
+    val textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     BasicTextField(
         value = state.searchQuery,
         onValueChange = callbacks.onSearchQueryChange,
@@ -510,22 +511,21 @@ private fun SearchField(state: ChatToolbarState, callbacks: ChatToolbarCallbacks
             .fillMaxWidth()
             .focusRequester(focusRequester),
         singleLine = true,
-        textStyle = TextStyle(
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp
-        ),
+        textStyle = textStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { callbacks.onSearchSubmit() }),
         decorationBox = { innerTextField ->
-            if (state.searchQuery.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.message_search_hint),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    fontSize = 16.sp
-                )
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (state.searchQuery.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.message_search_hint),
+                        style = textStyle,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    )
+                }
+                innerTextField()
             }
-            innerTextField()
         }
     )
 }
