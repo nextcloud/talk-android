@@ -286,11 +286,14 @@ class CallActivity : CallBaseActivity() {
 
     private val callTimeHandler = Handler(Looper.getMainLooper())
 
+    @Volatile
     private var callForegroundService: CallForegroundService? = null
     private var isBoundToService = false
     private var pendingNewIntent: Intent? = null
     private var pendingRestartIntent: Intent? = null
     private var recordingConsentDialog: AlertDialog? = null
+
+    @Volatile
     private var lastUiState: CallUiState = CallUiState()
 
     val uiState: CallUiState
@@ -672,6 +675,7 @@ class CallActivity : CallBaseActivity() {
         if (!state.isSessionAttached || isDestroyed) {
             return
         }
+        val previousStatus = lastUiState.status
         lastUiState = state
         val currentBinding = binding ?: return
         currentBinding.callConversationNameTextView.text = state.conversationName
@@ -681,6 +685,9 @@ class CallActivity : CallBaseActivity() {
 
         if (!isInPipMode || state.isLeaving) {
             renderOverlay(state.overlay)
+        } else if (state.status == CallStatus.IN_CONVERSATION && previousStatus != CallStatus.IN_CONVERSATION) {
+            // the status overlay stays hidden in PIP, but remote participants must show up once the call connects
+            currentBinding.composeParticipantGrid.visibility = View.VISIBLE
         }
 
         if (!state.showRecordingConsentDialog) {
@@ -753,7 +760,7 @@ class CallActivity : CallBaseActivity() {
 
             is CallUiEffect.FinishAndRemoveTask -> {
                 lastUiState = uiState
-                pendingRestartIntent = effect.pendingCallIntent
+                effect.pendingCallIntent?.let { pendingRestartIntent = it }
                 unbindFromCallForegroundService()
                 finishAndRemoveTask()
             }
@@ -3043,7 +3050,7 @@ class CallActivity : CallBaseActivity() {
 
         // Pass the live StateFlow so LocalStateBroadcasterNoMcu can observe ICE state changes
         // and send the local state exactly when the data channel becomes ready.
-        localStateBroadcaster!!.handleCallParticipantAdded(callViewModel.getParticipant(sessionId)!!.uiState)
+        localStateBroadcaster?.handleCallParticipantAdded(callViewModel.getParticipant(sessionId)!!.uiState)
 
         localScreenShareController.onParticipantJoined(sessionId)
 
@@ -3076,7 +3083,7 @@ class CallActivity : CallBaseActivity() {
 
         callViewModel.removeParticipant(sessionId!!)
 
-        localStateBroadcaster!!.handleCallParticipantRemoved(sessionId)
+        localStateBroadcaster?.handleCallParticipantRemoved(sessionId)
 
         val listener = callParticipantMessageListeners.remove(sessionId)
         signalingMessageReceiver!!.removeListener(listener)

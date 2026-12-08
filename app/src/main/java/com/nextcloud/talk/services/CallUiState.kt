@@ -31,7 +31,6 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_TIMESTAMP
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_AUDIO
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_VIDEO
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_RECORDING_STATE
-import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_ONE_TO_ONE
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
 import kotlinx.coroutines.CoroutineScope
@@ -67,7 +66,6 @@ data class CallOverlayUiState(
 
 data class CallUiState(
     val status: CallStatus? = null,
-    val roomId: String = "",
     val roomToken: String = "",
     val conversationPassword: String = "",
     val conversationName: String = "",
@@ -230,7 +228,6 @@ data class CallUiState(
             val hasNotificationKey = extras.containsKey(KEY_FROM_NOTIFICATION_START_CALL)
             return CallUiState(
                 status = CallStatus.CONNECTING,
-                roomId = extras.getString(KEY_ROOM_ID, ""),
                 roomToken = extras.getString(KEY_ROOM_TOKEN, ""),
                 conversationPassword = extras.getString(KEY_CONVERSATION_PASSWORD, ""),
                 conversationName = extras.getString(KEY_CONVERSATION_NAME, ""),
@@ -269,7 +266,7 @@ sealed interface CallUiEffect {
 }
 
 /**
- * State holder owned by [CallForegroundService] for Section #1 session state and calling timeout scheduling.
+ * Holds the call session state of [CallForegroundService] and schedules the calling timeout.
  */
 internal class CallSessionStateHolder(
     private val scope: CoroutineScope,

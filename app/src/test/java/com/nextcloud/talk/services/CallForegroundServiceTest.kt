@@ -30,7 +30,6 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FROM_NOTIFICATION_START_CA
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_INTERNAL_USER_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_IS_MODERATOR
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_TIMESTAMP
-import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_ONE_TO_ONE
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
 import com.nextcloud.talk.utils.singletons.ApplicationWideCurrentRoomHolder
@@ -52,9 +51,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.Robolectric
@@ -107,7 +108,6 @@ class CallForegroundServiceTest {
     fun `attachSession populates CallUiState, marks incoming call answered, and requests calling sound`() {
         val user = buildUser(current = true)
         val extras = Bundle().apply {
-            putString(KEY_ROOM_ID, "42")
             putString(KEY_ROOM_TOKEN, "tok-1")
             putString(KEY_CONVERSATION_NAME, "Bob")
             putBoolean(KEY_CALL_VOICE_ONLY, true)
@@ -121,7 +121,6 @@ class CallForegroundServiceTest {
 
         val state = service.uiState.value
         assertEquals(CallStatus.CONNECTING, state.status)
-        assertEquals("42", state.roomId)
         assertEquals("tok-1", state.roomToken)
         assertEquals("Bob", state.conversationName)
         assertEquals("https://cloud.example.com", state.baseUrl)
@@ -300,7 +299,7 @@ class CallForegroundServiceTest {
     }
 
     @Test
-    fun `hangup emits voice-room, breakout-switch, and reconnect effects appropriately`() {
+    fun `hangup emits voice-room, breakout-switch, reconnect, and room-switch effects appropriately`() {
         val user = buildUser()
         service.attachSession(
             Bundle().apply {
@@ -332,6 +331,39 @@ class CallForegroundServiceTest {
         collectedEffects.clear()
         service.hangup(shutDownView = false, endCallForAll = false)
         assertTrue(collectedEffects.contains(CallUiEffect.InitiateCallEngine))
+
+        service.attachSession(Bundle().apply { putString(KEY_ROOM_TOKEN, "room-a") }, user)
+        service.onConversationUpdated(
+            ConversationDto(token = "room-a", attributes = ConversationEnums.ATTRIBUTE_IS_VOICE_ROOM)
+        )
+        collectedEffects.clear()
+        clearInvocations(mockNcApi)
+
+        service.onNewIntent(
+            Intent().apply {
+                putExtra(KEY_ROOM_TOKEN, "room-b")
+                putExtra(KEY_INTERNAL_USER_ID, 7L)
+            }
+        )
+        service.hangup(shutDownView = true, endCallForAll = false)
+
+        val finishEffect = collectedEffects.filterIsInstance<CallUiEffect.FinishAndRemoveTask>().single()
+        assertEquals("room-b", finishEffect.pendingCallIntent?.getStringExtra(KEY_ROOM_TOKEN))
+        assertFalse(collectedEffects.any { it is CallUiEffect.OpenConversationListAndFinish })
+        verify(mockNcApi, times(1)).leaveCall(anyOrNull(), any(), eq(null))
+
+        service.attachSession(Bundle().apply { putString(KEY_ROOM_TOKEN, "room-a") }, user)
+        service.onConversationUpdated(
+            ConversationDto(token = "room-a", attributes = ConversationEnums.ATTRIBUTE_IS_VOICE_ROOM)
+        )
+        service.transitionCallStatus(CallStatus.PUBLISHER_FAILED)
+        collectedEffects.clear()
+        clearInvocations(mockTelecomManager)
+
+        service.hangup(shutDownView = false, endCallForAll = false)
+
+        assertTrue(collectedEffects.contains(CallUiEffect.OpenConversationListAndFinish(7L)))
+        verify(mockTelecomManager).endCurrentCall("room-a")
     }
 
     @Test

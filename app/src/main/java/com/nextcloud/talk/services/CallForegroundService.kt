@@ -14,6 +14,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Person
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -69,6 +70,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+
+private fun Context.ongoingCallTitle(conversationName: String?): String =
+    conversationName?.takeIf { it.isNotBlank() } ?: getString(R.string.nc_call_ongoing_notification_default_title)
 
 @AutoInjector(NextcloudTalkApplication::class)
 class CallForegroundService : Service() {
@@ -309,6 +313,7 @@ class CallForegroundService : Service() {
     @SuppressLint("CheckResult")
     fun hangup(shutDownView: Boolean = true, endCallForAll: Boolean = false, switchToRoomToken: String = "") {
         Log.d(TAG, "hangup! shutDownView=$shutDownView, endCallForAll=$endCallForAll")
+        if (shutDownView && uiState.value.isLeaving) return
         recordingConsentDisposable?.dispose()
         recordingConsentDisposable = null
         if (shutDownView) session.transitionTo(CallStatus.LEAVING)
@@ -348,20 +353,25 @@ class CallForegroundService : Service() {
             .subscribe({}, { e -> Log.w(TAG, "Something went wrong when leaving the call", e) })
 
         val finishEffect: CallUiEffect? = when {
+            pendingCallIntent != null ->
+                CallUiEffect.FinishAndRemoveTask(pendingCallIntent.also { pendingCallIntent = null })
+
             state.currentConversation?.let { ConversationModel.mapToConversationModel(it, user) }
                 ?.checkIfVoiceRoom() == true -> CallUiEffect.OpenConversationListAndFinish(state.userId)
 
             switchToRoomToken.isNotEmpty() ->
                 CallUiEffect.SwitchToBreakoutChatAndFinish(state.userId, switchToRoomToken, state.isVoiceOnlyCall)
 
-            pendingCallIntent != null ->
-                CallUiEffect.FinishAndRemoveTask(pendingCallIntent.also { pendingCallIntent = null })
-
             shutDownView -> CallUiEffect.FinishAndRemoveTask()
             else -> null
         }
 
         if (finishEffect != null) {
+            if (!shutDownView) {
+                // The call screen closes, so the call is over for Telecom and the ongoing call notification too
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                telecomManager.endCurrentCall(state.roomToken)
+            }
             _uiEffects.tryEmit(finishEffect)
             stopSelf()
         } else if (state.isReconnecting) {
@@ -398,9 +408,8 @@ class CallForegroundService : Service() {
                 handler.removeCallbacksAndMessages(null)
                 val callExtras = intent?.getBundleExtra(EXTRA_CALL_INTENT_EXTRAS) ?: currentCallExtras
                 currentCallExtras = callExtras
-                val name = uiState.value.conversationName.ifEmpty { intent?.getStringExtra(EXTRA_CONVERSATION_NAME) }
                 conversationAvatarBitmap = null
-                startForegroundNotification(name, callExtras)
+                startForegroundNotification(uiState.value.conversationName, callExtras)
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val state = uiState.value
@@ -529,8 +538,7 @@ class CallForegroundService : Service() {
         val notificationManager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isCallStyleAllowed) {
             try {
-                val title = conversationName?.takeIf { it.isNotBlank() }
-                    ?: getString(R.string.nc_call_ongoing_notification_default_title)
+                val title = ongoingCallTitle(conversationName)
                 val callerIcon = conversationAvatarBitmap?.let { Icon.createWithBitmap(it) }
                     ?: Icon.createWithResource(this, R.drawable.ic_call_white_24dp)
                 val caller = Person.Builder().setName(title).setIcon(callerIcon).setImportant(true).build()
@@ -543,14 +551,9 @@ class CallForegroundService : Service() {
                 val callStyle = Notification.CallStyle.forOngoingCall(caller, hangupPendingIntent)
                 val channelId = NotificationUtils.NotificationChannels.NOTIFICATION_CHANNEL_CALLS_ONGOING_V1.name
                 val callStartTime = ApplicationWideCurrentRoomHolder.getInstance().callStartTime
-                val smallIcon = if (isScreenSharing) {
-                    R.drawable.ic_screen_share_white_24dp
-                } else {
-                    R.drawable.ic_call_white_24dp
-                }
                 val notification = Notification.Builder(this, channelId)
                     .setStyle(callStyle)
-                    .setSmallIcon(smallIcon)
+                    .setSmallIcon(ongoingCallSmallIcon)
                     .setContentIntent(createContentIntent(currentCallExtras))
                     .setOngoing(true)
                     .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -583,8 +586,6 @@ class CallForegroundService : Service() {
             NotificationUtils.registerNotificationChannels(applicationContext, it.appPreferences)
         }
 
-        val contentTitle = conversationName?.takeIf { it.isNotBlank() }
-            ?: getString(R.string.nc_call_ongoing_notification_default_title)
         val pendingIntent = createContentIntent(callExtras)
         val endCallPendingIntent = PendingIntent.getBroadcast(
             this,
@@ -609,7 +610,7 @@ class CallForegroundService : Service() {
         ).build()
 
         return NotificationCompat.Builder(this, channelId)
-            .setContentTitle(contentTitle)
+            .setContentTitle(ongoingCallTitle(conversationName))
             .setContentText(
                 if (isScreenSharing) {
                     getString(R.string.nc_call_ongoing_notification_screen_sharing)
@@ -617,9 +618,7 @@ class CallForegroundService : Service() {
                     getString(R.string.nc_call_ongoing_notification_content)
                 }
             )
-            .setSmallIcon(
-                if (isScreenSharing) R.drawable.ic_screen_share_white_24dp else R.drawable.ic_call_white_24dp
-            )
+            .setSmallIcon(ongoingCallSmallIcon)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -633,6 +632,9 @@ class CallForegroundService : Service() {
             .setAutoCancel(false)
             .build()
     }
+
+    private val ongoingCallSmallIcon: Int
+        get() = if (isScreenSharing) R.drawable.ic_screen_share_white_24dp else R.drawable.ic_call_white_24dp
 
     private fun createContentIntent(callExtras: Bundle?): PendingIntent {
         val intent = Intent(this, CallActivity::class.java).apply {
@@ -654,7 +656,6 @@ class CallForegroundService : Service() {
         private const val NOTIFICATION_ID = 47001
         private const val API_RETRIES = 3L
         private const val EFFECTS_BUFFER_CAPACITY = 16
-        private const val EXTRA_CONVERSATION_NAME = "extra_conversation_name"
         private const val EXTRA_CALL_INTENT_EXTRAS = "extra_call_intent_extras"
         private const val CALL_DURATION_UPDATE_INTERVAL = 1000L
         private const val ACTION_START_FOREGROUND = "action_start_foreground"
