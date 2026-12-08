@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Atriail an athsheinm</string>
     <string name="nc_audio_seek">Suíomh athsheinm</string>
     <string name="nc_biometric_unlock">Díghlasáil %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Chun cainteoirí Bluetooth a chumasú, deonaigh cead \"Gléasanna in aice láimhe\" le do thoil.</string>
     <string name="nc_call_button_content_description_answer_video_call">Freagair mar fhísghlao</string>
     <string name="nc_call_button_content_description_answer_voice_only">Freagair mar ghlao gutha amháin</string>
     <string name="nc_call_button_content_description_audio_output">Athraigh aschur fuaime</string>

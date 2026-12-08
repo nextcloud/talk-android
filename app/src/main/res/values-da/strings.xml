@@ -148,7 +148,6 @@
     <string name="nc_audio_retry">Prøv at afspille igen</string>
     <string name="nc_audio_seek">Afspilningsposition</string>
     <string name="nc_biometric_unlock">Lås %1$s op</string>
-    <string name="nc_bluetooth_permission_hint">Giv tilladelsen \"Enheder i nærheden\" for at aktivere Bluetooth-højttalere.</string>
     <string name="nc_call_button_content_description_answer_video_call">Svar som videoopkald</string>
     <string name="nc_call_button_content_description_answer_voice_only">Svar kun som stemmeopkald</string>
     <string name="nc_call_button_content_description_audio_output">Skift lydudgang</string>

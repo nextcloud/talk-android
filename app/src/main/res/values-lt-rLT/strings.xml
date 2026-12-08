@@ -132,7 +132,6 @@
     <string name="nc_audio_player_next">Kitas</string>
     <string name="nc_audio_player_previous">Ankstesnis</string>
     <string name="nc_biometric_unlock">Atrakinti %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Norėdami įjungti „Bluetooth“ garsiakalbius, suteikite leidimą „Artimi įrenginiai“.</string>
     <string name="nc_call_button_content_description_answer_video_call">Atsakyti vaizdo skambučiu</string>
     <string name="nc_call_button_content_description_answer_voice_only">Atsakyti tik balso skambučiu</string>
     <string name="nc_call_button_content_description_audio_output">Keisti garso išvestį</string>

@@ -127,7 +127,6 @@
     <string name="nc_audio_player_next">Następna</string>
     <string name="nc_audio_player_previous">Poprzednie</string>
     <string name="nc_biometric_unlock">Odblokuj %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Aby włączyć głośniki Bluetooth, należy udzielić dostępu dla \"Urządzenia w pobliżu\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Odbierz jako połączenie wideo</string>
     <string name="nc_call_button_content_description_answer_voice_only">Odbierz tylko jako połączenie głosowe</string>
     <string name="nc_call_button_content_description_audio_output">Zmień wyjście audio</string>

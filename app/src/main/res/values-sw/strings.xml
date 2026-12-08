@@ -113,7 +113,6 @@
     <string name="nc_audio_player_next">Ijayo</string>
     <string name="nc_audio_player_previous">Iliyopita</string>
     <string name="nc_biometric_unlock">Fungua %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Ili kuwezesha spika za bluetooth tafadhali toa ruhusa ya \"Vifaa vya Karibu\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Jibu kama simu ya video</string>
     <string name="nc_call_button_content_description_answer_voice_only">Jibu kama simu ya sauti tu</string>
     <string name="nc_call_button_content_description_audio_output">Badili maingilio ya sauti</string>

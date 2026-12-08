@@ -119,7 +119,6 @@
     <string name="nc_audio_player_next">Далей</string>
     <string name="nc_audio_player_previous">Папярэдняя</string>
     <string name="nc_biometric_unlock">Разблакіраваць %1$s</string>
-    <string name="nc_bluetooth_permission_hint">Каб уключыць Bluetooth дынамікі, дайце доступ да \"Прылад паблізу\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Прыняць як відэавыклік</string>
     <string name="nc_call_button_content_description_answer_voice_only">Прыняць як галасавы выклік</string>
     <string name="nc_call_button_content_description_audio_output">Змяніць аўдыявыхад</string>
