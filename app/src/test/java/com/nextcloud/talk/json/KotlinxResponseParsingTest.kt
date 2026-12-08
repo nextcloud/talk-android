@@ -13,14 +13,17 @@ import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
+import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
 import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
 import com.nextcloud.talk.translate.repositories.model.TranslationsOverall
 import com.nextcloud.talk.utils.serialization.KotlinxSerializationConverterFactory
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Retrofit
 
@@ -139,5 +142,11 @@ class KotlinxResponseParsingTest {
         assertNull(profile.headline)
         assertEquals(3600, profile.timezoneOffset)
         assertEquals("spreed", profile.actions!!.single().id)
+    }
+
+    @Test
+    fun parsesWipeCheck() {
+        assertTrue(parse<WipeCheckResponseDto>("""{"wipe":true}""").wipe)
+        assertFalse(parse<WipeCheckResponseDto>("""{}""").wipe)
     }
 }
