@@ -7,6 +7,8 @@
 
 package com.nextcloud.talk.json
 
+import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
+import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
@@ -100,5 +102,21 @@ class KotlinxResponseParsingTest {
         assertEquals(7, invitation.remoteAttendeeId)
         assertEquals("Room", invitation.roomName)
         assertEquals("Bob", invitation.inviterDisplayName)
+    }
+
+    @Test
+    fun parsesHoverCard() {
+        val overall = parse<HoverCardOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"userId":"alice","displayName":"Alice",
+              "actions":[{"title":"Talk to Alice","icon":"https://icon","hyperlink":"https://link","appId":"spreed"}]}}}
+            """
+        )
+
+        assertEquals("Alice", overall.ocs!!.data!!.displayName)
+        assertEquals(
+            listOf(HoverCardActionDto("Talk to Alice", "https://icon", "https://link", "spreed")),
+            overall.ocs!!.data!!.actions
+        )
     }
 }
