@@ -62,6 +62,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,10 +91,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -209,8 +211,8 @@ fun MessageInputBar(
     modifier: Modifier = Modifier
 ) {
     val viewThemeUtils = LocalViewThemeUtils.current
-    var anchorWidthPx by remember { mutableStateOf(0) }
-    var anchorTopPx by remember { mutableStateOf(0f) }
+    var anchorWidthPx by remember { mutableIntStateOf(0) }
+    var anchorTopPx by remember { mutableFloatStateOf(0f) }
     // the popup has its own window, so it has to be hidden along with the view of the input
     val isViewShown = rememberIsViewShown()
 
@@ -426,7 +428,7 @@ private fun MessageTextField(
             if (it is PressInteraction.Release) currentOnInputClick()
         }
     }
-    val maxHeight = (LocalConfiguration.current.screenHeightDp / MAX_INPUT_HEIGHT_DIVISOR).dp
+    val maxHeight = LocalWindowInfo.current.containerDpSize.height / MAX_INPUT_HEIGHT_DIVISOR
     val chipTextStyle = MaterialTheme.typography.bodyLarge.copy(
         color = MaterialTheme.colorScheme.onSurface,
         lineHeight = TextUnit.Unspecified
