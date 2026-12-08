@@ -94,7 +94,8 @@ fun ChatToolbar(state: ChatToolbarState, callbacks: ChatToolbarCallbacks, modifi
                         Icon(painterResource(R.drawable.ic_baseline_close_24), stringResource(R.string.close_icon))
                     }
                 } else {
-                    IconButton(onClick = callbacks.onNavigateUp) {
+                    // in the search, back leaves the search instead of the chat
+                    IconButton(onClick = if (state.isSearchMode) callbacks.onSearchClose else callbacks.onNavigateUp) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
                     }
                 }
