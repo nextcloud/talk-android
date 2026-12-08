@@ -193,6 +193,8 @@ import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
@@ -658,6 +660,7 @@ class CallActivity : CallBaseActivity() {
         }
 
         observeTelecomAudioRoute()
+        observeParticipantCountForPip()
         initRaiseHandViewModel()
         initCallRecordingViewModel(lastUiState.recordingState)
         initScreenSharingIndicator()
@@ -675,7 +678,6 @@ class CallActivity : CallBaseActivity() {
         if (!state.isSessionAttached || isDestroyed) {
             return
         }
-        val previousStatus = lastUiState.status
         lastUiState = state
         val currentBinding = binding ?: return
         currentBinding.callConversationNameTextView.text = state.conversationName
@@ -685,9 +687,6 @@ class CallActivity : CallBaseActivity() {
 
         if (!isInPipMode || state.isLeaving) {
             renderOverlay(state.overlay)
-        } else if (state.status == CallStatus.IN_CONVERSATION && previousStatus != CallStatus.IN_CONVERSATION) {
-            // the status overlay stays hidden in PIP, but remote participants must show up once the call connects
-            currentBinding.composeParticipantGrid.visibility = View.VISIBLE
         }
 
         if (!state.showRecordingConsentDialog) {
@@ -3559,6 +3558,18 @@ class CallActivity : CallBaseActivity() {
 
     private var pipUiInitialized = false
 
+    // The PIP layout depends on whether exactly one remote participant is shown, so it is redone when that changes
+    private fun observeParticipantCountForPip() {
+        lifecycleScope.launch {
+            callViewModel.participants.map { it.size }.distinctUntilChanged().collect {
+                if (isInPipMode) {
+                    pipUiInitialized = false
+                    updateUiForPipMode()
+                }
+            }
+        }
+    }
+
     override fun updateUiForPipMode() {
         Log.d(TAG, "updateUiForPipMode: pipUiInitialized=$pipUiInitialized")
         if (pipUiInitialized) {
@@ -3573,6 +3584,7 @@ class CallActivity : CallBaseActivity() {
 
         if (callViewModel.participants.value.size == 1) {
             binding!!.pipOverlay.visibility = View.GONE
+            binding!!.composeParticipantGrid.visibility = View.VISIBLE
         } else {
             binding!!.composeParticipantGrid.visibility = View.GONE
 
