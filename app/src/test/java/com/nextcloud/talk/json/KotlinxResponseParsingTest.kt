@@ -7,6 +7,7 @@
 
 package com.nextcloud.talk.json
 
+import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
@@ -80,5 +81,24 @@ class KotlinxResponseParsingTest {
         assertEquals(false, overall.ocs!!.data!!.passed)
         assertEquals("too short", overall.ocs!!.data!!.reason)
         assertNull(overall.ocs!!.data!!.password)
+    }
+
+    @Test
+    fun parsesInvitations() {
+        val overall = parse<InvitationOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":3,"state":0,"localCloudId":"alice@local","localToken":"abc","remoteAttendeeId":7,
+               "remoteServerUrl":"https://remote","remoteToken":"xyz","roomName":"Room","userId":"alice",
+               "inviterCloudId":"bob@remote","inviterDisplayName":"Bob"}
+            ]}}
+            """
+        )
+
+        val invitation = overall.ocs!!.data!!.single()
+        assertEquals(3, invitation.id)
+        assertEquals(7, invitation.remoteAttendeeId)
+        assertEquals("Room", invitation.roomName)
+        assertEquals("Bob", invitation.inviterDisplayName)
     }
 }
