@@ -83,7 +83,7 @@ class MessageInputTextTest {
             replace(0, 0, "hey ")
         }
 
-        assertEquals(listOf(InputMention(4, 18, "admin")), input.mentions)
+        assertEquals(listOf(InputMention(4, 18, "admin", "@Administrator")), input.mentions)
         assertEquals("hey ${ChatUtils.mentionSyntax("admin")} ", input.messageText())
     }
 
@@ -94,7 +94,7 @@ class MessageInputTextTest {
 
         typeAtCursor("there")
 
-        assertEquals(listOf(InputMention(0, 14, "admin")), input.mentions)
+        assertEquals(listOf(InputMention(0, 14, "admin", "@Administrator")), input.mentions)
     }
 
     @Test
@@ -127,6 +127,38 @@ class MessageInputTextTest {
         typeAtCursor("defg")
 
         assertEquals("abcde", input.text)
+    }
+
+    @Test
+    fun mentionDirectlyAfterEmojiIsSentWithSpaceBefore() {
+        input.setText("\uD83D\uDE00@ad")
+
+        pickMention("admin", "Administrator")
+
+        assertEquals("\uD83D\uDE00 ${ChatUtils.mentionSyntax("admin")} ", input.messageText())
+    }
+
+    @Test
+    fun mentionDirectlyFollowedByTextIsQuoted() {
+        input.setText("@ad")
+        pickMention("admin", "Administrator")
+
+        type { delete(length - 1, length) }
+        typeAtCursor("'s")
+
+        assertEquals("@\"admin\"'s", input.messageText())
+    }
+
+    @Test
+    fun mentionMovedWithoutBeingUpdatedIsDropped() {
+        input.setText("hey @ad")
+        pickMention("admin", "Administrator")
+
+        // like undo, which changes the text without the input transformation
+        input.state.edit { delete(0, 4) }
+
+        assertTrue(input.mentions.isEmpty())
+        assertEquals("@Administrator ", input.messageText())
     }
 
     @Test
@@ -187,5 +219,20 @@ class MessageInputTextTest {
         assertFalse(picked)
         assertEquals("@ad", input.text)
         assertTrue(input.mentions.isEmpty())
+    }
+
+    @Test
+    fun mentionsGivenWithTextAreSentInMentionSyntax() {
+        input.setText("hi @Administrator ", mentions = listOf(InputMention(3, 17, "admin", "@Administrator")))
+
+        assertEquals("hi ${ChatUtils.mentionSyntax("admin")} ", input.messageText())
+    }
+
+    @Test
+    fun mentionsGivenWithTextThatDoesNotMatchAreDropped() {
+        input.setText("hi @Admin ", mentions = listOf(InputMention(3, 17, "admin", "@Administrator")))
+
+        assertTrue(input.mentions.isEmpty())
+        assertEquals("hi @Admin ", input.messageText())
     }
 }

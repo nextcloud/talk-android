@@ -82,6 +82,22 @@ class MentionChipModelParsingTest {
     }
 
     @Test
+    fun `mentions of the user and of everyone are highlighted, others are not`() {
+        fun parse(type: String, id: String) =
+            parseMentionChipModel(
+                key = "mention1",
+                messageParameters = mentionParams(type = type, id = id),
+                activeUserId = activeUserId,
+                activeUserBaseUrl = baseUrl,
+                roomToken = "room1"
+            )!!
+        assertTrue(parse("user", activeUserId).isHighlighted)
+        assertTrue(parse("call", "room1").isHighlighted)
+        assertFalse(parse("user", "bob").isHighlighted)
+        assertFalse(parse("user-group", "admins").isHighlighted)
+    }
+
+    @Test
     fun `isSelfMention is true when rawId equals activeUserId`() {
         val model = parseMentionChipModel(
             key = "mention1",

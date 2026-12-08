@@ -603,7 +603,8 @@ interface NcApiCoroutines {
         @Header("Authorization") authorization: String,
         @Url url: String,
         @Query("search") query: String,
-        @Query("limit") limit: Int?
+        @Query("limit") limit: Int?,
+        @Query("includeStatus") includeStatus: Boolean
     ): MentionOverall
 
     @GET

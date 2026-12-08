@@ -29,6 +29,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.nextcloud.talk.R
 import com.nextcloud.talk.chat.data.io.AudioFocusRequestManager
 import com.nextcloud.talk.chat.ui.HoldRecordingUi
+import com.nextcloud.talk.chat.ui.InputMention
 import com.nextcloud.talk.chat.ui.MIC_INPUT_CLOUD_DEFAULT_RADIUS
 import com.nextcloud.talk.chat.ui.MentionAvatarSource
 import com.nextcloud.talk.chat.ui.MentionQuery
@@ -49,6 +50,7 @@ import com.nextcloud.talk.chat.viewmodels.ChatViewModel
 import com.nextcloud.talk.chat.viewmodels.MessageInputViewModel
 import com.nextcloud.talk.conversationlist.DirectShareHelper
 import com.nextcloud.talk.jobs.UploadAndShareFilesWorker
+import com.nextcloud.talk.models.MessageDraftMention
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.chat.ChatUtils
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
@@ -312,7 +314,11 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                     if (state.messageText != lastViewModelText) {
                         lastViewModelText = state.messageText
                         if (state.messageText != inputText.text) {
-                            inputText.setText(state.messageText, state.messageCursor)
+                            inputText.setText(
+                                state.messageText,
+                                state.messageCursor,
+                                state.mentions.map { it.toInputMention() }
+                            )
                         }
                     }
                     val title = state.threadTitle.orEmpty()
@@ -334,14 +340,14 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
      */
     private fun observeInputText() {
         chatActivity.lifecycleScope.launch {
-            snapshotFlow { inputText.text to inputText.state.selection.start }
+            snapshotFlow { Triple(inputText.text, inputText.state.selection.start, inputText.mentions) }
                 .distinctUntilChanged()
                 .drop(1)
-                .collect { (text, cursor) ->
+                .collect { (text, cursor, mentions) ->
                     if (text != messageInputViewModel.inputState.value.messageText) {
                         updateOwnTypingStatus(text)
                     }
-                    syncTextToViewModel(text, cursor)
+                    syncTextToViewModel(text, cursor, mentions)
                 }
         }
         chatActivity.lifecycleScope.launch {
@@ -358,18 +364,30 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                 .distinctUntilChanged()
                 .collectLatest { query ->
                     mentionQuery = query
-                    mentionSuggestions = emptyList()
-                    if (query != null) {
-                        mentionSuggestions = fetchMentionSuggestions(query.searchTerm)
+                    // the suggestions of the last query stay until those of the new one are loaded
+                    mentionSuggestions = if (query == null) {
+                        emptyList()
+                    } else {
+                        fetchMentionSuggestions(query.searchTerm)
                     }
                 }
         }
     }
 
-    private fun syncTextToViewModel(text: String, cursor: Int) {
+    private fun syncTextToViewModel(text: String, cursor: Int, mentions: List<InputMention>) {
         lastViewModelText = text
         messageInputViewModel.updateMessageText(text)
         messageInputViewModel.updateMessageCursor(cursor)
+        messageInputViewModel.updateMentions(mentions.map { it.toDraftMention() })
+    }
+
+    private fun InputMention.toDraftMention() =
+        MessageDraftMention(start, end, text, id, suggestion?.id, suggestion?.source)
+
+    private fun MessageDraftMention.toInputMention(): InputMention {
+        val label = text.removePrefix("@")
+        val suggestion = MentionDto(id, rawId, label, source, null, null, null, null)
+        return InputMention(start, end, id, text, chipFor(suggestion, label), suggestion)
     }
 
     @Suppress("LongMethod")
@@ -464,7 +482,8 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                     credentials,
                     url,
                     searchTerm,
-                    MENTION_SUGGESTION_LIMIT
+                    MENTION_SUGGESTION_LIMIT,
+                    includeStatus = true
                 ).ocs?.data.orEmpty()
             } catch (e: CancellationException) {
                 throw e
@@ -488,7 +507,17 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         val query = mentionQuery ?: return
         val id = mention.mentionId ?: mention.id ?: return
         val label = mention.displayLabel(chatActivity.getString(R.string.nc_guest))
-        val chip = chatActivity.credentials?.let { credentials ->
+        if (!inputText.insertMention(query, id, label, chipFor(mention, label), mention)) {
+            mentionQuery = null
+            chatActivity.showSnackbar(
+                chatActivity.getString(R.string.nc_limit_hit, inputText.maxLength.toString()),
+                SnackbarDuration.Short
+            )
+        }
+    }
+
+    private fun chipFor(mention: MentionDto, label: String) =
+        chatActivity.credentials?.let { credentials ->
             mention.toChipModel(
                 label = label,
                 avatarSource = MentionAvatarSource(
@@ -500,14 +529,6 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                 darkTheme = DisplayUtils.isDarkModeOn(chatActivity)
             )
         }
-        if (!inputText.insertMention(query, id, label, chip)) {
-            mentionQuery = null
-            chatActivity.showSnackbar(
-                chatActivity.getString(R.string.nc_limit_hit, inputText.maxLength.toString()),
-                SnackbarDuration.Short
-            )
-        }
-    }
 
     private fun submitMessage(sendWithoutNotification: Boolean) {
         val message = inputText.messageText()
@@ -591,7 +612,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
     private fun clearText() {
         inputText.clear()
-        syncTextToViewModel("", 0)
+        syncTextToViewModel("", 0, emptyList())
     }
 
     private fun updateOwnTypingStatus(typedText: String) {
@@ -663,24 +684,24 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
             RecordGesture.Cancel -> {
                 if (!isRecordingGesture) return
-                isRecordingGesture = false
-                if (!recordingInProgress || !chatActivity.isRecordAudioPermissionGranted()) return
-                holdRecording = null
-                if (chatViewModel.getVoiceRecordingLocked.value != true) {
+                endRecordGesture()
+                if (recordingInProgress &&
+                    chatActivity.isRecordAudioPermissionGranted() &&
+                    chatViewModel.getVoiceRecordingLocked.value != true
+                ) {
                     chatViewModel.stopAndDiscardAudioRecording()
                 }
             }
 
             RecordGesture.Up -> {
                 if (!isRecordingGesture) return
-                isRecordingGesture = false
+                endRecordGesture()
                 if (!recordingInProgress ||
                     chatViewModel.getVoiceRecordingLocked.value == true ||
                     !chatActivity.isRecordAudioPermissionGranted()
                 ) {
                     return
                 }
-                holdRecording = null
                 if (System.currentTimeMillis() - voiceRecordStartTime < MINIMUM_VOICE_RECORD_DURATION) {
                     chatActivity.showSnackbar(R.string.nc_voice_message_hold_to_record_info, SnackbarDuration.Short)
                     chatViewModel.stopAndDiscardAudioRecording()
@@ -691,7 +712,6 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                     replyToMessageId = chatActivity.getReplyToMessageId(),
                     displayName = chatActivity.currentConversation!!.displayName
                 )
-                resetSlider()
             }
 
             is RecordGesture.Move -> {
@@ -700,8 +720,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                 }
                 if (gesture.x < VOICE_RECORD_CANCEL_SLIDER_X) {
                     chatViewModel.stopAndDiscardAudioRecording()
-                    holdRecording = null
-                    resetSlider()
+                    endRecordGesture()
                     return
                 }
                 val dx = gesture.x - previousX
@@ -713,13 +732,18 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                     chatViewModel.setVoiceRecordingLockOffset(lockProgress)
                 }
                 if (lockProgress >= VOICE_RECORD_LOCK_THRESHOLD) {
-                    resetSlider()
-                    isRecordingGesture = false
-                    holdRecording = null
+                    endRecordGesture()
                     chatViewModel.setVoiceRecordingLocked(true)
                 }
             }
         }
+    }
+
+    /** Hides the held recording and resets its slider, also if the recording didn't start, e.g. without audio focus. */
+    private fun endRecordGesture() {
+        isRecordingGesture = false
+        holdRecording = null
+        resetSlider()
     }
 
     private fun resetSlider() {

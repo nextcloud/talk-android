@@ -104,11 +104,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -150,7 +152,6 @@ data class MessageInputBarState(
     val mentionSearchTerm: String = "",
     val mentionSuggestions: List<MentionDto> = emptyList(),
     val mentionAvatarSource: MentionAvatarSource? = null,
-    val canSendSilently: Boolean = true,
     val canScheduleMessages: Boolean = false,
     val canScheduleSilently: Boolean = false,
     val imageAuthorization: String? = null
@@ -235,6 +236,7 @@ fun MessageInputBar(
             // the popup has to fit above the input, it must not cover it
             val suggestionsMaxHeight = with(LocalDensity.current) { anchorTopPx.toDp() }
             val showSuggestions = isViewShown &&
+                state.holdRecording == null &&
                 state.mentionSuggestions.isNotEmpty() &&
                 suggestionsMaxHeight >= minClickableArea
             if (showSuggestions && state.mentionAvatarSource != null) {
@@ -353,6 +355,16 @@ private fun InputRow(
                 }
                 if (holdRecording != null) {
                     HoldRecordingContent(holdRecording, modifier = Modifier.fillMaxWidth())
+                    // takes the touches meant for the hidden buttons and text field
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                                }
+                            }
+                    )
                 }
             }
             if (showSchedule) {
@@ -415,11 +427,16 @@ private fun MessageTextField(
         }
     }
     val maxHeight = (LocalConfiguration.current.screenHeightDp / MAX_INPUT_HEIGHT_DIVISOR).dp
-    val textStyle = MaterialTheme.typography.bodyLarge.copy(
+    val chipTextStyle = MaterialTheme.typography.bodyLarge.copy(
         color = MaterialTheme.colorScheme.onSurface,
-        lineHeight = MaterialTheme.typography.bodyLarge.fontSize * LINE_SPACING
+        lineHeight = TextUnit.Unspecified
     )
-    val outputTransformation = rememberMentionChipsTransformation(inputText, textStyle)
+    // every line is high enough for a mention chip, which is centered on it
+    val textStyle = chipTextStyle.copy(
+        lineHeight = rememberMentionChipLineHeight(chipTextStyle),
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    )
+    val outputTransformation = rememberMentionChipsTransformation(inputText, chipTextStyle)
     val scrollState = rememberScrollState()
     var textLayout by remember { mutableStateOf<(() -> TextLayoutResult?)?>(null) }
 
@@ -458,7 +475,7 @@ private fun MessageTextField(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                MentionChipsLayer(inputText, { textLayout?.invoke() }, scrollState, innerTextField)
+                MentionChipsLayer(inputText, chipTextStyle, { textLayout?.invoke() }, scrollState, innerTextField)
             }
         }
     )
@@ -552,7 +569,7 @@ private fun SendButton(state: MessageInputBarState, callbacks: MessageInputBarCa
             SendOptionItem(
                 iconRes = R.drawable.ic_baseline_notifications_off_24,
                 text = stringResource(R.string.send_without_notification),
-                visible = state.canSendSilently
+                visible = true
             ) {
                 showMenu = false
                 callbacks.onSendOption(SendOption.WITHOUT_NOTIFICATION)

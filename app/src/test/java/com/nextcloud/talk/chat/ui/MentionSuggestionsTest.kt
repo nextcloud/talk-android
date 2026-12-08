@@ -15,14 +15,35 @@ import org.junit.Test
 
 class MentionSuggestionsTest {
 
+    private val labels = MentionSublineLabels(everyone = "Everyone", group = "Group", team = "Team", guest = "Guest")
+
     @Test
-    fun teamSourceShowsTeamLabelInsteadOfObjectId() {
-        assertEquals("Team", mentionSecondaryText(MENTION_SOURCE_TEAMS, "team/RFu2UR8oOhEaI6OKUlQ", "Team"))
+    fun userWithStatusShowsStatusMessage() {
+        val user = MentionDto("admin", "admin", "Admin", "users", "dnd", "\uD83C\uDF34", "On vacation", null)
+        assertEquals("On vacation", mentionSubline(user, labels))
     }
 
     @Test
-    fun nonTeamSourceShowsMentionHandle() {
-        assertEquals("@admin", mentionSecondaryText("users", "admin", "Team"))
+    fun userWithoutStatusMessageHasNoSubline() {
+        assertNull(mentionSubline(MentionDto("admin", "admin", "Admin", "users", "online", null, null, null), labels))
+        assertNull(mentionSubline(mention("admin", "users"), labels))
+    }
+
+    @Test
+    fun otherSourcesShowWhatTheyAre() {
+        assertEquals("Team", mentionSubline(mention("team/RFu2UR8oOhEaI6OKUlQ", MENTION_SOURCE_TEAMS), labels))
+        assertEquals("Group", mentionSubline(mention("admins", MENTION_SOURCE_GROUPS), labels))
+        assertEquals("Guest", mentionSubline(mention("guest/abc", MENTION_SOURCE_GUESTS), labels))
+        assertEquals("Everyone", mentionSubline(mention("all", MENTION_SOURCE_CALLS), labels))
+        assertNull(mentionSubline(mention("alice@other.example.com", MENTION_SOURCE_FEDERATION), labels))
+    }
+
+    @Test
+    fun detailsAreShownForEveryoneAndEmailGuests() {
+        val email = mention("email/abc", MENTION_SOURCE_EMAILS).apply { details = "jane@example.com" }
+        val everyone = mention("all", MENTION_SOURCE_CALLS).apply { details = "All 5 participants" }
+        assertEquals("jane@example.com", mentionSubline(email, labels))
+        assertEquals("All 5 participants", mentionSubline(everyone, labels))
     }
 
     private val avatarSource = MentionAvatarSource("https://cloud.example.com", "Basic abc", "room1")
@@ -51,6 +72,14 @@ class MentionSuggestionsTest {
             .toChipModel("Alice", avatarSource, "alice", darkTheme = false)
         assertTrue(chip.isFederated)
         assertFalse(chip.isSelfMention)
+        assertEquals("Basic abc", chip.avatarAuthHeader)
+    }
+
+    @Test
+    fun everyoneMentionShowsConversationAvatarWithCredentials() {
+        val chip = mention("all", MENTION_SOURCE_CALLS).toChipModel("Team chat", avatarSource, "alice", false)
+        assertEquals("call", chip.type)
+        assertTrue(chip.avatarUrl!!.contains("/room/room1/avatar"))
         assertEquals("Basic abc", chip.avatarAuthHeader)
     }
 

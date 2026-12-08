@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -451,8 +452,13 @@ private fun ConversationAvatar(
     }
 }
 
+/** The dot of a user [status] such as "online" or "dnd", drawn on [backgroundColor]. Nothing for "offline". */
 @Composable
-private fun UserStatusBadge(status: String, modifier: Modifier = Modifier) {
+internal fun UserStatusBadge(
+    status: String,
+    modifier: Modifier = Modifier,
+    backgroundColor: Color = MaterialTheme.colorScheme.surface
+) {
     val iconRes = when (status) {
         "online" -> R.drawable.online_status
         "away" -> R.drawable.ic_user_status_away
@@ -465,7 +471,7 @@ private fun UserStatusBadge(status: String, modifier: Modifier = Modifier) {
             painter = painterResource(iconRes),
             contentDescription = null,
             modifier = modifier.clip(CircleShape),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.surface, BlendMode.DstOver)
+            colorFilter = ColorFilter.tint(backgroundColor, BlendMode.DstOver)
         )
     }
 }

@@ -17,14 +17,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import com.nextcloud.talk.models.json.chat.ChatUtils
+import com.nextcloud.talk.models.json.mention.MentionDto
 import com.nextcloud.talk.ui.chat.MentionChipModel
 import java.text.BreakIterator
 
 /**
- * A mention picked from the suggestions, shown in the input from [start] until [end] and sent with [id]. It is shown
- * as [chip] if there is one.
+ * A mention picked from the [suggestion], shown in the input as [text] from [start] until [end] and sent with [id].
+ * It is shown as [chip] if there is one.
  */
-data class InputMention(val start: Int, val end: Int, val id: String, val chip: MentionChipModel? = null)
+data class InputMention(
+    val start: Int,
+    val end: Int,
+    val id: String,
+    val text: String,
+    val chip: MentionChipModel? = null,
+    val suggestion: MentionDto? = null
+)
 
 /** The "@…" the user is typing at the cursor, from [start] until [end], to look up mentions for. */
 data class MentionQuery(val start: Int, val end: Int, val text: String) {
@@ -40,8 +48,16 @@ data class MentionQuery(val start: Int, val end: Int, val text: String) {
 class MessageInputText {
     val state = TextFieldState()
 
-    var mentions by mutableStateOf<List<InputMention>>(emptyList())
-        private set
+    private var pickedMentions by mutableStateOf<List<InputMention>>(emptyList())
+
+    /**
+     * The picked mentions whose text is still in place. Undo and redo change the text without moving the mentions, so
+     * a mention whose text was moved by them is left out instead of being sent over other text.
+     */
+    val mentions: List<InputMention>
+        get() = pickedMentions.filter { mention ->
+            mention.end <= state.text.length && state.text.substring(mention.start, mention.end) == mention.text
+        }
 
     var maxLength by mutableIntStateOf(Int.MAX_VALUE)
 
@@ -55,10 +71,10 @@ class MessageInputText {
     }
 
     /**
-     * Replaces the whole text, e.g. with a draft or a message to edit, which has no picked mentions. Text beyond
+     * Replaces the whole text, e.g. with a draft or a message to edit, together with its picked [mentions]. Text beyond
      * [maxLength] is cut off.
      */
-    fun setText(text: String, cursor: Int = text.length) {
+    fun setText(text: String, cursor: Int = text.length, mentions: List<InputMention> = emptyList()) {
         val limitedText = if (text.length > maxLength) {
             text.substring(0, text.characterStartAtOrBefore(maxLength))
         } else {
@@ -68,7 +84,7 @@ class MessageInputText {
             replace(0, length, limitedText)
             selection = TextRange(cursor.coerceIn(0, length))
         }
-        mentions = emptyList()
+        pickedMentions = mentions.sortedBy { it.start }
     }
 
     fun clear() = setText("")
@@ -93,10 +109,16 @@ class MessageInputText {
     }
 
     /**
-     * Puts the mention with [id] and [label] in place of [query], shown as [chip] if there is one. Returns false if it
-     * doesn't fit into [maxLength].
+     * Puts the mention with [id] and [label] picked from [suggestion] in place of [query], shown as [chip] if there is
+     * one. Returns false if it doesn't fit into [maxLength].
      */
-    fun insertMention(query: MentionQuery, id: String, label: String, chip: MentionChipModel? = null): Boolean {
+    fun insertMention(
+        query: MentionQuery,
+        id: String,
+        label: String,
+        chip: MentionChipModel? = null,
+        suggestion: MentionDto? = null
+    ): Boolean {
         val mentionText = "@$label"
         val isQueryUnchanged =
             state.text.length >= query.end && state.text.substring(query.start, query.end) == query.text
@@ -107,18 +129,28 @@ class MessageInputText {
                 selection = TextRange(query.start + mentionText.length + 1)
                 updateMentions()
             }
-            val mention = InputMention(query.start, query.start + mentionText.length, id, chip)
-            mentions = (mentions + mention).sortedBy { it.start }
+            val mention =
+                InputMention(query.start, query.start + mentionText.length, id, mentionText, chip, suggestion)
+            pickedMentions = (mentions + mention).sortedBy { it.start }
         }
         return !isQueryUnchanged || fits
     }
 
-    /** The text to send, with each picked mention written in the mention syntax of the server. */
+    /**
+     * The text to send, with each picked mention written in the mention syntax of the server. The server only finds
+     * mentions at the start or after whitespace, so a space is put in front of a mention that directly follows other
+     * text, e.g. an emoji. A mention that is directly followed by text is quoted, so the text isn't taken as part of
+     * its id.
+     */
     fun messageText(): String {
         val builder = StringBuilder(state.text)
         mentions.sortedByDescending { it.start }
-            .filter { it.end <= builder.length }
-            .forEach { builder.replace(it.start, it.end, ChatUtils.mentionSyntax(it.id)) }
+            .forEach {
+                val separator = if (it.start > 0 && !builder[it.start - 1].isWhitespace()) " " else ""
+                val isFollowedByText = it.end < builder.length && !builder[it.end].isWhitespace()
+                val syntax = ChatUtils.mentionSyntax(it.id, forceQuotes = isFollowedByText)
+                builder.replace(it.start, it.end, separator + syntax)
+            }
         return builder.toString()
     }
 
@@ -148,8 +180,8 @@ class MessageInputText {
 
     /** Moves the mentions with the text before them and drops those whose text was edited. */
     private fun TextFieldBuffer.updateMentions() {
-        if (mentions.isEmpty() || changes.changeCount == 0) return
-        mentions = mentions.mapNotNull { mention ->
+        if (pickedMentions.isEmpty() || changes.changeCount == 0) return
+        pickedMentions = mentions.mapNotNull { mention ->
             var shift = 0
             for (i in 0 until changes.changeCount) {
                 val original = changes.getOriginalRange(i)

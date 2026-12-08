@@ -48,9 +48,13 @@ class ChatUtils {
             return getParsedMessage(resultMessage, messageParameters)
         }
 
-        /** How a mention of [mentionId] is typed: quoted when the id holds a space, an "@" or a type prefix. */
-        fun mentionSyntax(mentionId: String): String {
-            val shouldQuote = mentionId.contains(" ") ||
+        /**
+         * How a mention of [mentionId] is typed: quoted when the id holds a space, an "@" or a type prefix, or when
+         * [forceQuotes] is set, e.g. because text directly follows it.
+         */
+        fun mentionSyntax(mentionId: String, forceQuotes: Boolean = false): String {
+            val shouldQuote = forceQuotes ||
+                mentionId.contains(" ") ||
                 mentionId.contains("@") ||
                 QUOTED_MENTION_PREFIXES.any { mentionId.startsWith(it) }
             return if (shouldQuote) "@\"$mentionId\"" else "@$mentionId"

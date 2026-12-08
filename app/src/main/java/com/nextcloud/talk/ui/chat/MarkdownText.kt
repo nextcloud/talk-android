@@ -94,7 +94,7 @@ fun MarkdownText(
     val textColorArgb = textColor.toArgb()
     val themedColors = LocalViewThemeUtils.current.getColorScheme(context)
     val linkColorArgb = MaterialTheme.colorScheme.primary.toArgb()
-    val chipBgColor = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
+    val chipBgColor = mentionChipBackgroundColor().toArgb()
     val chipTextColor = MaterialTheme.colorScheme.onSurface.toArgb()
     val selfChipBgColor = themedColors.primary.toArgb()
     val selfChipTextColor = themedColors.onPrimary.toArgb()
@@ -305,8 +305,9 @@ private fun applyMentionChips(
         val isSelfMention = rawId == message.activeUserId
         val isClickable = type == "user" && !isSelfMention && !isFederated
         val mentionId = if (isFederated) "$rawId@$server" else rawId
-        val bgColor = if (isSelfMention) selfChipBgColor else chipBgColor
-        val fgColor = if (isSelfMention) selfChipTextColor else chipTextColor
+        val isHighlighted = isHighlightedMention(type, isSelfMention)
+        val bgColor = if (isHighlighted) selfChipBgColor else chipBgColor
+        val fgColor = if (isHighlighted) selfChipTextColor else chipTextColor
         val avatarUrl = resolveMentionAvatarUrl(
             rawId = rawId,
             type = type,
@@ -339,7 +340,7 @@ private fun applyMentionChips(
                 label = name,
                 fallbackDrawable = fallbackDrawable,
                 avatarUrl = avatarUrl,
-                authHeader = message.authHeader.takeIf { isFederated },
+                authHeader = message.authHeader.takeIf { mentionAvatarNeedsAuth(type, isFederated) },
                 backgroundColor = bgColor,
                 labelColor = fgColor,
                 textSizePx = textSizePx,

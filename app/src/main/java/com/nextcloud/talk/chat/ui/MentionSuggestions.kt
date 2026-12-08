@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,10 +54,12 @@ import com.nextcloud.talk.R
 import com.nextcloud.talk.models.json.mention.MentionDto
 import com.nextcloud.talk.ui.ActorAvatarImage
 import com.nextcloud.talk.ui.chat.MentionChipModel
+import com.nextcloud.talk.ui.chat.mentionAvatarNeedsAuth
 import com.nextcloud.talk.ui.chat.resolveMentionAvatarUrl
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CharacterAvatarUtils
 
+const val MENTION_SOURCE_USERS = "users"
 const val MENTION_SOURCE_CALLS = "calls"
 const val MENTION_SOURCE_GUESTS = "guests"
 const val MENTION_SOURCE_GROUPS = "groups"
@@ -67,15 +70,20 @@ const val MENTION_SOURCE_FEDERATION = "federated_users"
 /** What the server of the chat is asked for, to show the avatars of mention suggestions. */
 data class MentionAvatarSource(val baseUrl: String, val credentials: String, val roomToken: String)
 
-/**
- * Teams use a "team/<id>" objectId that should not be exposed; show "Team" like the web client does.
- */
-fun mentionSecondaryText(source: String?, objectId: String?, teamLabel: String): String =
-    if (source == MENTION_SOURCE_TEAMS) {
-        teamLabel
-    } else {
-        "@$objectId"
-    }
+/** The texts for the line under the name of a mention suggestion that don't come from the server. */
+data class MentionSublineLabels(val everyone: String, val group: String, val team: String, val guest: String)
+
+/** The line under the name of a mention suggestion like in the web client, or null if there is none. */
+fun mentionSubline(mention: MentionDto, labels: MentionSublineLabels): String? =
+    when (mention.source) {
+        MENTION_SOURCE_CALLS -> mention.details.takeUnless { it.isNullOrEmpty() } ?: labels.everyone
+        MENTION_SOURCE_GROUPS -> labels.group
+        MENTION_SOURCE_TEAMS -> labels.team
+        MENTION_SOURCE_GUESTS -> labels.guest
+        MENTION_SOURCE_EMAILS -> mention.details ?: labels.guest
+        MENTION_SOURCE_FEDERATION -> null
+        else -> mention.statusMessage.takeUnless { mention.status.isNullOrEmpty() }
+    }?.takeUnless { it.isEmpty() }
 
 /** The name a mention suggestion is shown and inserted with. */
 fun MentionDto.displayLabel(guestLabel: String): String =
@@ -119,7 +127,7 @@ fun MentionDto.toChipModel(
             roomToken = avatarSource.roomToken,
             darkTheme = darkTheme
         ),
-        avatarAuthHeader = avatarSource.credentials.takeIf { isFederated }
+        avatarAuthHeader = avatarSource.credentials.takeIf { mentionAvatarNeedsAuth(type, isFederated) }
     )
 }
 
@@ -160,7 +168,15 @@ private fun MentionSuggestionItem(
 ) {
     val guestLabel = stringResource(R.string.nc_guest)
     val name = mention.displayLabel(guestLabel)
-    val secondaryText = mentionSecondaryText(mention.source, mention.id, stringResource(R.string.nc_team))
+    val subline = mentionSubline(
+        mention,
+        MentionSublineLabels(
+            everyone = stringResource(R.string.nc_mention_everyone),
+            group = stringResource(R.string.nc_group),
+            team = stringResource(R.string.nc_team),
+            guest = guestLabel
+        )
+    )
     val highlightColor = MaterialTheme.colorScheme.primary
 
     Row(
@@ -170,12 +186,15 @@ private fun MentionSuggestionItem(
             .padding(horizontal = itemHorizontalPadding, vertical = itemVerticalPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        MentionAvatar(
-            mention = mention,
-            name = name,
-            avatarSource = avatarSource,
-            modifier = Modifier.size(avatarSize)
-        )
+        Box(modifier = Modifier.size(avatarSize)) {
+            MentionAvatar(
+                mention = mention,
+                name = name,
+                avatarSource = avatarSource,
+                modifier = Modifier.fillMaxSize()
+            )
+            MentionStatus(mention, modifier = Modifier.align(Alignment.BottomEnd))
+        }
         Spacer(modifier = Modifier.width(itemHorizontalPadding))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -185,16 +204,43 @@ private fun MentionSuggestionItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (subline != null) {
+                Text(
+                    text = subline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/** The status emoji of a user, or else the dot of their status, like in the web client. */
+@Composable
+private fun MentionStatus(mention: MentionDto, modifier: Modifier = Modifier) {
+    val isUser = mention.source == null || mention.source == MENTION_SOURCE_USERS
+    val status = mention.status
+    when {
+        !isUser || status.isNullOrEmpty() -> Unit
+
+        !mention.statusIcon.isNullOrEmpty() -> {
+            val fontSize = with(LocalDensity.current) { statusSize.toSp() * STATUS_EMOJI_SCALE }
             Text(
-                text = remember(secondaryText, query, highlightColor) {
-                    secondaryText.highlighted(query, highlightColor)
-                },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
+                text = mention.statusIcon!!,
+                fontSize = fontSize,
+                lineHeight = fontSize,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                modifier = modifier
             )
         }
+
+        else -> UserStatusBadge(
+            status = status,
+            backgroundColor = colorResource(R.color.bg_default),
+            modifier = modifier.size(statusSize)
+        )
     }
 }
 
@@ -206,10 +252,7 @@ private fun MentionAvatar(
     modifier: Modifier = Modifier
 ) {
     when (mention.source) {
-        MENTION_SOURCE_CALLS -> PlaceholderAvatar(
-            if (isPhoneNumber(name)) R.drawable.ic_phone_small else R.drawable.ic_avatar_group_small,
-            modifier
-        )
+        MENTION_SOURCE_CALLS -> EveryoneMentionAvatar(mention, name, avatarSource, modifier)
 
         MENTION_SOURCE_GROUPS -> PlaceholderAvatar(R.drawable.ic_avatar_group_small, modifier)
 
@@ -253,6 +296,49 @@ private fun MentionAvatar(
     }
 }
 
+/** The avatar of the conversation for the mention of everyone, or an icon while it isn't loaded. */
+@Composable
+private fun EveryoneMentionAvatar(
+    mention: MentionDto,
+    name: String,
+    avatarSource: MentionAvatarSource,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        PlaceholderAvatar(
+            if (isPhoneNumber(name)) R.drawable.ic_phone_small else R.drawable.ic_avatar_group_small,
+            Modifier.fillMaxSize()
+        )
+        val isDark = isSystemInDarkTheme()
+        val context = LocalContext.current
+        val request = remember(avatarSource, isDark) {
+            ImageRequest.Builder(context)
+                .data(
+                    resolveMentionAvatarUrl(
+                        rawId = mention.id.orEmpty(),
+                        type = "call",
+                        mentionId = mention.id.orEmpty(),
+                        isFederated = false,
+                        activeUserBaseUrl = avatarSource.baseUrl,
+                        roomToken = avatarSource.roomToken,
+                        darkTheme = isDark
+                    )
+                )
+                .addHeader("Authorization", avatarSource.credentials)
+                .transformations(CircleCropTransformation())
+                .build()
+        }
+        AsyncImage(
+            model = request,
+            contentDescription = stringResource(R.string.avatar),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+        )
+    }
+}
+
 @Composable
 private fun PlaceholderAvatar(@DrawableRes iconRes: Int, modifier: Modifier = Modifier) {
     Box(
@@ -288,3 +374,5 @@ private fun MentionDto.key() = "$source/$id"
 private val avatarSize = 40.dp
 private val itemHorizontalPadding = 16.dp
 private val itemVerticalPadding = 8.dp
+private val statusSize = 18.dp
+private const val STATUS_EMOJI_SCALE = 0.8f
