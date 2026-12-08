@@ -32,8 +32,11 @@ data class MentionDto(
     @JsonField(name = ["statusMessage"])
     var statusMessage: String?,
     @JsonIgnore
-    var roomToken: String?
+    var roomToken: String?,
+    // e.g. the email address of an email guest, or the number of participants for the mention of everyone
+    @JsonField(name = ["details"])
+    var details: String? = null
 ) : Parcelable {
     // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null, null, null, null, null, null, null)
+    constructor() : this(null, null, null, null, null, null, null, null, null)
 }

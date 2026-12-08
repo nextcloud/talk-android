@@ -44,11 +44,13 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +75,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.emoji2.text.EmojiCompat
 import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.commit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -220,7 +221,6 @@ import com.nextcloud.talk.utils.singletons.ApplicationWideCurrentRoomHolder
 import com.nextcloud.talk.webrtc.Globals
 import com.nextcloud.talk.webrtc.WebSocketConnectionHelper
 import com.nextcloud.talk.webrtc.WebSocketInstance
-import com.otaliastudios.autocomplete.Autocomplete
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -400,7 +400,6 @@ class ChatActivity :
     var currentConversation: ConversationModel? = null
     private var lastMessageClickTime = 0L
     private var lastMessageId = 0
-    var mentionAutocomplete: Autocomplete<*>? = null
     var layoutManager: LinearLayoutManager? = null
     var pullChatMessagesPending = false
     var startCallFromRoomSwitch: Boolean = false
@@ -456,8 +455,8 @@ class ChatActivity :
                 return
             }
 
-            val inputFragment = supportFragmentManager.findFragmentById(R.id.fragment_container_activity_chat)
-            if ((inputFragment as? MessageInputFragment)?.consumeBack() == true) {
+            // a picker in a hidden input, e.g. in the lobby, must not swallow the back press
+            if (binding.messageInputComposeView.isShown && chatMessageInput.consumeBack()) {
                 return
             }
 
@@ -483,7 +482,8 @@ class ChatActivity :
         }
     }
 
-    private lateinit var messageInputFragment: MessageInputFragment
+    private lateinit var chatMessageInput: ChatMessageInput
+    private var isMessageInputLoaded by mutableStateOf(false)
 
     val typingParticipants = HashMap<String, TypingParticipant>()
 
@@ -669,7 +669,7 @@ class ChatActivity :
             chatViewModel.getThread(conversationUser.getCredentials(), threadUrl)
         }
 
-        messageInputFragment = getMessageInputFragment()
+        chatMessageInput = ChatMessageInput(this, hasSharedText = sharedText.isNotEmpty())
         messageInputViewModel.setData(chatViewModel.getChatRepository())
         messageInputViewModel.onTemporaryMessageAdded = chatViewModel::registerSendSequence
         if (savedInstanceState == null) {
@@ -677,6 +677,8 @@ class ChatActivity :
         }
 
         initObservers()
+        chatMessageInput.start()
+        setupMessageInputView()
 
         pendingTargetMessageId?.let { messageId ->
             lifecycleScope.launch {
@@ -1282,14 +1284,25 @@ class ChatActivity :
         chatViewModel.showReactionsSheet(messageId.toLong())
     }
 
-    private fun getMessageInputFragment(): MessageInputFragment {
-        val internalId = conversationUser!!.id.toString() + "@" + roomToken
-        return MessageInputFragment().apply {
-            arguments = Bundle().apply {
-                putString(CONVERSATION_INTERNAL_ID, internalId)
-                putString(BundleKeys.KEY_SHARED_TEXT, sharedText)
+    private fun setupMessageInputView() {
+        binding.messageInputComposeView.setContent {
+            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
+                CompositionLocalProvider(LocalViewThemeUtils provides viewThemeUtils) {
+                    if (isMessageInputLoaded) {
+                        chatMessageInput.Content()
+                    }
+                }
             }
         }
+    }
+
+    fun showSnackbar(@StringRes message: Int, duration: SnackbarDuration = SnackbarDuration.Long) {
+        showSnackbar(getString(message), duration)
+    }
+
+    fun showSnackbar(message: String, duration: SnackbarDuration = SnackbarDuration.Long) {
+        val length = if (duration == SnackbarDuration.Short) Snackbar.LENGTH_SHORT else Snackbar.LENGTH_LONG
+        Snackbar.make(binding.root, message, length).show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -1541,10 +1554,7 @@ class ChatActivity :
                     chatApiVersion = ApiUtils.getChatApiVersion(spreedCapabilities, intArrayOf(1))
                     _participantPermissionsFlow.value =
                         ParticipantPermissions(spreedCapabilities, state.conversationModel!!)
-                    supportFragmentManager.commit {
-                        setReorderingAllowed(true) // optimizes out redundant replace operations
-                        replace(R.id.fragment_container_activity_chat, messageInputFragment)
-                    }
+                    isMessageInputLoaded = true
 
                     if (isScreenResumed) {
                         ensureJoined()
@@ -1657,7 +1667,7 @@ class ChatActivity :
                     val scheduledTimeText = dateUtils.getLocalDateTimeStringFromTimestamp(
                         scheduledAt * DateConstants.SECOND_DIVIDER
                     )
-                    messageInputFragment.onScheduledMessageSent()
+                    chatMessageInput.onScheduledMessageSent()
                     Snackbar.make(
                         binding.root,
                         getString(R.string.nc_message_scheduled_at, scheduledTimeText),
@@ -1679,13 +1689,13 @@ class ChatActivity :
             when (state) {
                 is ChatViewModel.ScheduledMessagesSuccessState -> {
                     hasScheduledMessages = state.messages.isNotEmpty()
-                    messageInputFragment.updateScheduledMessagesAvailability(hasScheduledMessages)
+                    chatMessageInput.updateScheduledMessagesAvailability(hasScheduledMessages)
                     updateToolbarState()
                 }
 
                 is ChatViewModel.ScheduledMessagesErrorState -> {
                     hasScheduledMessages = false
-                    messageInputFragment.updateScheduledMessagesAvailability(false)
+                    chatMessageInput.updateScheduledMessagesAvailability(false)
                     updateToolbarState()
                 }
 
@@ -1783,15 +1793,6 @@ class ChatActivity :
         chatViewModel.getVoiceRecordingLocked.observe(this) { showContiniousVoiceRecording ->
             if (showContiniousVoiceRecording) {
                 binding.voiceRecordingLock.visibility = View.GONE
-                supportFragmentManager.commit {
-                    setReorderingAllowed(true) // apparently used for optimizations
-                    replace(R.id.fragment_container_activity_chat, MessageInputVoiceRecordingFragment())
-                }
-            } else {
-                supportFragmentManager.commit {
-                    setReorderingAllowed(true)
-                    replace(R.id.fragment_container_activity_chat, getMessageInputFragment())
-                }
             }
         }
 
@@ -1818,8 +1819,9 @@ class ChatActivity :
             }
         }
 
-        chatViewModel.recordTouchObserver.observe(this) { y ->
-            binding.voiceRecordingLock.y -= y
+        // the offset is the whole distance, so the last one is right again when the activity is recreated
+        chatViewModel.voiceRecordingLockOffset.observe(this) { offset ->
+            binding.voiceRecordingLock.translationY = -offset
         }
 
         chatViewModel.unbindRoomResult.observe(this) { uiState ->
@@ -2487,9 +2489,9 @@ class ChatActivity :
         if (isReadOnlyConversation() ||
             (permissions?.hasChatPermission() == false && (!isChannel || permissions.hasReactPermission() == false))
         ) {
-            binding.fragmentContainerActivityChat.visibility = View.GONE
+            binding.messageInputComposeView.visibility = View.GONE
         } else {
-            binding.fragmentContainerActivityChat.visibility = View.VISIBLE
+            binding.messageInputComposeView.visibility = View.VISIBLE
         }
     }
 
@@ -2529,7 +2531,7 @@ class ChatActivity :
 
     private fun showLobbyView() {
         binding.chatEmptyStateComposeView.visibility = View.VISIBLE
-        binding.fragmentContainerActivityChat.visibility = View.GONE
+        binding.messageInputComposeView.visibility = View.GONE
         binding.typingIndicatorComposeView.visibility = View.GONE
 
         val sb = StringBuilder()
@@ -2907,10 +2909,6 @@ class ChatActivity :
             }
         } else {
             Log.d(TAG, "not leaving room...")
-        }
-
-        if (mentionAutocomplete != null && mentionAutocomplete!!.isPopupShowing) {
-            mentionAutocomplete?.dismissPopup()
         }
     }
 
@@ -4349,7 +4347,6 @@ class ChatActivity :
         private const val FIVE_MINUTES_IN_SECONDS: Long = 300
         private const val ROOM_TYPE_ONE_TO_ONE = "1"
         private const val ACTOR_TYPE = "users"
-        const val CONVERSATION_INTERNAL_ID = "CONVERSATION_INTERNAL_ID"
         const val NO_OFFLINE_MESSAGES_FOUND = "NO_OFFLINE_MESSAGES_FOUND"
         private const val NO_MORE_RESULTS_TOAST_THROTTLE_MS: Long = 2000
         const val OUT_OF_OFFICE_ALPHA = 76

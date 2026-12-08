@@ -34,35 +34,22 @@ import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.View
 import android.view.Window
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.annotation.XmlRes
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.net.toUri
-import androidx.emoji2.text.EmojiCompat
-import coil.Coil.imageLoader
-import coil.request.ImageRequest
-import coil.target.Target
-import coil.transform.CircleCropTransformation
-import com.google.android.material.chip.ChipDrawable
-import com.nextcloud.talk.PhoneUtils.isPhoneNumber
 import com.nextcloud.talk.R
 import com.nextcloud.talk.application.NextcloudTalkApplication.Companion.sharedApplication
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.extensions.loadUserAvatar
-import com.nextcloud.talk.ui.theme.ViewThemeUtils
-import com.nextcloud.talk.ui.withAuthHeader
-import com.nextcloud.talk.utils.ApiUtils.getUrlForAvatar
-import com.nextcloud.talk.utils.ApiUtils.getUrlForFederatedAvatar
 import com.nextcloud.talk.utils.preferences.AppPreferencesImpl
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -152,93 +139,6 @@ object DisplayUtils {
         val color = res.getColor(colorResId)
         drawable?.setTint(color)
         return drawable
-    }
-
-    @JvmStatic
-    fun getDrawableForMentionChipSpan(
-        context: Context,
-        id: String?,
-        roomToken: String?,
-        label: CharSequence,
-        conversationUser: User,
-        type: String,
-        @XmlRes chipResource: Int,
-        emojiEditText: EditText?,
-        viewThemeUtils: ViewThemeUtils,
-        isFederated: Boolean
-    ): Drawable {
-        val chip = ChipDrawable.createFromResource(context, chipResource)
-        chip.text = EmojiCompat.get().process(label)
-        chip.ellipsize = TextUtils.TruncateAt.MIDDLE
-        if (chipResource == R.xml.chip_you) {
-            viewThemeUtils.material.colorChipDrawable(context, chip)
-        }
-        val config = context.resources.configuration
-        chip.layoutDirection = config.layoutDirection
-        val drawable: Int
-        val isCall = "call" == type || "calls" == type
-        val isGroup = "groups" == type || "user-group" == type
-        if (!isGroup && !isCall) {
-            drawable = if (chipResource == R.xml.chip_you) {
-                R.drawable.mention_chip
-            } else {
-                R.drawable.ic_circular_user
-            }
-            chip.setChipIconResource(drawable)
-        } else {
-            chip.setChipIconResource(R.drawable.ic_circular_group_mentions)
-        }
-        if (type == "circle" || type == "teams") {
-            chip.setChipIconResource(R.drawable.icon_circular_team)
-        }
-
-        if (isCall && isPhoneNumber(label.toString())) {
-            chip.setChipIconResource(R.drawable.icon_circular_phone)
-        }
-        chip.setBounds(0, 0, chip.intrinsicWidth, chip.intrinsicHeight)
-        // Guests and email participants have no avatar on the server, so their chip keeps the
-        // person icon set above instead of requesting one, matching the web client
-        val isGuest = "guests" == type || "guest" == type || "email" == type
-        if (!isGroup && !isGuest) {
-            var url = getUrlForAvatar(conversationUser.baseUrl, id, false, isDarkModeOn(context))
-            if (isFederated) {
-                val darkTheme = if (isDarkModeOn(context)) 1 else 0
-                url = getUrlForFederatedAvatar(
-                    conversationUser.baseUrl!!,
-                    roomToken!!,
-                    id!!,
-                    darkTheme,
-                    false
-                )
-            }
-            val imageRequest: ImageRequest = ImageRequest.Builder(context)
-                .data(url)
-                .withAuthHeader(conversationUser.getCredentials().takeIf { isFederated })
-                .crossfade(true)
-                .transformations(CircleCropTransformation())
-                .target(object : Target {
-                    override fun onStart(placeholder: Drawable?) {
-                        // unused atm
-                    }
-                    override fun onError(error: Drawable?) {
-                        error?.let { chip.chipIcon = it }
-                    }
-
-                    override fun onSuccess(result: Drawable) {
-                        chip.chipIcon = result
-                        // A hack to refresh the chip icon
-                        emojiEditText?.post {
-                            emojiEditText.setTextKeepState(
-                                emojiEditText.text,
-                                TextView.BufferType.SPANNABLE
-                            )
-                        }
-                    }
-                })
-                .build()
-            imageLoader(context).enqueue(imageRequest)
-        }
-        return chip
     }
 
     fun searchAndColor(text: Spannable, searchText: String, @ColorInt color: Int, textSize: Int): Spannable {
