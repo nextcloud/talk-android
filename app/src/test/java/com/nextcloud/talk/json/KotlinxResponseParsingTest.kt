@@ -7,6 +7,7 @@
 
 package com.nextcloud.talk.json
 
+import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
 import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
@@ -15,6 +16,7 @@ import com.nextcloud.talk.utils.serialization.KotlinxSerializationConverterFacto
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import retrofit2.Retrofit
 
@@ -67,5 +69,16 @@ class KotlinxResponseParsingTest {
         )
 
         assertEquals("sent", overall.ocs!!.data!!.message)
+    }
+
+    @Test
+    fun parsesPasswordResult() {
+        val overall = parse<PasswordResultOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"passed":false,"reason":"too short"}}}"""
+        )
+
+        assertEquals(false, overall.ocs!!.data!!.passed)
+        assertEquals("too short", overall.ocs!!.data!!.reason)
+        assertNull(overall.ocs!!.data!!.password)
     }
 }
