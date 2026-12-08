@@ -18,7 +18,6 @@ import com.nextcloud.talk.models.json.capabilities.CapabilitiesDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.generic.GenericOverall
 import com.nextcloud.talk.users.UserManager
-import io.reactivex.Observable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import okhttp3.Headers
@@ -35,7 +34,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyBlocking
-import org.mockito.kotlin.whenever
 import org.mockito.kotlin.wheneverBlocking
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -60,7 +58,7 @@ class ReadMarkerSyncWorkerTest {
     @Test
     fun `a read marker the list replaced does not release the guard of what replaced it`() {
         val worker = worker()
-        whenever(chatNetworkDataSource.setChatReadMarker(any(), any(), any()))
+        wheneverBlocking { chatNetworkDataSource.setChatReadMarker(any(), any(), any()) }
             .thenThrow(CancellationException("replaced by marking unread in the list"))
 
         assertThrows(CancellationException::class.java) {
@@ -74,7 +72,7 @@ class ReadMarkerSyncWorkerTest {
     @Test
     fun `a read marker the server refuses is retried while attempts are left`() {
         val worker = worker()
-        whenever(chatNetworkDataSource.setChatReadMarker(any(), any(), any()))
+        wheneverBlocking { chatNetworkDataSource.setChatReadMarker(any(), any(), any()) }
             .thenThrow(IllegalStateException("refused"))
 
         val result = runBlocking { worker.sendReadMarker(USER_ID, ROOM_TOKEN, LAST_READ_MESSAGE) }
@@ -86,8 +84,8 @@ class ReadMarkerSyncWorkerTest {
     @Test
     fun `a read marker that was sent keeps its guard for the next sync to clear`() {
         val worker = worker()
-        whenever(chatNetworkDataSource.setChatReadMarker(any(), any(), any()))
-            .thenReturn(Observable.just(responseWithHeader(null)))
+        wheneverBlocking { chatNetworkDataSource.setChatReadMarker(any(), any(), any()) }
+            .thenReturn(responseWithHeader(null))
 
         val result = runBlocking { worker.sendReadMarker(USER_ID, ROOM_TOKEN, LAST_READ_MESSAGE) }
 
@@ -161,7 +159,7 @@ class ReadMarkerSyncWorkerTest {
     }
 
     private fun givenMarkerAnswer(response: Response<GenericOverall>) {
-        whenever(chatNetworkDataSource.setChatReadMarker(any(), any(), any())).thenReturn(Observable.just(response))
+        wheneverBlocking { chatNetworkDataSource.setChatReadMarker(any(), any(), any()) }.thenReturn(response)
     }
 
     private fun responseWithHeader(value: String?, code: Int = 200): Response<GenericOverall> {

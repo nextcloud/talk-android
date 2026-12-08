@@ -6,7 +6,6 @@
  */
 package com.nextcloud.talk.chat.data.network
 
-import com.nextcloud.talk.api.NcApi
 import com.nextcloud.talk.api.NcApiCoroutines
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.domain.ConversationModel
@@ -21,11 +20,9 @@ import com.nextcloud.talk.models.json.reminder.ReminderDto
 import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
 import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
 import com.nextcloud.talk.utils.ApiUtils
-import io.reactivex.Observable
 import retrofit2.Response
 
-class RetrofitChatNetwork(private val ncApi: NcApi, private val ncApiCoroutines: NcApiCoroutines) :
-    ChatNetworkDataSource {
+class RetrofitChatNetwork(private val ncApiCoroutines: NcApiCoroutines) : ChatNetworkDataSource {
     override suspend fun getRoom(user: User, roomToken: String): ConversationModel {
         val credentials: String = ApiUtils.getCredentials(user.username, user.token)!!
         val apiVersion = ApiUtils.getConversationApiVersion(user, intArrayOf(ApiUtils.API_V4, ApiUtils.API_V3, 1))
@@ -37,25 +34,26 @@ class RetrofitChatNetwork(private val ncApi: NcApi, private val ncApiCoroutines:
         return ConversationModel.mapToConversationModel(roomOverall.ocs?.data!!, user)
     }
 
-    override fun getCapabilities(user: User, roomToken: String): Observable<SpreedCapabilityDto> {
+    override suspend fun getCapabilities(user: User, roomToken: String): SpreedCapabilityDto {
         val credentials: String = ApiUtils.getCredentials(user.username, user.token)!!
         val apiVersion = ApiUtils.getConversationApiVersion(user, intArrayOf(ApiUtils.API_V4, ApiUtils.API_V3, 1))
 
-        return ncApi.getRoomCapabilities(
+        return ncApiCoroutines.getRoomCapabilities(
             credentials,
             ApiUtils.getUrlForRoomCapabilities(apiVersion, user.baseUrl!!, roomToken)
-        ).map { it.ocs?.data }
+        ).ocs?.data!!
     }
 
-    override fun joinRoom(user: User, roomToken: String, roomPassword: String): Observable<ConversationModel> {
+    override suspend fun joinRoom(user: User, roomToken: String, roomPassword: String): ConversationModel {
         val credentials: String = ApiUtils.getCredentials(user.username, user.token)!!
         val apiVersion = ApiUtils.getConversationApiVersion(user, intArrayOf(ApiUtils.API_V4, 1))
 
-        return ncApi.joinRoom(
+        val roomOverall = ncApiCoroutines.joinRoom(
             credentials,
             ApiUtils.getUrlForParticipantsActive(apiVersion, user.baseUrl!!, roomToken),
             roomPassword
-        ).map { ConversationModel.mapToConversationModel(it.ocs?.data!!, user) }
+        )
+        return ConversationModel.mapToConversationModel(roomOverall.ocs?.data!!, user)
     }
 
     override suspend fun setReminder(
@@ -147,16 +145,14 @@ class RetrofitChatNetwork(private val ncApi: NcApi, private val ncApiCoroutines:
     override suspend fun deleteChatMessage(credentials: String, url: String): ChatOverallSingleMessage =
         ncApiCoroutines.deleteChatMessage(credentials, url)
 
-    override fun createRoom(credentials: String, url: String, map: Map<String, String>): Observable<RoomOverall> =
-        ncApi.createRoom(credentials, url, map).map {
-            it
-        }
+    override suspend fun createRoom(credentials: String, url: String, map: Map<String, String>): RoomOverall =
+        ncApiCoroutines.createRoom(credentials, url, map)
 
-    override fun setChatReadMarker(
+    override suspend fun setChatReadMarker(
         credentials: String,
         url: String,
         previousMessageId: Int
-    ): Observable<Response<GenericOverall>> = ncApi.setChatReadMarker(credentials, url, previousMessageId)
+    ): Response<GenericOverall> = ncApiCoroutines.setChatReadMarker(credentials, url, previousMessageId)
 
     override suspend fun editChatMessage(credentials: String, url: String, text: String): ChatOverallSingleMessage =
         ncApiCoroutines.editChatMessage(credentials, url, text)
@@ -199,11 +195,11 @@ class RetrofitChatNetwork(private val ncApi: NcApi, private val ncApiCoroutines:
         extractedLinkToPreview: String
     ): ReferenceDto? {
         val openGraphLink = ApiUtils.getUrlForOpenGraph(baseUrl)
-        return ncApi.getOpenGraph(
+        return ncApiCoroutines.getOpenGraph(
             credentials,
             openGraphLink,
             extractedLinkToPreview
-        ).blockingFirst().ocs?.data?.references?.entries?.iterator()?.next()?.value
+        ).ocs?.data?.references?.entries?.iterator()?.next()?.value
     }
 
     override suspend fun unbindRoom(credentials: String, baseUrl: String, roomToken: String): GenericOverall {

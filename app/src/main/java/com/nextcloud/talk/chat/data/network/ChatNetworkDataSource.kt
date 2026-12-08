@@ -18,14 +18,13 @@ import com.nextcloud.talk.models.json.opengraph.ReferenceDto
 import com.nextcloud.talk.models.json.reminder.ReminderDto
 import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
 import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
-import io.reactivex.Observable
 import retrofit2.Response
 
 @Suppress("LongParameterList", "TooManyFunctions")
 interface ChatNetworkDataSource {
     suspend fun getRoom(user: User, roomToken: String): ConversationModel
-    fun getCapabilities(user: User, roomToken: String): Observable<SpreedCapabilityDto>
-    fun joinRoom(user: User, roomToken: String, roomPassword: String): Observable<ConversationModel>
+    suspend fun getCapabilities(user: User, roomToken: String): SpreedCapabilityDto
+    suspend fun joinRoom(user: User, roomToken: String, roomPassword: String): ConversationModel
     suspend fun setReminder(
         user: User,
         roomToken: String,
@@ -77,12 +76,8 @@ interface ChatNetworkDataSource {
     ): Response<ChatOverall>
 
     suspend fun deleteChatMessage(credentials: String, url: String): ChatOverallSingleMessage
-    fun createRoom(credentials: String, url: String, map: Map<String, String>): Observable<RoomOverall>
-    fun setChatReadMarker(
-        credentials: String,
-        url: String,
-        previousMessageId: Int
-    ): Observable<Response<GenericOverall>>
+    suspend fun createRoom(credentials: String, url: String, map: Map<String, String>): RoomOverall
+    suspend fun setChatReadMarker(credentials: String, url: String, previousMessageId: Int): Response<GenericOverall>
     suspend fun editChatMessage(credentials: String, url: String, text: String): ChatOverallSingleMessage
     suspend fun getOutOfOfficeStatusForUser(credentials: String, baseUrl: String, userId: String): UserAbsenceOverall
     suspend fun getUpcomingEvents(credentials: String, baseUrl: String, roomToken: String): UpcomingEventsOverall

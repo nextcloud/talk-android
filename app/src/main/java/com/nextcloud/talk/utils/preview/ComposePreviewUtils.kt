@@ -138,7 +138,7 @@ class ComposePreviewUtils private constructor(context: Context) {
         get() = retrofit.create(NcApiCoroutines::class.java)
 
     val chatNetworkDataSource: ChatNetworkDataSource
-        get() = RetrofitChatNetwork(ncApi, ncApiCoroutines)
+        get() = RetrofitChatNetwork(ncApiCoroutines)
 
     val usersDao: UsersDao
         get() = DummyUserDaoImpl()
