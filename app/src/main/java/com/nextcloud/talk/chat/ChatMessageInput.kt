@@ -100,7 +100,11 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     private var cloudRadius by mutableFloatStateOf(MIC_INPUT_CLOUD_DEFAULT_RADIUS)
     private var isSeeking = false
     private var micInputPausedByStop = false
-    private var voiceRecordingLifecycle: LifecycleRegistry? = null
+
+    // held here, as a LifecycleRegistry only keeps a weak reference to its owner
+    private var voiceRecordingLifecycleOwner: VoiceRecordingLifecycleOwner? = null
+    private val voiceRecordingLifecycle: LifecycleRegistry?
+        get() = voiceRecordingLifecycleOwner?.lifecycle
 
     private var isRecordingGesture = false
     private var voiceRecordStartTime = 0L
@@ -705,8 +709,8 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                 holdRecording = holdRecording?.let { it.copy(slideOffsetPx = it.slideOffsetPx + dx) }
 
                 if (gesture.y < 0f) {
-                    chatViewModel.postToRecordTouchObserver(INCREMENT)
                     lockProgress += INCREMENT
+                    chatViewModel.setVoiceRecordingLockOffset(lockProgress)
                 }
                 if (lockProgress >= VOICE_RECORD_LOCK_THRESHOLD) {
                     resetSlider()
@@ -720,8 +724,8 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
     private fun resetSlider() {
         holdRecording = holdRecording?.copy(slideOffsetPx = 0f)
-        chatViewModel.postToRecordTouchObserver(-lockProgress)
         lockProgress = 0f
+        chatViewModel.setVoiceRecordingLockOffset(lockProgress)
     }
 
     private fun observeVoiceRecording() {
@@ -789,13 +793,9 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             recordingStartedAt = messageInputViewModel.getRecordingTime.value ?: 0L,
             isPlaying = messageInputViewModel.isVoicePreviewPlaying.value == true
         )
-        val owner = object : LifecycleOwner {
-            override val lifecycle: Lifecycle
-                get() = voiceRecordingLifecycle!!
-        }
-        voiceRecordingLifecycle = LifecycleRegistry(owner).also {
-            it.currentState = chatActivity.lifecycle.currentState
-            it.addObserver(messageInputViewModel)
+        voiceRecordingLifecycleOwner = VoiceRecordingLifecycleOwner().also {
+            it.lifecycle.currentState = chatActivity.lifecycle.currentState
+            it.lifecycle.addObserver(messageInputViewModel)
         }
         messageInputViewModel.startMicInput(chatActivity)
         if (chatActivity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -810,7 +810,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             it.currentState = Lifecycle.State.DESTROYED
             it.removeObserver(messageInputViewModel)
         }
-        voiceRecordingLifecycle = null
+        voiceRecordingLifecycleOwner = null
         micInputPausedByStop = false
     }
 
@@ -873,6 +873,11 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         } else {
             messageInputViewModel.startMediaPlayer(chatViewModel.getCurrentVoiceRecordFile())
         }
+    }
+
+    /** The lifecycle of a locked recording, which follows the chat while the recording is shown. */
+    private class VoiceRecordingLifecycleOwner : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry(this)
     }
 
     companion object {

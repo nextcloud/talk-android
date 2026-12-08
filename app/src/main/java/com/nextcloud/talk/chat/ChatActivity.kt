@@ -1819,8 +1819,9 @@ class ChatActivity :
             }
         }
 
-        chatViewModel.recordTouchObserver.observe(this) { y ->
-            binding.voiceRecordingLock.y -= y
+        // the offset is the whole distance, so the last one is right again when the activity is recreated
+        chatViewModel.voiceRecordingLockOffset.observe(this) { offset ->
+            binding.voiceRecordingLock.translationY = -offset
         }
 
         chatViewModel.unbindRoomResult.observe(this) { uiState ->

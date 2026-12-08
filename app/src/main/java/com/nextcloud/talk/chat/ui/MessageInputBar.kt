@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+@file:Suppress("TooManyFunctions")
+
 package com.nextcloud.talk.chat.ui
 
 import android.content.Context
@@ -83,6 +85,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
@@ -310,35 +314,46 @@ private fun InputRow(
 
     Column {
         Row(verticalAlignment = Alignment.Bottom) {
-            if (holdRecording != null) {
-                HoldRecordingContent(holdRecording, modifier = Modifier.weight(1f))
-            } else {
-                if (showAttachment) {
-                    AttachmentButton(
-                        enabled = state.isOnline,
-                        onClick = callbacks.onAttachmentClick,
-                        onLongClick = callbacks.onAttachmentLongClick
+            // the text field stays while a recording is held, so its focus and with it the keyboard are kept
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = if (holdRecording != null) {
+                        Modifier.alpha(0f).clearAndSetSemantics {}
+                    } else {
+                        Modifier
+                    }
+                ) {
+                    if (showAttachment) {
+                        AttachmentButton(
+                            enabled = state.isOnline,
+                            onClick = callbacks.onAttachmentClick,
+                            onLongClick = callbacks.onAttachmentLongClick
+                        )
+                    }
+                    SmileyButton(state.isEmojiPickerVisible, focusRequester, callbacks.onToggleEmojiPicker)
+                    MessageTextField(
+                        inputText = inputText,
+                        onInputClick = { if (state.isEmojiPickerVisible) callbacks.onHideEmojiPicker() },
+                        onImageReceived = callbacks.onImageReceived,
+                        onCtrlEnter = {
+                            val submit = when {
+                                endButton == EndButton.EDIT -> callbacks.onSubmitEdit
+                                endButton == EndButton.THREAD && isThreadSubmitEnabled -> callbacks.onSubmitThread
+                                endButton == EndButton.SEND -> callbacks.onSend
+                                else -> null
+                            }
+                            submit?.invoke()
+                            submit != null
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester)
                     )
                 }
-                SmileyButton(state.isEmojiPickerVisible, focusRequester, callbacks.onToggleEmojiPicker)
-                MessageTextField(
-                    inputText = inputText,
-                    onInputClick = { if (state.isEmojiPickerVisible) callbacks.onHideEmojiPicker() },
-                    onImageReceived = callbacks.onImageReceived,
-                    onCtrlEnter = {
-                        val submit = when {
-                            endButton == EndButton.EDIT -> callbacks.onSubmitEdit
-                            endButton == EndButton.THREAD && isThreadSubmitEnabled -> callbacks.onSubmitThread
-                            endButton == EndButton.SEND -> callbacks.onSend
-                            else -> null
-                        }
-                        submit?.invoke()
-                        submit != null
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester)
-                )
+                if (holdRecording != null) {
+                    HoldRecordingContent(holdRecording, modifier = Modifier.fillMaxWidth())
+                }
             }
             if (showSchedule) {
                 InputIconButton(
@@ -576,9 +591,11 @@ private fun SendOptionItem(@DrawableRes iconRes: Int, text: String, visible: Boo
 private fun RecordButton(visible: Boolean, onGesture: (RecordGesture) -> Unit) {
     val currentOnGesture by rememberUpdatedState(onGesture)
     val description = stringResource(R.string.nc_description_record_voice)
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
         modifier = Modifier
             .size(minClickableArea)
+            .onGloballyPositioned { coordinates = it }
             .alpha(if (visible) 1f else 0f)
             .then(
                 if (visible) {
@@ -593,29 +610,7 @@ private fun RecordButton(visible: Boolean, onGesture: (RecordGesture) -> Unit) {
             .then(
                 if (visible) {
                     // the button is at the edge of the screen: sliding from it must not start the back gesture
-                    Modifier.systemGestureExclusion().pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            down.consume()
-                            currentOnGesture(RecordGesture.Down(down.position.x))
-                            var isFinished = false
-                            try {
-                                while (!isFinished) {
-                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                    if (change.changedToUpIgnoreConsumed()) {
-                                        change.consume()
-                                        currentOnGesture(RecordGesture.Up)
-                                        isFinished = true
-                                    } else if (change.positionChanged()) {
-                                        change.consume()
-                                        currentOnGesture(RecordGesture.Move(change.position.x, change.position.y))
-                                    }
-                                }
-                            } finally {
-                                if (!isFinished) currentOnGesture(RecordGesture.Cancel)
-                            }
-                        }
-                    }
+                    Modifier.systemGestureExclusion().recordGestures({ coordinates }, { currentOnGesture(it) })
                 } else {
                     Modifier
                 }
@@ -629,6 +624,45 @@ private fun RecordButton(visible: Boolean, onGesture: (RecordGesture) -> Unit) {
         )
     }
 }
+
+/**
+ * Reports the touches of the record button to [onGesture]. Positions are taken on the screen, relative to where the
+ * button was when it was pressed, as the button moves when e.g. the keyboard is hidden for the recording.
+ */
+private fun Modifier.recordGestures(coordinates: () -> LayoutCoordinates?, onGesture: (RecordGesture) -> Unit) =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            val buttonCoordinates = coordinates()?.takeIf { it.isAttached }
+            val origin = buttonCoordinates?.localToScreen(Offset.Zero)
+            val positionAtDown = { position: Offset ->
+                if (origin != null && buttonCoordinates.isAttached) {
+                    buttonCoordinates.localToScreen(position) - origin
+                } else {
+                    position
+                }
+            }
+            onGesture(RecordGesture.Down(down.position.x))
+            var isFinished = false
+            try {
+                while (!isFinished) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.changedToUpIgnoreConsumed()) {
+                        change.consume()
+                        onGesture(RecordGesture.Up)
+                        isFinished = true
+                    } else if (change.positionChanged()) {
+                        change.consume()
+                        val position = positionAtDown(change.position)
+                        onGesture(RecordGesture.Move(position.x, position.y))
+                    }
+                }
+            } finally {
+                if (!isFinished) onGesture(RecordGesture.Cancel)
+            }
+        }
+    }
 
 @Composable
 private fun HoldRecordingContent(recording: HoldRecordingUi, modifier: Modifier = Modifier) {
@@ -655,7 +689,6 @@ private fun HoldRecordingContent(recording: HoldRecordingUi, modifier: Modifier 
                 text = stringResource(R.string.nc_voice_message_slide_to_cancel),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 modifier = Modifier.offset {
                     IntOffset((with(density) { slideTextOffset.toPx() } + recording.slideOffsetPx).toInt(), 0)
