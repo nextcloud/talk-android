@@ -11,6 +11,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
 import android.text.format.DateUtils
+import android.view.ViewTreeObserver
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
@@ -56,6 +57,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -86,6 +88,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -203,6 +206,8 @@ fun MessageInputBar(
     val viewThemeUtils = LocalViewThemeUtils.current
     var anchorWidthPx by remember { mutableStateOf(0) }
     var anchorTopPx by remember { mutableStateOf(0f) }
+    // the popup has its own window, so it has to be hidden along with the view of the input
+    val isViewShown = rememberIsViewShown()
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (state.hasCall) {
@@ -225,7 +230,9 @@ fun MessageInputBar(
         ) {
             // the popup has to fit above the input, it must not cover it
             val suggestionsMaxHeight = with(LocalDensity.current) { anchorTopPx.toDp() }
-            val showSuggestions = state.mentionSuggestions.isNotEmpty() && suggestionsMaxHeight >= minClickableArea
+            val showSuggestions = isViewShown &&
+                state.mentionSuggestions.isNotEmpty() &&
+                suggestionsMaxHeight >= minClickableArea
             if (showSuggestions && state.mentionAvatarSource != null) {
                 Popup(
                     popupPositionProvider = AboveAnchorPositionProvider,
@@ -319,11 +326,14 @@ private fun InputRow(
                     onInputClick = { if (state.isEmojiPickerVisible) callbacks.onHideEmojiPicker() },
                     onImageReceived = callbacks.onImageReceived,
                     onCtrlEnter = {
-                        when {
-                            endButton == EndButton.EDIT -> callbacks.onSubmitEdit()
-                            endButton == EndButton.THREAD && isThreadSubmitEnabled -> callbacks.onSubmitThread()
-                            endButton == EndButton.SEND -> callbacks.onSend()
+                        val submit = when {
+                            endButton == EndButton.EDIT -> callbacks.onSubmitEdit
+                            endButton == EndButton.THREAD && isThreadSubmitEnabled -> callbacks.onSubmitThread
+                            endButton == EndButton.SEND -> callbacks.onSend
+                            else -> null
                         }
+                        submit?.invoke()
+                        submit != null
                     },
                     modifier = Modifier
                         .weight(1f)
@@ -378,7 +388,8 @@ private fun MessageTextField(
     inputText: MessageInputText,
     onInputClick: () -> Unit,
     onImageReceived: (Uri) -> Unit,
-    onCtrlEnter: () -> Unit,
+    /** Submits the message for Ctrl+Enter. Returns false if there is nothing to submit. */
+    onCtrlEnter: () -> Boolean,
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -415,8 +426,7 @@ private fun MessageTextField(
                 val isSendChord = event.type == KeyEventType.KeyDown &&
                     event.isCtrlPressed &&
                     (event.key == Key.Enter || event.key == Key.NumPadEnter)
-                if (isSendChord) onCtrlEnter()
-                isSendChord
+                isSendChord && onCtrlEnter()
             },
         decorator = { innerTextField ->
             // clipped outside of the padding, so the mention chips, which are higher than a line, aren't cut off
@@ -764,3 +774,16 @@ internal const val LINE_SPACING = 1.2f
 private const val MAX_INPUT_HEIGHT_DIVISOR = 3
 private const val BLINK_DURATION_MILLIS = 750
 private const val DURATION_TICK_MILLIS = 1000L
+
+/** Whether the view that hosts the composition is shown, i.e. it and all its ancestors are visible. */
+@Composable
+private fun rememberIsViewShown(): Boolean {
+    val view = LocalView.current
+    var isShown by remember(view) { mutableStateOf(view.isShown) }
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnGlobalLayoutListener { isShown = view.isShown }
+        view.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
+    }
+    return isShown
+}

@@ -274,12 +274,10 @@ private fun String.highlighted(query: String, color: Color): AnnotatedString =
     buildAnnotatedString {
         append(this@highlighted)
         if (query.isEmpty()) return@buildAnnotatedString
-        val source = this@highlighted.lowercase()
-        val term = query.lowercase()
-        var start = source.indexOf(term)
+        var start = this@highlighted.indexOf(query, ignoreCase = true)
         while (start != -1) {
-            addStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold), start, start + term.length)
-            start = source.indexOf(term, start + term.length)
+            addStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold), start, start + query.length)
+            start = this@highlighted.indexOf(query, start + query.length, ignoreCase = true)
         }
     }
 

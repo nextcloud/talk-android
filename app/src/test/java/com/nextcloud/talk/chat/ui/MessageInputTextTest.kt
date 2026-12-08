@@ -16,6 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@Suppress("TooManyFunctions")
 class MessageInputTextTest {
 
     private val input = MessageInputText()
@@ -126,6 +127,54 @@ class MessageInputTextTest {
         typeAtCursor("defg")
 
         assertEquals("abcde", input.text)
+    }
+
+    @Test
+    fun setTextIsCutAtMaxLength() {
+        input.maxLength = 5
+
+        input.setText("abcdefg")
+
+        assertEquals("abcde", input.text)
+    }
+
+    @Test
+    fun textBeyondMaxLengthCanBeDeleted() {
+        input.setText("abcdefg")
+        input.maxLength = 5
+
+        type { delete(length - 1, length) }
+
+        assertEquals("abcdef", input.text)
+    }
+
+    @Test
+    fun textBeyondMaxLengthCannotGrow() {
+        input.setText("abcdefg")
+        input.maxLength = 5
+
+        typeAtCursor("h")
+
+        assertEquals("abcdefg", input.text)
+    }
+
+    @Test
+    fun emojiIsNotSplitAtMaxLength() {
+        input.maxLength = 4
+        input.setText("abc")
+
+        typeAtCursor("\uD83D\uDE00")
+
+        assertEquals("abc", input.text)
+    }
+
+    @Test
+    fun setTextDoesNotSplitEmojiAtMaxLength() {
+        input.maxLength = 4
+
+        input.setText("abc\uD83D\uDE00")
+
+        assertEquals("abc", input.text)
     }
 
     @Test

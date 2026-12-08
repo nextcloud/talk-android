@@ -67,6 +67,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
@@ -110,6 +111,10 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     private var typedWhileTyping = false
 
     private var lastViewModelText: String? = null
+
+    // the draft of the chat is only replaced once it was loaded into the input, so it isn't lost before
+    private var isInputStateInitialized = false
+
     private var lastViewModelThreadTitle: String? = null
 
     private val activityLifecycleObserver = LifecycleEventObserver { _, event ->
@@ -131,6 +136,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     /** Starts to follow the chat. Called once the view models of [chatActivity] are set up. */
     fun start() {
         chatActivity.lifecycle.addObserver(activityLifecycleObserver)
+        if (hasSharedText) messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
         observeInputState()
         observeInputText()
         observeChat()
@@ -270,9 +276,8 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     )
 
     private fun saveDraft() {
-        val text = inputText.text
-        if (text.isNotEmpty()) {
-            chatViewModel.messageDraft.messageText = text
+        if (isInputStateInitialized && inputText.text.isNotEmpty()) {
+            chatViewModel.messageDraft = messageInputViewModel.toDraft()
             chatViewModel.saveMessageDraft()
         }
     }
@@ -313,16 +318,21 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                             threadTitle.setTextAndPlaceCursorAtEnd(title)
                         }
                     }
-                    chatViewModel.messageDraft = messageInputViewModel.toDraft()
+                    if (isInputStateInitialized) chatViewModel.messageDraft = messageInputViewModel.toDraft()
                 }
             }
         }
     }
 
+    /**
+     * Passes edits of the user to the view model. The empty text the input starts with is skipped, so it doesn't
+     * replace the text the view model kept, e.g. across a configuration change, or a draft or shared text.
+     */
     private fun observeInputText() {
         chatActivity.lifecycleScope.launch {
             snapshotFlow { inputText.text to inputText.state.selection.start }
                 .distinctUntilChanged()
+                .drop(1)
                 .collect { (text, cursor) ->
                     if (text != messageInputViewModel.inputState.value.messageText) {
                         updateOwnTypingStatus(text)
@@ -333,10 +343,10 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         chatActivity.lifecycleScope.launch {
             snapshotFlow { threadTitle.text.toString() }
                 .distinctUntilChanged()
+                .drop(1)
                 .collect { title ->
                     lastViewModelThreadTitle = title
                     messageInputViewModel.updateThreadTitle(title)
-                    chatViewModel.messageDraft.threadTitle = title
                 }
         }
         chatActivity.lifecycleScope.launch {
@@ -356,8 +366,6 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
         lastViewModelText = text
         messageInputViewModel.updateMessageText(text)
         messageInputViewModel.updateMessageCursor(cursor)
-        chatViewModel.messageDraft.messageCursor = cursor
-        chatViewModel.messageDraft.messageText = text
     }
 
     @Suppress("LongMethod")
@@ -425,6 +433,8 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             if (state.messageText.isEmpty() && state.quotedJsonId == null && state.editMessage == null) {
                 messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
             }
+            isInputStateInitialized = true
+            chatViewModel.messageDraft = messageInputViewModel.toDraft()
         }
     }
 

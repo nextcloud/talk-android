@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import com.nextcloud.talk.models.json.chat.ChatUtils
 import com.nextcloud.talk.ui.chat.MentionChipModel
+import java.text.BreakIterator
 
 /**
  * A mention picked from the suggestions, shown in the input from [start] until [end] and sent with [id]. It is shown
@@ -53,10 +54,18 @@ class MessageInputText {
         updateMentions()
     }
 
-    /** Replaces the whole text, e.g. with a draft or a message to edit, which has no picked mentions. */
+    /**
+     * Replaces the whole text, e.g. with a draft or a message to edit, which has no picked mentions. Text beyond
+     * [maxLength] is cut off.
+     */
     fun setText(text: String, cursor: Int = text.length) {
+        val limitedText = if (text.length > maxLength) {
+            text.substring(0, text.characterStartAtOrBefore(maxLength))
+        } else {
+            text
+        }
         state.edit {
-            replace(0, length, text)
+            replace(0, length, limitedText)
             selection = TextRange(cursor.coerceIn(0, length))
         }
         mentions = emptyList()
@@ -113,17 +122,28 @@ class MessageInputText {
         return builder.toString()
     }
 
-    /** Cuts inserted text that doesn't fit into [maxLength], or drops the edit if that isn't possible. */
+    /**
+     * Cuts inserted text that doesn't fit into [maxLength], or drops the edit if that isn't possible. Edits that don't
+     * make the text longer are kept, so text beyond [maxLength] can still be deleted.
+     */
     private fun TextFieldBuffer.limitLength() {
         val overflow = length - maxLength
-        if (overflow <= 0) return
+        if (overflow <= 0 || length <= originalText.length) return
         val lastChange = changes.changeCount - 1
         val inserted = if (lastChange >= 0) changes.getRange(lastChange) else TextRange.Zero
         if (inserted.length >= overflow) {
-            delete(inserted.end - overflow, inserted.end)
+            val cutStart = asCharSequence().characterStartAtOrBefore(inserted.end - overflow)
+            delete(maxOf(cutStart, inserted.start), inserted.end)
         } else {
             revertAllChanges()
         }
+    }
+
+    /** The start of the user-perceived character at [index], so that a cut there doesn't split e.g. an emoji. */
+    private fun CharSequence.characterStartAtOrBefore(index: Int): Int {
+        val iterator = BreakIterator.getCharacterInstance()
+        iterator.setText(toString())
+        return if (iterator.isBoundary(index)) index else iterator.preceding(index)
     }
 
     /** Moves the mentions with the text before them and drops those whose text was edited. */
