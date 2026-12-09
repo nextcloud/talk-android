@@ -8,33 +8,21 @@
 package com.nextcloud.talk.models.json.participants
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.LenientStringSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class TalkBanDto(
-    @JsonField(name = ["id"])
-    var id: String?,
-    @JsonField(name = ["moderatorActorType"])
-    var moderatorActorType: String?,
-    @JsonField(name = ["moderatorActorId"])
-    var moderatorActorId: String?,
-    @JsonField(name = ["moderatorDisplayName"])
-    var moderatorDisplayName: String?,
-    @JsonField(name = ["bannedActorType"])
-    var bannedActorType: String?,
-    @JsonField(name = ["bannedActorId"])
-    var bannedActorId: String?,
-    @JsonField(name = ["bannedDisplayName"])
-    var bannedDisplayName: String?,
-    @JsonField(name = ["bannedTime"])
-    var bannedTime: Int?,
-    @JsonField(name = ["internalNote"])
-    var internalNote: String?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() :
-        this(null, null, null, null, null, null, null, null, null)
-}
+    @Serializable(with = LenientStringSerializer::class)
+    var id: String? = null,
+    var moderatorActorType: String? = null,
+    var moderatorActorId: String? = null,
+    var moderatorDisplayName: String? = null,
+    var bannedActorType: String? = null,
+    var bannedActorId: String? = null,
+    var bannedDisplayName: String? = null,
+    var bannedTime: Int? = null,
+    var internalNote: String? = null
+) : Parcelable

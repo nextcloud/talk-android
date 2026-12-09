@@ -11,6 +11,7 @@ import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.mention.MentionOverall
+import com.nextcloud.talk.models.json.participants.TalkBanOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
@@ -237,5 +238,23 @@ class KotlinxResponseParsingTest {
         assertEquals("123", mentions[0].mentionId)
         assertNull(mentions[0].roomToken)
         assertEquals("5 participants", mentions[1].details)
+    }
+
+    @Test
+    fun parsesBansWithNumericId() {
+        val overall = parse<TalkBanOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":7,"moderatorActorType":"users","moderatorActorId":"admin","moderatorDisplayName":"Admin",
+               "bannedActorType":"guests","bannedActorId":"abc","bannedDisplayName":"Guest","bannedTime":1700000000,
+               "internalNote":"spam"}
+            ]}}
+            """
+        )
+
+        val ban = overall.ocs!!.data!!.single()
+        assertEquals("7", ban.id)
+        assertEquals(1700000000, ban.bannedTime)
+        assertEquals("spam", ban.internalNote)
     }
 }
