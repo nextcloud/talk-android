@@ -268,7 +268,7 @@ private fun SharedItemsContent(
         ) {
             sections.forEach { section ->
                 section.month?.let { month ->
-                    stickyHeader(key = month.headerKey()) { MonthHeader(month) }
+                    stickyHeader(key = section.headerKey) { MonthHeader(month) }
                 }
                 items(section.items, key = { it.stableKey() }) { item ->
                     if (item is SharedFileItem) {
@@ -292,7 +292,7 @@ private fun SharedItemsContent(
         ) {
             sections.forEach { section ->
                 section.month?.let { month ->
-                    stickyHeader(key = month.headerKey()) { MonthHeader(month) }
+                    stickyHeader(key = section.headerKey) { MonthHeader(month) }
                 }
                 items(section.items, key = { it.stableKey() }) { item ->
                     SharedListItem(item, item.id in downloadingFileIds, callbacks)
@@ -308,8 +308,6 @@ private fun SharedItemsContent(
 }
 
 private fun SharedFileItem.isVideo(): Boolean = mimeType.startsWith(Mimetype.VIDEO_PREFIX)
-
-private fun YearMonth.headerKey(): String = "month-$this"
 
 /** The localized month and year, like the date headers in the chat. */
 @Composable

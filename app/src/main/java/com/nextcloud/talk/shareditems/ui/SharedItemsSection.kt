@@ -16,7 +16,15 @@ import java.time.ZoneId
 /**
  * Consecutive shared items of the same [month], or of no month for a type that is not grouped by month.
  */
-data class SharedItemsSection(val month: YearMonth?, val items: List<SharedItem>)
+data class SharedItemsSection(val month: YearMonth?, val items: List<SharedItem>) {
+
+    /**
+     * Key of the section header in a lazy list. Message timestamps need not follow the message order, so a month can
+     * have several sections, but each starts with a different message.
+     */
+    val headerKey: String
+        get() = "month-${items.first().messageId}"
+}
 
 /**
  * Splits [items], newest first, into sections of consecutive items shared in the same month in [zone]. Pinned

@@ -46,6 +46,23 @@ class SharedItemsSectionTest {
     }
 
     @Test
+    fun `a month in several runs gets a section and a header key for each`() {
+        val items = listOf(
+            item("3", LocalDateTime.of(2026, 5, 2, 12, 0)),
+            item("2", LocalDateTime.of(2026, 4, 30, 12, 0)),
+            item("1", LocalDateTime.of(2026, 5, 1, 12, 0))
+        )
+
+        val sections = sectionsByMonth(items, SharedItemType.OTHER, zone)
+
+        assertEquals(
+            listOf(YearMonth.of(2026, 5), YearMonth.of(2026, 4), YearMonth.of(2026, 5)),
+            sections.map { it.month }
+        )
+        assertEquals(sections.size, sections.map { it.headerKey }.toSet().size)
+    }
+
+    @Test
     fun `month follows the time zone`() {
         val items = listOf(item("1", LocalDateTime.of(2026, 4, 30, 23, 30)))
 
