@@ -79,6 +79,16 @@ class SharedItemsViewModelTest {
     }
 
     @Test
+    fun `message on two pages is shown once`() {
+        wheneverBlocking { repository.media(any(), eq(SharedItemType.FILE), eq(1)) }
+            .thenReturn(page(SharedItemType.FILE, 1..2, lastSeenId = 0, moreItemsExisting = false))
+
+        viewModel.loadNextItems()
+
+        assertEquals(listOf("3", "2", "1"), loadedItemIds())
+    }
+
+    @Test
     fun `page of a previously selected type is discarded`() {
         val nextPage = CompletableDeferred<SharedItems>()
         wheneverBlocking { repository.media(any(), eq(SharedItemType.FILE), eq(1)) }

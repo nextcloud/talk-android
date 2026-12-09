@@ -296,7 +296,8 @@ class SharedItemsViewModel @Inject constructor(
                 state.types,
                 type,
                 SharedItems(
-                    state.items.items + nextPage.items,
+                    // the lists are keyed by message, so a message the pages share is shown once
+                    (state.items.items + nextPage.items).distinctBy { it.messageId },
                     state.items.type,
                     nextPage.lastSeenId,
                     nextPage.moreItemsExisting
