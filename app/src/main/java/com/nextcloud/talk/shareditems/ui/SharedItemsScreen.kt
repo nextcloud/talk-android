@@ -91,6 +91,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.nextcloud.talk.R
@@ -114,7 +115,9 @@ import com.nextcloud.talk.ui.theme.mimetypeIconTint
 import com.nextcloud.talk.ui.withAuthHeader
 import com.nextcloud.talk.utils.DrawableUtils
 import com.nextcloud.talk.utils.Mimetype
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -154,14 +157,14 @@ class SharedItemsScreenCallbacks(
 )
 
 /**
- * @param downloadingFileIds ids of the files that are being downloaded, to show a progress indicator on them
+ * @param isDownloading whether the file with the given id is being downloaded, to show a progress indicator on it
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharedItemsScreen(
     title: String,
     viewState: SharedItemsViewModel.ViewState,
-    downloadingFileIds: List<String>,
+    isDownloading: (fileId: String) -> Flow<Boolean>,
     snackbarHostState: SnackbarHostState,
     callbacks: SharedItemsScreenCallbacks
 ) {
@@ -213,7 +216,7 @@ fun SharedItemsScreen(
                 is SharedItemsViewModel.LoadedState ->
                     // A new list state per type, so each type starts at the top.
                     key(viewState.selectedType) {
-                        SharedItemsContent(viewState, downloadingFileIds, callbacks)
+                        SharedItemsContent(viewState, isDownloading, callbacks)
                     }
 
                 SharedItemsViewModel.InitialState,
@@ -250,58 +253,83 @@ private fun SharedItemsTabs(
 @Composable
 private fun SharedItemsContent(
     state: SharedItemsViewModel.LoadedState,
-    downloadingFileIds: List<String>,
+    isDownloading: (fileId: String) -> Flow<Boolean>,
     callbacks: SharedItemsScreenCallbacks
 ) {
     val sections = remember(state.items.items, state.selectedType) {
         sectionsByMonth(state.items.items, state.selectedType, ZoneId.systemDefault())
     }
-    val contentPadding = WindowInsets.navigationBars.asPaddingValues()
     if (state.selectedType == SharedItemType.MEDIA) {
-        val gridState = rememberLazyGridState()
-        LoadMoreEffect(gridState, callbacks.onLoadMore)
-        LazyVerticalGrid(
-            columns = MediaGridCells(MIN_GRID_COLUMNS, MIN_GRID_CELL_SIZE_DP.dp),
-            state = gridState,
-            contentPadding = contentPadding,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            sections.forEach { section ->
-                section.month?.let { month ->
-                    stickyHeader(key = section.headerKey) { MonthHeader(month) }
-                }
-                items(section.items, key = { it.stableKey() }) { item ->
-                    if (item is SharedFileItem) {
-                        SharedMediaGridItem(item, item.id in downloadingFileIds) { callbacks.onItemClick(item) }
+        SharedMediaGrid(sections, state.nextPageState, isDownloading, callbacks)
+    } else {
+        SharedItemsList(sections, state.nextPageState, isDownloading, callbacks)
+    }
+}
+
+@Composable
+private fun SharedMediaGrid(
+    sections: List<SharedItemsSection>,
+    nextPageState: NextPageState,
+    isDownloading: (fileId: String) -> Flow<Boolean>,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    val gridState = rememberLazyGridState()
+    LoadMoreEffect(gridState, callbacks.onLoadMore)
+    LazyVerticalGrid(
+        columns = MediaGridCells(MIN_GRID_COLUMNS, MIN_GRID_CELL_SIZE_DP.dp),
+        state = gridState,
+        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        sections.forEach { section ->
+            section.month?.let { month ->
+                stickyHeader(key = section.headerKey) { MonthHeader(month) }
+            }
+            items(section.items, key = { it.stableKey() }) { item ->
+                if (item is SharedFileItem) {
+                    SharedMediaGridItem(item, item.collectIsDownloading(isDownloading)) {
+                        callbacks.onItemClick(item)
                     }
                 }
             }
-            if (state.nextPageState != NextPageState.IDLE) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    NextPageFooter(state.nextPageState, callbacks.onRetry)
-                }
+        }
+        if (nextPageState != NextPageState.IDLE) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                NextPageFooter(nextPageState, callbacks.onRetry)
             }
         }
-    } else {
-        val listState = rememberLazyListState()
-        LoadMoreEffect(listState, callbacks.onLoadMore)
-        LazyColumn(
-            state = listState,
-            contentPadding = contentPadding,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            sections.forEach { section ->
-                section.month?.let { month ->
-                    stickyHeader(key = section.headerKey) { MonthHeader(month) }
-                }
-                items(section.items, key = { it.stableKey() }) { item ->
-                    SharedListItem(item, item.id in downloadingFileIds, callbacks)
-                }
+    }
+}
+
+@Composable
+private fun SharedItemsList(
+    sections: List<SharedItemsSection>,
+    nextPageState: NextPageState,
+    isDownloading: (fileId: String) -> Flow<Boolean>,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    val listState = rememberLazyListState()
+    LoadMoreEffect(listState, callbacks.onLoadMore)
+    LazyColumn(
+        state = listState,
+        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        sections.forEach { section ->
+            section.month?.let { month ->
+                stickyHeader(key = section.headerKey) { MonthHeader(month) }
             }
-            if (state.nextPageState != NextPageState.IDLE) {
-                item {
-                    NextPageFooter(state.nextPageState, callbacks.onRetry)
-                }
+            items(section.items, key = { it.stableKey() }) { item ->
+                SharedListItem(
+                    item = item,
+                    isDownloading = (item as? SharedFileItem)?.collectIsDownloading(isDownloading) == true,
+                    callbacks = callbacks
+                )
+            }
+        }
+        if (nextPageState != NextPageState.IDLE) {
+            item {
+                NextPageFooter(nextPageState, callbacks.onRetry)
             }
         }
     }
@@ -330,6 +358,12 @@ private fun MonthHeader(month: YearMonth) {
 
 /** The item [id] repeats when a file, location or card was shared several times, unlike the message id. */
 private fun SharedItem.stableKey(): String = "message-$messageId"
+
+@Composable
+private fun SharedFileItem.collectIsDownloading(isDownloading: (fileId: String) -> Flow<Boolean>): Boolean {
+    val flow = remember(id) { isDownloading(id) }
+    return flow.collectAsStateWithLifecycle(initialValue = false).value
+}
 
 /**
  * Calls [onLoadMore] when the end of the list comes close. It also runs after a page was added, as that changes the
@@ -644,7 +678,7 @@ private fun PreviewSharedItemsFiles() {
                 ),
                 NextPageState.LOADING
             ),
-            downloadingFileIds = listOf("2"),
+            isDownloading = { fileId -> flowOf(fileId == "2") },
             snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
@@ -668,7 +702,7 @@ private fun PreviewSharedItemsMedia() {
                 ),
                 NextPageState.FAILED
             ),
-            downloadingFileIds = emptyList(),
+            isDownloading = { flowOf(false) },
             snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
@@ -711,7 +745,7 @@ private fun PreviewSharedItemsPinned() {
                     moreItemsExisting = false
                 )
             ),
-            downloadingFileIds = emptyList(),
+            isDownloading = { flowOf(false) },
             snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
@@ -725,7 +759,7 @@ private fun PreviewSharedItemsError() {
         SharedItemsScreen(
             title = "Design team",
             viewState = SharedItemsViewModel.TypesErrorState,
-            downloadingFileIds = emptyList(),
+            isDownloading = { flowOf(false) },
             snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
@@ -739,7 +773,7 @@ private fun PreviewSharedItemsEmpty() {
         SharedItemsScreen(
             title = "Design team",
             viewState = SharedItemsViewModel.NoSharedItemsState,
-            downloadingFileIds = emptyList(),
+            isDownloading = { flowOf(false) },
             snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )

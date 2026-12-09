@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.work.WorkManager
 import autodagger.AutoInjector
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.BaseActivity
@@ -31,6 +32,7 @@ import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.components.ColoredStatusBar
 import com.nextcloud.talk.data.user.model.User
+import com.nextcloud.talk.jobs.DownloadFileToCacheWorker
 import com.nextcloud.talk.mediaviewer.activities.MediaViewerActivity
 import com.nextcloud.talk.mediaviewer.model.capSeedAroundMessage
 import com.nextcloud.talk.mediaviewer.model.isImageOrVideo
@@ -52,6 +54,8 @@ import com.nextcloud.talk.utils.Mimetype
 import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 @AutoInjector(NextcloudTalkApplication::class)
@@ -77,10 +81,11 @@ class SharedItemsActivity : BaseActivity() {
 
     private val viewModel: SharedItemsViewModel by viewModels { viewModelFactory }
 
-    /** Ids of the files being downloaded before they are opened. */
-    private val downloadingFileIds = mutableStateOf(listOf<String>())
-
-    private val openWhenDownloaded = mutableStateOf(true)
+    /**
+     * Whether a file is opened once its download finished, only while this screen is visible. A recreated screen
+     * does not open the downloads of the previous one.
+     */
+    private val openWhenDownloaded = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,7 +121,7 @@ class SharedItemsActivity : BaseActivity() {
                     SharedItemsScreen(
                         title = conversationName,
                         viewState = viewState,
-                        downloadingFileIds = downloadingFileIds.value,
+                        isDownloading = ::isDownloading,
                         snackbarHostState = snackbarHostState,
                         callbacks = callbacks
                     )
@@ -136,14 +141,29 @@ class SharedItemsActivity : BaseActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        openWhenDownloaded.value = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        openWhenDownloaded.value = false
+    }
+
+    /** Follows the download jobs, so a download shows also after the screen was recreated or opened again. */
+    private fun isDownloading(fileId: String): Flow<Boolean> =
+        WorkManager.getInstance(applicationContext).getWorkInfosByTagFlow(fileId).map { workInfos ->
+            workInfos.any { DOWNLOAD_WORKER_TAG in it.tags && !it.state.isFinished }
+        }
+
     private fun openFile(item: SharedFileItem) {
         when {
             item.isImageOrVideo() -> openMediaViewer(item)
             item.mimeType.startsWith(Mimetype.AUDIO_PREFIX) -> openMessageInChat(item.messageId)
             else -> FileViewerUtils(this, conversationUser).openFile(
                 FileViewerUtils.FileInfo(item.id, item.name, item.fileSize, item.path, item.link, item.mimeType),
-                openWhenDownloaded,
-                downloadingFileIds
+                openWhenDownloaded
             )
         }
     }
@@ -189,6 +209,9 @@ class SharedItemsActivity : BaseActivity() {
 
     companion object {
         private val TAG = SharedItemsActivity::class.simpleName
+
+        /** The tag WorkManager adds to every job of the worker. */
+        private val DOWNLOAD_WORKER_TAG = DownloadFileToCacheWorker::class.java.name
 
         const val KEY_USER_IS_OWNER_OR_MODERATOR = "userIsOwnerOrModerator"
         const val KEY_IS_ONE_2_ONE = "KEY_IS_ONE_2_ONE"
