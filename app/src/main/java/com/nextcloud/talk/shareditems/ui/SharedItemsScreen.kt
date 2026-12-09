@@ -109,9 +109,11 @@ import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel
 import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel.NextPageState
 import com.nextcloud.talk.ui.LocalImageAuthHeader
 import com.nextcloud.talk.ui.chat.DateHeaderLabel
+import com.nextcloud.talk.ui.chat.GridPlayBadge
 import com.nextcloud.talk.ui.theme.mimetypeIconTint
 import com.nextcloud.talk.ui.withAuthHeader
 import com.nextcloud.talk.utils.DrawableUtils
+import com.nextcloud.talk.utils.Mimetype
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.YearMonth
 import java.time.ZoneId
@@ -305,6 +307,8 @@ private fun SharedItemsContent(
     }
 }
 
+private fun SharedFileItem.isVideo(): Boolean = mimeType.startsWith(Mimetype.VIDEO_PREFIX)
+
 private fun YearMonth.headerKey(): String = "month-$this"
 
 /** The localized month and year, like the date headers in the chat. */
@@ -376,6 +380,9 @@ private fun SharedMediaGridItem(item: SharedFileItem, isDownloading: Boolean, on
         contentAlignment = Alignment.Center
     ) {
         FilePreview(item, GRID_FILE_ICON_SIZE_DP.dp, Modifier.fillMaxSize())
+        if (item.isVideo()) {
+            GridPlayBadge()
+        }
         if (item.actorName.isNotEmpty()) {
             ActorCaption(item.actorName, Modifier.align(Alignment.BottomCenter))
         }
