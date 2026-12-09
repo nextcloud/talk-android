@@ -13,6 +13,7 @@ import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
+import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
 import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
@@ -199,5 +200,23 @@ class KotlinxResponseParsingTest {
         assertEquals(1700000000L, event.start)
         assertNull(event.recurrenceId)
         assertEquals("Standup", event.summary)
+    }
+
+    @Test
+    fun parsesPredefinedStatusesWithNumericAndKeywordClearAt() {
+        val overall = parse<PredefinedStatusOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":"meeting","icon":"📅","message":"In a meeting","clearAt":{"type":"period","time":3600}},
+              {"id":"sick","icon":"🤒","message":"Out sick","clearAt":{"type":"end-of","time":"day"}},
+              {"id":"vacationing","icon":"🌴","message":"Vacationing","clearAt":null}
+            ]}}
+            """
+        )
+
+        val statuses = overall.ocs!!.data!!
+        assertEquals("3600", statuses[0].clearAt!!.time)
+        assertEquals("day", statuses[1].clearAt!!.time)
+        assertNull(statuses[2].clearAt)
     }
 }

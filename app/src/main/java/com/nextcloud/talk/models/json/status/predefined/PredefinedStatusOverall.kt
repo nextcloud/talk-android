@@ -8,16 +8,9 @@
 package com.nextcloud.talk.models.json.status.predefined
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
-data class PredefinedStatusOverall(
-    @JsonField(name = ["ocs"])
-    var ocs: PredefinedStatusOCS? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null)
-}
+@Serializable
+data class PredefinedStatusOverall(var ocs: PredefinedStatusOCS? = null) : Parcelable

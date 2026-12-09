@@ -8,18 +8,15 @@
 package com.nextcloud.talk.models.json.status
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.LenientStringSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class ClearAtDto(
-    @JsonField(name = ["type"])
-    var type: String,
-    @JsonField(name = ["time"])
-    var time: String
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this("type", "time")
-}
+    var type: String = "",
+    // seconds for type "period", a keyword such as "day" for type "end-of"
+    @Serializable(with = LenientStringSerializer::class)
+    var time: String = ""
+) : Parcelable
