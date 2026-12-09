@@ -10,16 +10,8 @@
 package com.nextcloud.talk.shareditems.ui
 
 import android.content.res.Configuration
-import android.text.format.Formatter
 import android.text.format.DateFormat
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import com.nextcloud.talk.ui.chat.DateHeaderLabel
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +28,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -59,6 +52,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -70,6 +65,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -78,11 +74,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,10 +105,14 @@ import com.nextcloud.talk.shareditems.repositories.SharedItemsRepositoryImpl
 import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel
 import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel.NextPageState
 import com.nextcloud.talk.ui.LocalImageAuthHeader
+import com.nextcloud.talk.ui.chat.DateHeaderLabel
 import com.nextcloud.talk.ui.theme.mimetypeIconTint
 import com.nextcloud.talk.ui.withAuthHeader
 import com.nextcloud.talk.utils.DrawableUtils
 import kotlinx.coroutines.flow.distinctUntilChanged
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private const val MIN_GRID_COLUMNS = 3
 private const val MIN_GRID_CELL_SIZE_DP = 120
@@ -140,12 +143,12 @@ class SharedItemsScreenCallbacks(
     val onRetry: () -> Unit,
     val onLoadMore: () -> Unit,
     val onItemClick: (SharedItem) -> Unit,
-    val onUnpinClick: (SharedPinnedItem) -> Unit
+    /** Null when the user may not unpin messages, which then show no button to unpin them. */
+    val onUnpinClick: ((SharedPinnedItem) -> Unit)?
 )
 
 /**
  * @param downloadingFileIds ids of the files that are being downloaded, to show a progress indicator on them
- * @param canUnpin whether pinned messages show a button to unpin them
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +156,7 @@ fun SharedItemsScreen(
     title: String,
     viewState: SharedItemsViewModel.ViewState,
     downloadingFileIds: List<String>,
-    canUnpin: Boolean,
+    snackbarHostState: SnackbarHostState,
     callbacks: SharedItemsScreenCallbacks
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -164,6 +167,7 @@ fun SharedItemsScreen(
     }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
         topBar = {
             Column {
@@ -203,7 +207,7 @@ fun SharedItemsScreen(
                 is SharedItemsViewModel.LoadedState ->
                     // A new list state per type, so each type starts at the top.
                     key(viewState.selectedType) {
-                        SharedItemsContent(viewState, downloadingFileIds, canUnpin, callbacks)
+                        SharedItemsContent(viewState, downloadingFileIds, callbacks)
                     }
 
                 SharedItemsViewModel.InitialState,
@@ -241,7 +245,6 @@ private fun SharedItemsTabs(
 private fun SharedItemsContent(
     state: SharedItemsViewModel.LoadedState,
     downloadingFileIds: List<String>,
-    canUnpin: Boolean,
     callbacks: SharedItemsScreenCallbacks
 ) {
     val sections = remember(state.items.items, state.selectedType) {
@@ -286,7 +289,7 @@ private fun SharedItemsContent(
                     stickyHeader(key = month.headerKey()) { MonthHeader(month) }
                 }
                 items(section.items, key = { it.stableKey() }) { item ->
-                    SharedListItem(item, item.id in downloadingFileIds, canUnpin, callbacks)
+                    SharedListItem(item, item.id in downloadingFileIds, callbacks)
                 }
             }
             if (state.nextPageState != NextPageState.IDLE) {
@@ -422,12 +425,7 @@ private fun FilePreview(item: SharedFileItem, contentScale: ContentScale, modifi
 }
 
 @Composable
-private fun SharedListItem(
-    item: SharedItem,
-    isDownloading: Boolean,
-    canUnpin: Boolean,
-    callbacks: SharedItemsScreenCallbacks
-) {
+private fun SharedListItem(item: SharedItem, isDownloading: Boolean, callbacks: SharedItemsScreenCallbacks) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -439,7 +437,7 @@ private fun SharedListItem(
             modifier = Modifier.size(LIST_ICON_SIZE_DP.dp),
             contentAlignment = Alignment.Center
         ) {
-            SharedListItemIcon(item, canUnpin, callbacks.onUnpinClick)
+            SharedListItemIcon(item, callbacks.onUnpinClick)
             if (isDownloading) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             }
@@ -475,7 +473,7 @@ private fun metadataLine(item: SharedItem): String {
 }
 
 @Composable
-private fun SharedListItemIcon(item: SharedItem, canUnpin: Boolean, onUnpinClick: (SharedPinnedItem) -> Unit) {
+private fun SharedListItemIcon(item: SharedItem, onUnpinClick: ((SharedPinnedItem) -> Unit)?) {
     val iconModifier = Modifier
         .fillMaxSize()
         .padding(4.dp)
@@ -489,7 +487,7 @@ private fun SharedListItemIcon(item: SharedItem, canUnpin: Boolean, onUnpinClick
         is SharedLocationItem -> TypeIcon(R.drawable.ic_baseline_location_on_24, iconModifier)
         is SharedDeckCardItem -> TypeIcon(R.drawable.ic_baseline_deck_24, iconModifier)
         is SharedOtherItem -> TypeIcon(R.drawable.ic_mimetype_file, iconModifier)
-        is SharedPinnedItem -> if (canUnpin) {
+        is SharedPinnedItem -> if (onUnpinClick != null) {
             IconButton(onClick = { onUnpinClick(item) }) {
                 Icon(
                     painter = painterResource(R.drawable.keep_off_24px),
@@ -630,7 +628,7 @@ private fun PreviewSharedItemsFiles() {
                 NextPageState.LOADING
             ),
             downloadingFileIds = listOf("2"),
-            canUnpin = true,
+            snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
     }
@@ -654,7 +652,7 @@ private fun PreviewSharedItemsMedia() {
                 NextPageState.FAILED
             ),
             downloadingFileIds = emptyList(),
-            canUnpin = true,
+            snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
     }
@@ -695,7 +693,7 @@ private fun PreviewSharedItemsPinned() {
                 )
             ),
             downloadingFileIds = emptyList(),
-            canUnpin = true,
+            snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
     }
@@ -709,7 +707,7 @@ private fun PreviewSharedItemsError() {
             title = "Design team",
             viewState = SharedItemsViewModel.TypesErrorState,
             downloadingFileIds = emptyList(),
-            canUnpin = false,
+            snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
     }
@@ -723,7 +721,7 @@ private fun PreviewSharedItemsEmpty() {
             title = "Design team",
             viewState = SharedItemsViewModel.NoSharedItemsState,
             downloadingFileIds = emptyList(),
-            canUnpin = false,
+            snackbarHostState = remember { SnackbarHostState() },
             callbacks = previewCallbacks
         )
     }

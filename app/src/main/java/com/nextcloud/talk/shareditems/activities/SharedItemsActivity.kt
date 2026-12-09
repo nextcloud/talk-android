@@ -15,18 +15,21 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import autodagger.AutoInjector
+import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.BaseActivity
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.ChatActivity
-import com.nextcloud.talk.chat.viewmodels.ChatViewModel
 import com.nextcloud.talk.components.ColoredStatusBar
-import com.nextcloud.talk.dagger.modules.assistedViewModels
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.mediaviewer.activities.MediaViewerActivity
 import com.nextcloud.talk.mediaviewer.model.capSeedAroundMessage
@@ -44,13 +47,11 @@ import com.nextcloud.talk.shareditems.ui.SharedItemsScreen
 import com.nextcloud.talk.shareditems.ui.SharedItemsScreenCallbacks
 import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel
 import com.nextcloud.talk.ui.LocalImageAuthHeader
-import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.FileViewerUtils
 import com.nextcloud.talk.utils.Mimetype
 import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
-import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_THREAD_ID
 import javax.inject.Inject
 
 @AutoInjector(NextcloudTalkApplication::class)
@@ -59,22 +60,11 @@ class SharedItemsActivity : BaseActivity() {
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
 
-    @Inject
-    lateinit var chatViewModelFactory: ChatViewModel.ChatViewModelFactory
-
     private lateinit var conversationUser: User
 
     private val roomToken: String by lazy {
         intent.getStringExtra(KEY_ROOM_TOKEN)
             ?: error("roomToken missing")
-    }
-
-    private val conversationThreadId: Long? by lazy {
-        if (intent.hasExtra(KEY_THREAD_ID)) {
-            intent.getLongExtra(KEY_THREAD_ID, 0L)
-        } else {
-            null
-        }
     }
 
     private val isUserConversationOwnerOrModerator: Boolean by lazy {
@@ -83,14 +73,6 @@ class SharedItemsActivity : BaseActivity() {
 
     private val canUnpin: Boolean by lazy {
         intent.getBooleanExtra(KEY_IS_ONE_2_ONE, false) || isUserConversationOwnerOrModerator
-    }
-
-    private val chatViewModel: ChatViewModel by assistedViewModels {
-        chatViewModelFactory.build(
-            conversationUser,
-            roomToken,
-            conversationThreadId
-        )
     }
 
     private val viewModel: SharedItemsViewModel by viewModels { viewModelFactory }
@@ -114,11 +96,20 @@ class SharedItemsActivity : BaseActivity() {
             onRetry = viewModel::retry,
             onLoadMore = viewModel::loadNextItems,
             onItemClick = ::openItem,
-            onUnpinClick = ::unpinMessage
+            onUnpinClick = if (canUnpin) viewModel::unpinMessage else null
         )
 
         setContent {
             val viewState by viewModel.viewState.collectAsStateWithLifecycle()
+            val snackbarHostState = remember { SnackbarHostState() }
+            val unpinFailedMessage = stringResource(R.string.nc_common_error_sorry)
+            LaunchedEffect(Unit) {
+                viewModel.events.collect { event ->
+                    when (event) {
+                        SharedItemsViewModel.Event.UnpinFailed -> snackbarHostState.showSnackbar(unpinFailedMessage)
+                    }
+                }
+            }
             MaterialTheme(colorScheme = colorScheme) {
                 ColoredStatusBar()
                 CompositionLocalProvider(LocalImageAuthHeader provides conversationUser.getCredentials()) {
@@ -126,7 +117,7 @@ class SharedItemsActivity : BaseActivity() {
                         title = conversationName,
                         viewState = viewState,
                         downloadingFileIds = downloadingFileIds.value,
-                        canUnpin = canUnpin,
+                        snackbarHostState = snackbarHostState,
                         callbacks = callbacks
                     )
                 }
@@ -194,14 +185,6 @@ class SharedItemsActivity : BaseActivity() {
             item.id,
             item.name
         ).show(supportFragmentManager, TAG)
-    }
-
-    private fun unpinMessage(item: SharedPinnedItem) {
-        if (!canUnpin) return
-        val credentials = ApiUtils.getCredentials(conversationUser.username, conversationUser.token) ?: return
-        val url = ApiUtils.getUrlForChatMessagePinning(1, conversationUser.baseUrl, roomToken, item.id)
-        chatViewModel.unPinMessage(credentials, url, item.id.toLongOrNull() ?: 0L)
-        viewModel.removeItem(item)
     }
 
     companion object {

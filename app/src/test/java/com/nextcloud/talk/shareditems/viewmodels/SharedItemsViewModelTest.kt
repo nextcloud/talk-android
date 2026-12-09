@@ -6,16 +6,20 @@
  */
 package com.nextcloud.talk.shareditems.viewmodels
 
+import com.nextcloud.talk.conversationlist.data.OfflineConversationsRepository
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.shareditems.model.SharedItem
 import com.nextcloud.talk.shareditems.model.SharedItemType
 import com.nextcloud.talk.shareditems.model.SharedItems
 import com.nextcloud.talk.shareditems.model.SharedOtherItem
+import com.nextcloud.talk.shareditems.model.SharedPinnedItem
 import com.nextcloud.talk.shareditems.repositories.SharedItemsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,7 +33,9 @@ import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyBlocking
 import org.mockito.kotlin.wheneverBlocking
 
@@ -37,6 +43,7 @@ import org.mockito.kotlin.wheneverBlocking
 class SharedItemsViewModelTest {
 
     private val repository: SharedItemsRepository = mock()
+    private val conversationsRepository: OfflineConversationsRepository = mock()
     private lateinit var viewModel: SharedItemsViewModel
 
     private val user = User(username = "user", token = "token", baseUrl = "https://example.com")
@@ -48,7 +55,7 @@ class SharedItemsViewModelTest {
             .thenReturn(setOf(SharedItemType.FILE, SharedItemType.POLL))
         wheneverBlocking { repository.media(any(), eq(SharedItemType.FILE), isNull()) }
             .thenReturn(page(SharedItemType.FILE, 1..3, lastSeenId = 1))
-        viewModel = SharedItemsViewModel(repository)
+        viewModel = SharedItemsViewModel(repository, conversationsRepository)
         viewModel.initialize(user, "roomToken")
     }
 
@@ -89,16 +96,75 @@ class SharedItemsViewModelTest {
     }
 
     @Test
-    fun `removed item is not shown again after loading the next page`() {
-        wheneverBlocking { repository.media(any(), eq(SharedItemType.FILE), eq(1)) }
-            .thenReturn(page(SharedItemType.FILE, 4..4, lastSeenId = 4, moreItemsExisting = false))
-        val removed = (viewModel.viewState.value as SharedItemsViewModel.LoadedState).items.items.first()
+    fun `unpinned message is not shown again after loading the next page`() {
+        val viewModel = pinnedViewModel(pinnedPage(1..3, lastSeenId = 1, moreItemsExisting = true))
+        wheneverBlocking { repository.media(any(), eq(SharedItemType.PINNED), eq(1)) }
+            .thenReturn(pinnedPage(4..4, lastSeenId = 4, moreItemsExisting = false))
 
-        viewModel.removeItem(removed)
+        viewModel.unpinMessage(pinnedItem(3))
         viewModel.loadNextItems()
 
-        assertEquals(listOf("2", "1", "4"), loadedItemIds())
+        verifyBlocking(repository) { unpinMessage(any(), eq("3")) }
+        assertEquals(listOf("2", "1", "4"), loadedItemIds(viewModel))
         assertFalse((viewModel.viewState.value as SharedItemsViewModel.LoadedState).items.moreItemsExisting)
+    }
+
+    @Test
+    fun `unpinning refreshes the conversation`() {
+        val viewModel = pinnedViewModel(pinnedPage(1..2, lastSeenId = 1, moreItemsExisting = false))
+
+        viewModel.unpinMessage(pinnedItem(2))
+
+        verify(conversationsRepository).getRoom(user, "roomToken")
+    }
+
+    @Test
+    fun `failed unpinning keeps the message and is reported`() =
+        runTest {
+            val viewModel = pinnedViewModel(pinnedPage(1..2, lastSeenId = 1, moreItemsExisting = false))
+            wheneverBlocking { repository.unpinMessage(any(), any()) }.thenThrow(RuntimeException("failed"))
+
+            viewModel.unpinMessage(pinnedItem(2))
+
+            assertEquals(listOf("2", "1"), loadedItemIds(viewModel))
+            assertEquals(SharedItemsViewModel.Event.UnpinFailed, viewModel.events.first())
+            verify(conversationsRepository, never()).getRoom(any(), any())
+        }
+
+    @Test
+    fun `message is unpinned only once while the request is running`() {
+        val viewModel = pinnedViewModel(pinnedPage(1..2, lastSeenId = 1, moreItemsExisting = false))
+        val response = CompletableDeferred<Unit>()
+        wheneverBlocking { repository.unpinMessage(any(), any()) }.doSuspendableAnswer { response.await() }
+
+        viewModel.unpinMessage(pinnedItem(2))
+        viewModel.unpinMessage(pinnedItem(2))
+        response.complete(Unit)
+
+        verifyBlocking(repository, times(1)) { unpinMessage(any(), eq("2")) }
+    }
+
+    @Test
+    fun `unpinning the last message selects another type`() {
+        val viewModel = pinnedViewModel(pinnedPage(1..1, lastSeenId = 1, moreItemsExisting = false))
+
+        viewModel.unpinMessage(pinnedItem(1))
+
+        val state = viewModel.viewState.value as SharedItemsViewModel.LoadedState
+        assertEquals(setOf(SharedItemType.FILE), state.types)
+        assertEquals(SharedItemType.FILE, state.selectedType)
+    }
+
+    @Test
+    fun `unpinning the last message of the only type shows that there are no shared items`() {
+        val viewModel = pinnedViewModel(
+            pinnedPage(1..1, lastSeenId = 1, moreItemsExisting = false),
+            types = setOf(SharedItemType.PINNED)
+        )
+
+        viewModel.unpinMessage(pinnedItem(1))
+
+        assertEquals(SharedItemsViewModel.NoSharedItemsState, viewModel.viewState.value)
     }
 
     @Test
@@ -118,7 +184,7 @@ class SharedItemsViewModelTest {
         wheneverBlocking { repository.media(any(), eq(SharedItemType.FILE), isNull()) }
             .thenThrow(RuntimeException("network"))
             .thenReturn(page(SharedItemType.FILE, 1..3, lastSeenId = 1))
-        val viewModel = SharedItemsViewModel(repository)
+        val viewModel = SharedItemsViewModel(repository, conversationsRepository)
         viewModel.initialize(user, "roomToken")
         assertTrue(viewModel.viewState.value is SharedItemsViewModel.ItemsErrorState)
 
@@ -133,7 +199,7 @@ class SharedItemsViewModelTest {
         wheneverBlocking { repository.availableTypes(any()) }
             .thenThrow(RuntimeException("network"))
             .thenReturn(setOf(SharedItemType.FILE))
-        val viewModel = SharedItemsViewModel(repository)
+        val viewModel = SharedItemsViewModel(repository, conversationsRepository)
         viewModel.initialize(user, "roomToken")
         assertEquals(SharedItemsViewModel.TypesErrorState, viewModel.viewState.value)
 
@@ -148,7 +214,7 @@ class SharedItemsViewModelTest {
         clearInvocations(repository)
         val types = CompletableDeferred<Set<SharedItemType>>()
         wheneverBlocking { repository.availableTypes(any()) }.doSuspendableAnswer { types.await() }
-        val viewModel = SharedItemsViewModel(repository)
+        val viewModel = SharedItemsViewModel(repository, conversationsRepository)
         viewModel.initialize(user, "roomToken")
 
         viewModel.initialize(user, "roomToken")
@@ -218,8 +284,26 @@ class SharedItemsViewModelTest {
     private fun nextPageState(): SharedItemsViewModel.NextPageState =
         (viewModel.viewState.value as SharedItemsViewModel.LoadedState).nextPageState
 
-    private fun loadedItemIds(): List<String> =
+    private fun loadedItemIds(viewModel: SharedItemsViewModel = this.viewModel): List<String> =
         (viewModel.viewState.value as SharedItemsViewModel.LoadedState).items.items.map(SharedItem::id)
+
+    /** A view model showing [firstPage] in the pinned tab, besides the other [types]. */
+    private fun pinnedViewModel(
+        firstPage: SharedItems,
+        types: Set<SharedItemType> = setOf(SharedItemType.FILE, SharedItemType.PINNED)
+    ): SharedItemsViewModel {
+        wheneverBlocking { repository.availableTypes(any()) }.thenReturn(types)
+        wheneverBlocking { repository.media(any(), eq(SharedItemType.PINNED), isNull()) }.thenReturn(firstPage)
+        val viewModel = SharedItemsViewModel(repository, conversationsRepository)
+        viewModel.initialize(user, "roomToken")
+        viewModel.initialLoadItems(SharedItemType.PINNED)
+        return viewModel
+    }
+
+    private fun pinnedItem(id: Int) = SharedPinnedItem(id.toString(), "message $id", "actor", "Actor", "", 0L)
+
+    private fun pinnedPage(ids: IntRange, lastSeenId: Int, moreItemsExisting: Boolean): SharedItems =
+        SharedItems(ids.reversed().map(::pinnedItem), SharedItemType.PINNED, lastSeenId, moreItemsExisting)
 
     private fun page(
         type: SharedItemType,

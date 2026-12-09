@@ -10,22 +10,35 @@ package com.nextcloud.talk.shareditems.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nextcloud.talk.conversationlist.data.OfflineConversationsRepository
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.shareditems.model.SharedItem
 import com.nextcloud.talk.shareditems.model.SharedItemType
 import com.nextcloud.talk.shareditems.model.SharedItems
+import com.nextcloud.talk.shareditems.model.SharedPinnedItem
 import com.nextcloud.talk.shareditems.repositories.SharedItemsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-class SharedItemsViewModel @Inject constructor(private val repository: SharedItemsRepository) : ViewModel() {
+@Suppress("TooManyFunctions")
+class SharedItemsViewModel @Inject constructor(
+    private val repository: SharedItemsRepository,
+    private val conversationsRepository: OfflineConversationsRepository
+) : ViewModel() {
 
+    private lateinit var user: User
     private lateinit var repositoryParameters: SharedItemsRepository.Parameters
+
+    /** Ids of the pinned messages being unpinned. */
+    private val unpinningIds = mutableSetOf<String>()
 
     private var typesJob: Job? = null
     private var itemsJob: Job? = null
@@ -56,11 +69,21 @@ class SharedItemsViewModel @Inject constructor(private val repository: SharedIte
     private val _viewState = MutableStateFlow<ViewState>(InitialState)
     val viewState: StateFlow<ViewState> = _viewState.asStateFlow()
 
+    sealed interface Event {
+        data object UnpinFailed : Event
+    }
+
+    private val _events = Channel<Event>(Channel.BUFFERED)
+
+    /** One-off events to show to the user, kept until they are collected. */
+    val events: Flow<Event> = _events.receiveAsFlow()
+
     /**
      * Starts loading the shared items. Requests that are running or have finished are kept, so a recreated activity
      * keeps the loaded pages and the selected type. Failed requests are repeated by [retry].
      */
     fun initialize(user: User, roomToken: String) {
+        this.user = user
         repositoryParameters = SharedItemsRepository.Parameters(
             // The login name, as it authenticates the requests. The user id can differ from it.
             user.username!!,
@@ -198,15 +221,54 @@ class SharedItemsViewModel @Inject constructor(private val repository: SharedIte
         }
     }
 
-    fun removeItem(item: SharedItem) {
+    /**
+     * Unpins [item] for everyone and removes it once the server confirmed it. A failure is reported by
+     * [Event.UnpinFailed].
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun unpinMessage(item: SharedPinnedItem) {
+        if (!unpinningIds.add(item.id)) return
+        viewModelScope.launch {
+            try {
+                repository.unpinMessage(repositoryParameters, item.id)
+                removeItem(item)
+                // Updates the stored conversation, so the chat no longer shows the message as pinned.
+                conversationsRepository.getRoom(user, repositoryParameters.roomToken)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "An error occurred when unpinning a message", e)
+                _events.send(Event.UnpinFailed)
+            } finally {
+                unpinningIds.remove(item.id)
+            }
+        }
+    }
+
+    /**
+     * Removes [item] from the shown items. Without items left, its type is no longer offered.
+     */
+    private fun removeItem(item: SharedItem) {
         val state = _viewState.value as? LoadedState ?: return
         val items = state.items
-        _viewState.value = LoadedState(
-            state.types,
-            state.selectedType,
-            SharedItems(items.items - item, items.type, items.lastSeenId, items.moreItemsExisting),
-            state.nextPageState
-        )
+        val remaining = items.items - item
+        if (remaining.isEmpty() && !items.moreItemsExisting) {
+            val types = state.types - state.selectedType
+            if (types.isEmpty()) {
+                _viewState.value = NoSharedItemsState
+            } else {
+                val selectedType = chooseInitialType(types)
+                _viewState.value = TypesLoadedState(types, selectedType)
+                initialLoadItems(selectedType)
+            }
+        } else {
+            _viewState.value = LoadedState(
+                state.types,
+                state.selectedType,
+                SharedItems(remaining, items.type, items.lastSeenId, items.moreItemsExisting),
+                state.nextPageState
+            )
+        }
     }
 
     private fun onFirstPageLoaded(type: SharedItemType, firstPage: SharedItems) {

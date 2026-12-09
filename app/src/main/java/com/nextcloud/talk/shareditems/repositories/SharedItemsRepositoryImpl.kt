@@ -232,6 +232,13 @@ class SharedItemsRepositoryImpl @Inject constructor(
             .toSet()
     }
 
+    override suspend fun unpinMessage(parameters: SharedItemsRepository.Parameters, messageId: String) {
+        ncApiCoroutines.unPinMessage(
+            requireNotNull(ApiUtils.getCredentials(parameters.userName, parameters.userToken)),
+            ApiUtils.getUrlForChatMessagePinning(1, parameters.baseUrl, parameters.roomToken, messageId)
+        )
+    }
+
     private fun typeOrNull(name: String): SharedItemType? =
         try {
             SharedItemType.typeFor(name)
