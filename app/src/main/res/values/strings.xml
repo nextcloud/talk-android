@@ -372,7 +372,6 @@ How to translate with transifex:
     <!-- Contacts -->
     <string name="nc_add_participants">Add participants</string>
     <string name="nc_contacts_done">Done</string>
-    <string name="nc_contacts_section_selected">Selected</string>
     <string name="nc_contacts_section_groups">Groups</string>
     <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_contacts_section_emails">Email addresses</string>

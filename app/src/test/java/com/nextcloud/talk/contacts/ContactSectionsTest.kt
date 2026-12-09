@@ -55,21 +55,4 @@ class ContactSectionsTest {
         assertEquals(listOf(ContactSectionTitle.Initial("#")), sections.map { it.title })
         assertEquals(3, sections.single().contacts.size)
     }
-
-    @Test
-    fun `the pinned selection comes first, sorted by name`() {
-        val sections = groupContacts(
-            contacts = listOf(AutocompleteUserDto("alice", "Alice", "users")),
-            pinnedSelection = listOf(
-                AutocompleteUserDto("zoe", "Zoe", "users"),
-                AutocompleteUserDto("admin", "Admins", "groups")
-            )
-        )
-
-        assertEquals(
-            listOf(ContactSectionTitle.Source(R.string.nc_contacts_section_selected), ContactSectionTitle.Initial("A")),
-            sections.map { it.title }
-        )
-        assertEquals(listOf("admin", "zoe"), sections[0].contacts.map { it.id })
-    }
 }

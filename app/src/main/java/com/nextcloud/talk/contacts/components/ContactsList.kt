@@ -48,16 +48,12 @@ fun ContactsList(
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
 
-            is ContactsUiState.Success -> if (contactsUiState.contacts.isEmpty() &&
-                contactsUiState.pinnedSelection.isEmpty()
-            ) {
+            is ContactsUiState.Success -> if (contactsUiState.contacts.isEmpty()) {
                 if (!isLoading) {
                     CenteredMessage(stringResource(R.string.nc_no_search_results_headline))
                 }
             } else {
-                val sections = remember(contactsUiState) {
-                    groupContacts(contactsUiState.contacts, contactsUiState.pinnedSelection)
-                }
+                val sections = remember(contactsUiState) { groupContacts(contactsUiState.contacts) }
                 ContactsItem(
                     sections = sections,
                     selectedKeys = selectedKeys,

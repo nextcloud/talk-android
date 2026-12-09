@@ -125,15 +125,9 @@ class ContactsViewModel @AssistedInject constructor(
         _isLoading.value = true
         try {
             val contacts = repository.getContacts(currentUser, query, shareTypes).ocs?.data.orEmpty()
-            val pinnedSelection = if (query.isEmpty() && _isAddParticipantsView.value) {
-                _selectedParticipants.value
-            } else {
-                emptyList()
-            }
-            val hiddenKeys = (existingParticipants + pinnedSelection).map { it.key() }.toSet()
+            val existingKeys = existingParticipants.map { it.key() }.toSet()
             _contactsViewState.value = ContactsUiState.Success(
-                contacts = contacts.filterNot { it.key() in hiddenKeys }.distinctBy { it.key() },
-                pinnedSelection = pinnedSelection
+                contacts.filterNot { it.key() in existingKeys }.distinctBy { it.key() }
             )
         } catch (exception: CancellationException) {
             throw exception
@@ -191,15 +185,7 @@ class ContactsViewModel @AssistedInject constructor(
 
     sealed class ContactsUiState {
         data object None : ContactsUiState()
-
-        /**
-         * [pinnedSelection] is the selection at the time of a search without query. It is listed separately, and its
-         * rows stay when they are deselected.
-         */
-        data class Success(
-            val contacts: List<AutocompleteUserDto>,
-            val pinnedSelection: List<AutocompleteUserDto> = emptyList()
-        ) : ContactsUiState()
+        data class Success(val contacts: List<AutocompleteUserDto>) : ContactsUiState()
         data class Error(val message: String) : ContactsUiState()
     }
 
