@@ -8,20 +8,17 @@
 package com.nextcloud.talk.contacts.components
 
 import android.content.res.Configuration
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,21 +29,21 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +58,8 @@ import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 
 private val chipAvatarSize = InputChipDefaults.AvatarSize
 private val chipLabelMaxWidth = 160.dp
+private val chipSpacing = 8.dp
+private const val MAX_CHIP_LINES = 2
 
 /**
  * Search input of the participant picker, focused when it is first shown.
@@ -107,53 +106,143 @@ fun ParticipantSearchField(query: String, onQueryChange: (String) -> Unit, modif
 }
 
 /**
- * The selected participants as chips. Clicking a chip removes the participant. The row scrolls to a newly added one.
+ * The selected participants as chips over at most [MAX_CHIP_LINES] lines. Clicking a chip removes the participant.
+ * Participants that don't fit are summed up in a chip opening the full list through [onShowAll].
  */
 @Composable
-fun SelectedParticipantsRow(
+fun SelectedParticipantsChips(
     participants: List<AutocompleteUserDto>,
     avatarUrl: (String) -> String,
     onRemove: (AutocompleteUserDto) -> Unit,
+    onShowAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val listState = rememberLazyListState()
-    var previousCount by remember { mutableIntStateOf(participants.size) }
-    LaunchedEffect(participants.size) {
-        if (participants.size > previousCount) {
-            listState.animateScrollToItem(participants.lastIndex)
-        }
-        previousCount = participants.size
-    }
-
-    LazyRow(
-        state = listState,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(participants, key = { it.key().toString() }) { participant ->
-            val label = participant.label.orEmpty()
-            InputChip(
-                selected = false,
-                onClick = { onRemove(participant) },
-                label = {
-                    Text(
-                        text = label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = chipLabelMaxWidth)
-                    )
-                },
-                avatar = { ContactAvatar(participant, avatarUrl, chipAvatarSize) },
-                trailingIcon = {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_close_search),
-                        contentDescription = stringResource(R.string.nc_remove_participant_named, label),
-                        modifier = Modifier.size(InputChipDefaults.IconSize)
-                    )
+    SubcomposeLayout(
+        modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .padding(horizontal = 16.dp)
+    ) { constraints ->
+        val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val maxWidth = constraints.maxWidth
+        val spacing = chipSpacing.roundToPx()
+        val chips = subcompose(ChipSlot.Chips) {
+            participants.forEach { participant ->
+                key(participant.key()) {
+                    ParticipantChip(participant, avatarUrl, onRemove)
                 }
+            }
+        }.map { it.measure(looseConstraints) }
+
+        val chipWidths = chips.map { it.width }
+        val indicatorWidth = if (flowLines(chipWidths, maxWidth, spacing).size > MAX_CHIP_LINES) {
+            subcompose(ChipSlot.WidestIndicator) { MoreParticipantsChip(participants.size, onClick = {}) }
+                .single()
+                .measure(looseConstraints)
+                .width
+        } else {
+            null
+        }
+        val visibleCount = indicatorWidth?.let {
+            visibleChipCount(chipWidths, it, maxWidth, spacing, MAX_CHIP_LINES)
+        } ?: chips.size
+        val indicator = indicatorWidth?.let {
+            subcompose(ChipSlot.Indicator) { MoreParticipantsChip(participants.size - visibleCount, onShowAll) }
+                .single()
+                .measure(looseConstraints)
+        }
+
+        val placeables = chips.take(visibleCount) + listOfNotNull(indicator)
+        val lines = flowLines(placeables.map { it.width }, maxWidth, spacing)
+        val lineHeights = lines.map { line -> line.maxOf { placeables[it].height } }
+        layout(maxWidth, lineHeights.sum()) {
+            var y = 0
+            lines.forEachIndexed { lineIndex, line ->
+                var x = 0
+                line.forEach { index ->
+                    val placeable = placeables[index]
+                    placeable.placeRelative(x, y + (lineHeights[lineIndex] - placeable.height) / 2)
+                    x += placeable.width + spacing
+                }
+                y += lineHeights[lineIndex]
+            }
+        }
+    }
+}
+
+private enum class ChipSlot { Chips, WidestIndicator, Indicator }
+
+@Composable
+private fun ParticipantChip(
+    participant: AutocompleteUserDto,
+    avatarUrl: (String) -> String,
+    onRemove: (AutocompleteUserDto) -> Unit
+) {
+    val label = participant.label.orEmpty()
+    InputChip(
+        selected = false,
+        onClick = { onRemove(participant) },
+        label = {
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = chipLabelMaxWidth)
+            )
+        },
+        avatar = { ContactAvatar(participant, avatarUrl, chipAvatarSize) },
+        trailingIcon = {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.ic_close_search),
+                contentDescription = stringResource(R.string.nc_remove_participant_named, label),
+                modifier = Modifier.size(InputChipDefaults.IconSize)
             )
         }
+    )
+}
+
+@Composable
+private fun MoreParticipantsChip(hiddenCount: Int, onClick: () -> Unit) {
+    SuggestionChip(
+        onClick = onClick,
+        label = { Text(pluralStringResource(R.plurals.nc_selected_participants_more, hiddenCount, hiddenCount)) }
+    )
+}
+
+/**
+ * Breaks items of the given [widths] into lines no wider than [maxWidth], returning the item indices of each line.
+ */
+internal fun flowLines(widths: List<Int>, maxWidth: Int, spacing: Int): List<List<Int>> {
+    val lines = mutableListOf<MutableList<Int>>()
+    var lineWidth = 0
+    widths.forEachIndexed { index, width ->
+        val line = lines.lastOrNull()
+        if (line != null && lineWidth + spacing + width <= maxWidth) {
+            line += index
+            lineWidth += spacing + width
+        } else {
+            lines += mutableListOf(index)
+            lineWidth = width
+        }
+    }
+    return lines
+}
+
+/**
+ * How many of the chips fit into [maxLines] lines, leaving room for an indicator of the hidden ones if not all fit.
+ */
+internal fun visibleChipCount(
+    chipWidths: List<Int>,
+    indicatorWidth: Int,
+    maxWidth: Int,
+    spacing: Int,
+    maxLines: Int
+): Int {
+    if (flowLines(chipWidths, maxWidth, spacing).size <= maxLines) {
+        return chipWidths.size
+    }
+    return (chipWidths.size - 1 downTo 0).first { count ->
+        flowLines(chipWidths.take(count) + indicatorWidth, maxWidth, spacing).size <= maxLines
     }
 }
 
@@ -194,14 +283,14 @@ private fun ParticipantPickerPreview() {
         Surface {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ParticipantSearchField(query = "Ali", onQueryChange = {}, modifier = Modifier.padding(16.dp))
-                SelectedParticipantsRow(
-                    participants = listOf(
-                        AutocompleteUserDto("alice", "Alice Anderson", "users"),
-                        AutocompleteUserDto("admin", "Administrators", "groups"),
-                        AutocompleteUserDto("leon@example.com", "leon@example.com", "emails")
-                    ),
+                SelectedParticipantsChips(
+                    participants = listOf("Alice Anderson", "Bob", "Carol Christensen", "Dave", "Eve", "Frank")
+                        .map { AutocompleteUserDto(it.lowercase(), it, "users") } +
+                        AutocompleteUserDto("admin", "Administrators", "groups") +
+                        AutocompleteUserDto("leon@example.com", "leon@example.com", "emails"),
                     avatarUrl = { "" },
-                    onRemove = {}
+                    onRemove = {},
+                    onShowAll = {}
                 )
                 ConfirmSelectionBar(selectedCount = 3, enabled = true, onConfirm = {})
             }

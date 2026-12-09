@@ -34,13 +34,17 @@ private val sourceSections = listOf(
 )
 
 private const val OTHER_INITIAL = "#"
+private const val SELECTED_SECTION_KEY = "selected"
 
 /**
- * Sorts [contacts] by name into sections: people grouped by their initial, followed by groups, teams and email
- * addresses.
+ * Sorts [contacts] by name into sections: the [pinnedSelection] if any, people grouped by their initial, followed by
+ * groups, teams and email addresses.
  */
-fun groupContacts(contacts: List<AutocompleteUserDto>): List<ContactSection> {
-    val byName = contacts.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label.orEmpty() })
+fun groupContacts(
+    contacts: List<AutocompleteUserDto>,
+    pinnedSelection: List<AutocompleteUserDto> = emptyList()
+): List<ContactSection> {
+    val byName = contacts.sortedByLabel()
     val sourceKeys = sourceSections.map { it.first }.toSet()
     val people = byName
         .filterNot { it.source in sourceKeys }
@@ -51,8 +55,18 @@ fun groupContacts(contacts: List<AutocompleteUserDto>): List<ContactSection> {
             .takeIf { it.isNotEmpty() }
             ?.let { ContactSection(source, ContactSectionTitle.Source(title), it) }
     }
-    return people + others
+    val selected = pinnedSelection.takeIf { it.isNotEmpty() }?.let {
+        ContactSection(
+            key = SELECTED_SECTION_KEY,
+            title = ContactSectionTitle.Source(R.string.nc_contacts_section_selected),
+            contacts = it.sortedByLabel()
+        )
+    }
+    return listOfNotNull(selected) + people + others
 }
+
+fun List<AutocompleteUserDto>.sortedByLabel(): List<AutocompleteUserDto> =
+    sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label.orEmpty() })
 
 private fun initialOf(label: String?): String =
     label?.firstOrNull()?.takeIf { it.isLetter() }?.uppercase() ?: OTHER_INITIAL

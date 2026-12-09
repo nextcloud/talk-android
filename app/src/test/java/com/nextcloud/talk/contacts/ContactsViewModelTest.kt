@@ -244,6 +244,39 @@ class ContactsViewModelTest {
         }
 
     @Test
+    fun `without a query the selection is pinned and left out of the other results`() =
+        runTest {
+            val android = FakeItem.contacts.first()
+            viewModel.start(ContactsConfig(isAddParticipants = true, participants = listOf(android)))
+            advanceUntilIdle()
+            val state = viewModel.contactsViewState.value as ContactsUiState.Success
+            assertEquals(listOf(android), state.pinnedSelection)
+            assertFalse(state.contacts.any { it.id == android.id })
+
+            viewModel.toggleSelection(android)
+            assertEquals(state, viewModel.contactsViewState.value)
+        }
+
+    @Test
+    fun `a search with a query pins nothing`() =
+        runTest {
+            viewModel.start(ContactsConfig(isAddParticipants = true, participants = listOf(alice)))
+            advanceUntilIdle()
+            viewModel.updateSearchQuery("a")
+            advanceUntilIdle()
+            assertTrue((viewModel.contactsViewState.value as ContactsUiState.Success).pinnedSelection.isEmpty())
+        }
+
+    @Test
+    fun `clearing the selection deselects everyone`() =
+        runTest {
+            viewModel.start(ContactsConfig(isAddParticipants = true, participants = listOf(alice, bob)))
+            viewModel.clearSelection()
+            assertTrue(viewModel.selectedParticipants.value.isEmpty())
+            assertTrue(viewModel.hasSelectionChanged(viewModel.selectedParticipants.value))
+        }
+
+    @Test
     fun `initial room state is none`() =
         runTest {
             assertTrue(viewModel.roomViewState.value is ContactsViewModel.RoomUiState.None)

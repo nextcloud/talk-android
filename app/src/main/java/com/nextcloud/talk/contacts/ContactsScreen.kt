@@ -19,7 +19,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -33,7 +36,8 @@ import com.nextcloud.talk.contacts.components.ContactsAppBarState
 import com.nextcloud.talk.contacts.components.ContactsList
 import com.nextcloud.talk.contacts.components.ConversationCreationOptions
 import com.nextcloud.talk.contacts.components.ParticipantSearchField
-import com.nextcloud.talk.contacts.components.SelectedParticipantsRow
+import com.nextcloud.talk.contacts.components.SelectedParticipantsChips
+import com.nextcloud.talk.contacts.components.SelectedParticipantsSheet
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.utils.DisplayUtils
 
@@ -114,6 +118,33 @@ private fun RoomErrorSnackbar(contactsViewModel: ContactsViewModel, snackbarHost
 }
 
 @Composable
+private fun SelectedParticipants(
+    contactsViewModel: ContactsViewModel,
+    selectedParticipants: List<AutocompleteUserDto>,
+    avatarUrl: (String) -> String
+) {
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    if (selectedParticipants.isNotEmpty()) {
+        SelectedParticipantsChips(
+            participants = selectedParticipants,
+            avatarUrl = avatarUrl,
+            onRemove = contactsViewModel::toggleSelection,
+            onShowAll = { showAll = true },
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+    }
+    if (showAll) {
+        SelectedParticipantsSheet(
+            participants = selectedParticipants,
+            avatarUrl = avatarUrl,
+            onRemove = contactsViewModel::toggleSelection,
+            onClearAll = contactsViewModel::clearSelection,
+            onDismiss = { showAll = false }
+        )
+    }
+}
+
+@Composable
 private fun ContactsContent(
     contactsViewModel: ContactsViewModel,
     searchQuery: String,
@@ -132,14 +163,7 @@ private fun ContactsContent(
                 onQueryChange = contactsViewModel::updateSearchQuery,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
-            if (selectedParticipants.isNotEmpty()) {
-                SelectedParticipantsRow(
-                    participants = selectedParticipants,
-                    avatarUrl = avatarUrl,
-                    onRemove = contactsViewModel::toggleSelection,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
+            SelectedParticipants(contactsViewModel, selectedParticipants, avatarUrl)
         } else {
             ConversationCreationOptions(contactsViewModel.currentUser.id!!)
         }

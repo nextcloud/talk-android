@@ -17,6 +17,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.nextcloud.talk.R
 import com.nextcloud.talk.contacts.ContactsViewModel.ContactsUiState
 import com.nextcloud.talk.contacts.ParticipantKey
+import com.nextcloud.talk.contacts.groupContacts
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 
 /**
@@ -46,13 +48,18 @@ fun ContactsList(
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
 
-            is ContactsUiState.Success -> if (contactsUiState.contacts.isEmpty()) {
+            is ContactsUiState.Success -> if (contactsUiState.contacts.isEmpty() &&
+                contactsUiState.pinnedSelection.isEmpty()
+            ) {
                 if (!isLoading) {
                     CenteredMessage(stringResource(R.string.nc_no_search_results_headline))
                 }
             } else {
+                val sections = remember(contactsUiState) {
+                    groupContacts(contactsUiState.contacts, contactsUiState.pinnedSelection)
+                }
                 ContactsItem(
-                    contacts = contactsUiState.contacts,
+                    sections = sections,
                     selectedKeys = selectedKeys,
                     avatarUrl = avatarUrl,
                     onContactClick = onContactClick

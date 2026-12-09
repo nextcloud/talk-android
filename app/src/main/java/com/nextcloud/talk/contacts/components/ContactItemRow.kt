@@ -76,7 +76,7 @@ fun ContactItemRow(
 /**
  * The detail telling apart contacts of the same name, such as their email address, if it adds to the label.
  */
-private fun contactDetails(contact: AutocompleteUserDto): String? =
+internal fun contactDetails(contact: AutocompleteUserDto): String? =
     contact.shareWithDisplayNameUnique
         ?.takeIf { it.isNotBlank() && it != contact.id && contact.label?.contains(it) != true }
 
