@@ -9,6 +9,7 @@ package com.nextcloud.talk.contacts.components
 
 import android.content.res.Configuration
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -71,9 +80,10 @@ private val chipAvatarSize = InputChipDefaults.AvatarSize
 private val chipLabelMaxWidth = 160.dp
 private val chipSpacing = 8.dp
 private const val MAX_CHIP_LINES = 2
-private const val EXPANDED_MAX_LINES = 4
+private const val EXPANDED_VISIBLE_LINES = 3.5f
 private val chipLineHeight = 48.dp
-private val expandedMaxHeight = chipLineHeight * EXPANDED_MAX_LINES
+private val expandedMaxHeight = chipLineHeight * EXPANDED_VISIBLE_LINES
+private val fadeLength = 32.dp
 
 /**
  * Search input of the participant picker, focused when it is first shown.
@@ -122,7 +132,8 @@ fun ParticipantSearchField(query: String, onQueryChange: (String) -> Unit, modif
 /**
  * The selected participants as chips over at most [MAX_CHIP_LINES] lines. Clicking a chip removes the participant.
  * Participants that don't fit are summed up in a chip showing all of them, in an area that scrolls when it gets
- * taller than [expandedMaxHeight], with a chip below to fold them again.
+ * taller than [expandedMaxHeight], cutting the last visible line in half to hint at the hidden ones. A chip below
+ * folds them again.
  */
 @Composable
 fun SelectedParticipantsChips(
@@ -147,6 +158,7 @@ fun SelectedParticipantsChips(
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = expandedMaxHeight)
+                .fadingEdges(scrollState)
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp)
         ) { constraints ->
@@ -191,6 +203,36 @@ fun SelectedParticipantsChips(
         }
     }
 }
+
+/**
+ * Fades out the content at the edges it can be scrolled towards.
+ */
+private fun Modifier.fadingEdges(scrollState: ScrollState): Modifier =
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            val fadeHeight = fadeLength.toPx().coerceAtMost(size.height / 2)
+            if (scrollState.canScrollBackward) {
+                drawRect(
+                    brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = fadeHeight),
+                    size = Size(size.width, fadeHeight),
+                    blendMode = BlendMode.DstIn
+                )
+            }
+            if (scrollState.canScrollForward) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color.Black,
+                        1f to Color.Transparent,
+                        startY = size.height - fadeHeight,
+                        endY = size.height
+                    ),
+                    topLeft = Offset(0f, size.height - fadeHeight),
+                    size = Size(size.width, fadeHeight),
+                    blendMode = BlendMode.DstIn
+                )
+            }
+        }
 
 private fun MeasureScope.placeInLines(placeables: List<Placeable>, maxWidth: Int, spacing: Int): MeasureResult {
     val lines = flowLines(placeables.map { it.width }, maxWidth, spacing)
