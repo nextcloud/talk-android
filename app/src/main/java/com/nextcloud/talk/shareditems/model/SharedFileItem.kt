@@ -21,5 +21,8 @@ data class SharedFileItem(
     val previewLink: String,
     override val messageId: Long,
     val referenceId: String?,
-    override val timestamp: Long
+    override val timestamp: Long,
+    /** The size of an image or video in pixels, when the server knows it. */
+    val width: Int? = null,
+    val height: Int? = null
 ) : SharedItem

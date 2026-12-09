@@ -118,7 +118,9 @@ class SharedItemsRepositoryImpl @Inject constructor(
                         previewLink(fileParameters["id"], parameters.baseUrl!!),
                         it.value.id,
                         it.value.referenceId,
-                        it.value.timestamp
+                        it.value.timestamp,
+                        width = fileParameters["width"]?.toIntOrNull(),
+                        height = fileParameters["height"]?.toIntOrNull()
                     )
                 } else if (it.value.messageParameters?.containsKey("object") == true) {
                     val objectParameters = it.value.messageParameters!!["object"]!!

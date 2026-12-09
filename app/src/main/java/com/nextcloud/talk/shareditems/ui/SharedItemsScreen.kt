@@ -19,6 +19,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -39,11 +41,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -132,6 +129,9 @@ private const val MIN_GRID_CELL_SIZE_DP = 120
 
 /** One page ahead, so the next page is usually loaded before a fling reaches the end of the list. */
 private const val LOAD_MORE_THRESHOLD = SharedItemsRepositoryImpl.BATCH_SIZE
+
+/** About one page ahead in the media grid, whose rows hold several items. */
+private const val MEDIA_LOAD_MORE_THRESHOLD = LOAD_MORE_THRESHOLD / MIN_GRID_COLUMNS
 
 private const val LIST_ICON_SIZE_DP = 50
 private const val PREVIEW_CORNER_RADIUS_DP = 4
@@ -289,6 +289,7 @@ private fun SharedItemsContent(
     }
 }
 
+/** The media in rows of equal height, where each item keeps its aspect ratio as far as possible. */
 @Composable
 private fun SharedMediaGrid(
     sections: List<SharedItemsSection>,
@@ -297,28 +298,64 @@ private fun SharedMediaGrid(
     isDownloading: (fileId: String) -> Flow<Boolean>,
     callbacks: SharedItemsScreenCallbacks
 ) {
-    val gridState = rememberLazyGridState()
-    LoadMoreEffect(gridState, pageCursor, callbacks.onLoadMore)
-    LazyVerticalGrid(
-        columns = MediaGridCells(MIN_GRID_COLUMNS, MIN_GRID_CELL_SIZE_DP.dp),
-        state = gridState,
-        contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        sections.forEach { section ->
-            section.month?.let { month ->
-                stickyHeader(key = section.headerKey) { MonthHeader(month) }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val targetAspectRatio = targetRowAspectRatio(maxWidth.value, MIN_GRID_CELL_SIZE_DP.toFloat(), MIN_GRID_COLUMNS)
+        val sectionRows = remember(sections, targetAspectRatio) {
+            sections.map { section ->
+                section to justifiedRows(section.items.filterIsInstance<SharedFileItem>(), targetAspectRatio)
             }
-            items(section.items, key = { it.stableKey() }) { item ->
-                if (item is SharedFileItem) {
-                    SharedMediaGridItem(item, item.collectIsDownloading(isDownloading), callbacks)
+        }
+        val listState = rememberLazyListState()
+        LoadMoreEffect(listState, pageCursor, MEDIA_LOAD_MORE_THRESHOLD, callbacks.onLoadMore)
+        LazyColumn(
+            state = listState,
+            contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            sectionRows.forEach { (section, rows) ->
+                section.month?.let { month ->
+                    stickyHeader(key = section.headerKey) { MonthHeader(month) }
+                }
+                items(rows, key = { row -> row.items.first().stableKey() }) { row ->
+                    SharedMediaGridRow(row, targetAspectRatio, isDownloading, callbacks)
+                }
+            }
+            if (nextPageState != NextPageState.IDLE) {
+                item {
+                    NextPageFooter(nextPageState, callbacks.onRetry)
                 }
             }
         }
-        if (nextPageState != NextPageState.IDLE) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                NextPageFooter(nextPageState, callbacks.onRetry)
+    }
+}
+
+/** A complete row fills the width, while the last one of a section keeps the height of a complete row. */
+@Composable
+private fun SharedMediaGridRow(
+    row: MediaGridRow,
+    targetAspectRatio: Float,
+    isDownloading: (fileId: String) -> Flow<Boolean>,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(if (row.fillsWidth) row.aspectRatio else targetAspectRatio)
+    ) {
+        row.items.zip(row.aspectRatios).forEach { (item, aspectRatio) ->
+            key(item.stableKey()) {
+                SharedMediaGridItem(
+                    item = item,
+                    isDownloading = item.collectIsDownloading(isDownloading),
+                    callbacks = callbacks,
+                    modifier = Modifier
+                        .weight(aspectRatio)
+                        .fillMaxHeight()
+                )
             }
+        }
+        if (!row.fillsWidth) {
+            Spacer(modifier = Modifier.weight(targetAspectRatio - row.aspectRatio))
         }
     }
 }
@@ -332,7 +369,7 @@ private fun SharedItemsList(
     callbacks: SharedItemsScreenCallbacks
 ) {
     val listState = rememberLazyListState()
-    LoadMoreEffect(listState, pageCursor, callbacks.onLoadMore)
+    LoadMoreEffect(listState, pageCursor, LOAD_MORE_THRESHOLD, callbacks.onLoadMore)
     LazyColumn(
         state = listState,
         contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
@@ -389,40 +426,20 @@ private fun SharedFileItem.collectIsDownloading(isDownloading: (fileId: String) 
 }
 
 /**
- * Calls [onLoadMore] when the end of the list comes close. It also runs after each page, identified by its
- * [pageCursor], so pages keep loading while the list does not fill the screen, even when a page leaves the number of
- * shown items unchanged.
+ * Calls [onLoadMore] when the end of the list comes within [threshold] rows. It also runs after each page, identified
+ * by its [pageCursor], so pages keep loading while the list does not fill the screen, even when a page leaves the
+ * number of shown rows unchanged.
  */
 @Composable
-private fun LoadMoreEffect(state: LazyListState, pageCursor: Int?, onLoadMore: () -> Unit) {
-    LoadMoreEffect(state, pageCursor, onLoadMore) {
-        (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
-    }
-}
-
-@Composable
-private fun LoadMoreEffect(state: LazyGridState, pageCursor: Int?, onLoadMore: () -> Unit) {
-    LoadMoreEffect(state, pageCursor, onLoadMore) {
-        (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
-    }
-}
-
-/**
- * @param lastVisibleAndTotal the index of the last visible item and the number of items, read from a lazy layout
- */
-@Composable
-private fun LoadMoreEffect(
-    key: Any,
-    pageCursor: Int?,
-    onLoadMore: () -> Unit,
-    lastVisibleAndTotal: () -> Pair<Int, Int>
-) {
+private fun LoadMoreEffect(state: LazyListState, pageCursor: Int?, threshold: Int, onLoadMore: () -> Unit) {
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(key, pageCursor) {
-        snapshotFlow(lastVisibleAndTotal)
+    LaunchedEffect(state, pageCursor) {
+        snapshotFlow {
+            (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
+        }
             .distinctUntilChanged()
             .collect { (lastVisible, total) ->
-                if (lastVisible >= total - LOAD_MORE_THRESHOLD) currentOnLoadMore()
+                if (lastVisible >= total - threshold) currentOnLoadMore()
             }
     }
 }
@@ -430,27 +447,26 @@ private fun LoadMoreEffect(
 /**
  * Opens [item] on a tap, and on a long press shows a menu to go to the message that shared it.
  *
- * @param modifier applied to the area that reacts to taps and long presses
+ * @param contentModifier applied to the area that reacts to taps and long presses
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SharedItemContainer(
     item: SharedItem,
     callbacks: SharedItemsScreenCallbacks,
-    modifier: Modifier,
-    contentAlignment: Alignment = Alignment.TopStart,
+    modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val goToMessage = stringResource(R.string.pinned_go_to_message)
-    Box {
+    Box(modifier = modifier) {
         Box(
-            modifier = modifier.combinedClickable(
+            modifier = contentModifier.combinedClickable(
                 onLongClickLabel = goToMessage,
                 onLongClick = { showMenu = true },
                 onClick = { callbacks.onItemClick(item) }
             ),
-            contentAlignment = contentAlignment,
             content = content
         )
         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
@@ -466,27 +482,33 @@ private fun SharedItemContainer(
 }
 
 @Composable
-private fun SharedMediaGridItem(item: SharedFileItem, isDownloading: Boolean, callbacks: SharedItemsScreenCallbacks) {
+private fun SharedMediaGridItem(
+    item: SharedFileItem,
+    isDownloading: Boolean,
+    callbacks: SharedItemsScreenCallbacks,
+    modifier: Modifier
+) {
     SharedItemContainer(
         item = item,
         callbacks = callbacks,
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
+        modifier = modifier,
+        contentModifier = Modifier
+            .fillMaxSize()
             .padding(2.dp)
             .clip(RoundedCornerShape(PREVIEW_CORNER_RADIUS_DP.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
-        FilePreview(item, GRID_FILE_ICON_SIZE_DP.dp, Modifier.fillMaxSize())
-        if (item.isVideo()) {
-            GridPlayBadge()
-        }
-        if (item.actorName.isNotEmpty()) {
-            ActorCaption(item.actorName, Modifier.align(Alignment.BottomCenter))
-        }
-        if (isDownloading) {
-            CircularProgressIndicator()
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            FilePreview(item, GRID_FILE_ICON_SIZE_DP.dp, Modifier.fillMaxSize())
+            if (item.isVideo()) {
+                GridPlayBadge()
+            }
+            if (item.actorName.isNotEmpty()) {
+                ActorCaption(item.actorName, Modifier.align(Alignment.BottomCenter))
+            }
+            if (isDownloading) {
+                CircularProgressIndicator()
+            }
         }
     }
 }
@@ -545,7 +567,7 @@ private fun FilePreview(item: SharedFileItem, iconSize: Dp?, modifier: Modifier)
 
 @Composable
 private fun SharedListItem(item: SharedItem, isDownloading: Boolean, callbacks: SharedItemsScreenCallbacks) {
-    SharedItemContainer(item = item, callbacks = callbacks, modifier = Modifier.fillMaxWidth()) {
+    SharedItemContainer(item = item, callbacks = callbacks, contentModifier = Modifier.fillMaxWidth()) {
         SharedListItemRow(item, isDownloading, callbacks)
     }
 }
@@ -705,7 +727,11 @@ private const val PREVIEW_MEDIA_COUNT = 10
 private const val PREVIEW_TIMESTAMP = 1_778_000_000L
 private const val PREVIEW_SECONDS_BETWEEN_FILES = 400_000L
 
-private fun previewFile(id: Int, name: String, mimeType: String) =
+/** Portrait, landscape, square and panorama pictures, in pixels. */
+@Suppress("MagicNumber")
+private val previewMediaSizes = listOf(3000 to 4000, 4000 to 3000, 1080 to 1080, 4000 to 1500, 1080 to 1920)
+
+private fun previewFile(id: Int, name: String, mimeType: String, size: Pair<Int, Int>? = null) =
     SharedFileItem(
         id = "$id",
         name = name,
@@ -720,7 +746,9 @@ private fun previewFile(id: Int, name: String, mimeType: String) =
         previewLink = "",
         messageId = id.toLong(),
         referenceId = null,
-        timestamp = PREVIEW_TIMESTAMP - id * PREVIEW_SECONDS_BETWEEN_FILES
+        timestamp = PREVIEW_TIMESTAMP - id * PREVIEW_SECONDS_BETWEEN_FILES,
+        width = size?.first,
+        height = size?.second
     )
 
 @Composable
@@ -770,7 +798,9 @@ private fun PreviewSharedItemsMedia() {
                 previewTypes,
                 SharedItemType.MEDIA,
                 SharedItems(
-                    (1..PREVIEW_MEDIA_COUNT).map { previewFile(it, "Image $it.jpg", "image/jpeg") },
+                    (1..PREVIEW_MEDIA_COUNT).map {
+                        previewFile(it, "Image $it.jpg", "image/jpeg", previewMediaSizes[it % previewMediaSizes.size])
+                    },
                     SharedItemType.MEDIA,
                     lastSeenId = PREVIEW_MEDIA_COUNT,
                     moreItemsExisting = true
