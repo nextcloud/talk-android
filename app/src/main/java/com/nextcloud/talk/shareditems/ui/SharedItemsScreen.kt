@@ -296,7 +296,7 @@ private fun SharedMediaGrid(
     LazyVerticalGrid(
         columns = MediaGridCells(MIN_GRID_COLUMNS, MIN_GRID_CELL_SIZE_DP.dp),
         state = gridState,
-        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
         modifier = Modifier.fillMaxSize()
     ) {
         sections.forEach { section ->
@@ -331,7 +331,7 @@ private fun SharedItemsList(
     LoadMoreEffect(listState, pageCursor, callbacks.onLoadMore)
     LazyColumn(
         state = listState,
-        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
         modifier = Modifier.fillMaxSize()
     ) {
         sections.forEach { section ->
