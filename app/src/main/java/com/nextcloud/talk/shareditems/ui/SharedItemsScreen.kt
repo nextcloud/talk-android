@@ -269,10 +269,17 @@ private fun SharedItemsContent(
         sectionsByMonth(state.items.items, state.selectedType, ZoneId.systemDefault())
     }
     val pageCursor = state.items.lastSeenId
-    if (state.selectedType == SharedItemType.MEDIA) {
-        SharedMediaGrid(sections, state.nextPageState, pageCursor, isDownloading, callbacks)
-    } else {
-        SharedItemsList(sections, state.nextPageState, pageCursor, isDownloading, callbacks)
+    when {
+        // e.g. after its last pinned message was unpinned while another type was shown
+        state.items.items.isEmpty() && !state.items.moreItemsExisting ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                EmptyView(modifier = Modifier.align(Alignment.Center))
+            }
+
+        state.selectedType == SharedItemType.MEDIA ->
+            SharedMediaGrid(sections, state.nextPageState, pageCursor, isDownloading, callbacks)
+
+        else -> SharedItemsList(sections, state.nextPageState, pageCursor, isDownloading, callbacks)
     }
 }
 
