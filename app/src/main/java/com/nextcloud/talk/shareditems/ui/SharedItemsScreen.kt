@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -305,7 +306,7 @@ private fun SharedMediaGrid(
                 section to justifiedRows(section.items.filterIsInstance<SharedFileItem>(), targetAspectRatio)
             }
         }
-        val listState = rememberLazyListState()
+        val listState = rememberStickyHeaderListState()
         LoadMoreEffect(listState, pageCursor, MEDIA_LOAD_MORE_THRESHOLD, callbacks.onLoadMore)
         LazyColumn(
             state = listState,
@@ -368,7 +369,7 @@ private fun SharedItemsList(
     isDownloading: (fileId: String) -> Flow<Boolean>,
     callbacks: SharedItemsScreenCallbacks
 ) {
-    val listState = rememberLazyListState()
+    val listState = rememberStickyHeaderListState()
     LoadMoreEffect(listState, pageCursor, LOAD_MORE_THRESHOLD, callbacks.onLoadMore)
     LazyColumn(
         state = listState,
@@ -394,6 +395,18 @@ private fun SharedItemsList(
         }
     }
 }
+
+/**
+ * A list state that prefetches items without the default cache window, to work around a bug in Compose foundation
+ * 1.13: with sticky headers, the cache window composes every item between the last pinned header and the next one at
+ * once when the next header gets pinned, so scrolling from one month into the next stalls on all items of a month.
+ * The deprecated prefetch strategy can be dropped once Compose fixes this.
+ */
+@Suppress("DEPRECATION")
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun rememberStickyHeaderListState(): LazyListState =
+    rememberLazyListState(prefetchStrategy = remember { LazyListPrefetchStrategy() })
 
 private fun SharedFileItem.isVideo(): Boolean = mimeType.startsWith(Mimetype.VIDEO_PREFIX)
 
