@@ -12,5 +12,6 @@ data class SharedPollItem(
     override val actorId: String,
     override val actorName: String,
     override val dateTime: String,
-    override val timestamp: Long
+    override val timestamp: Long,
+    override val messageId: Long
 ) : SharedItem

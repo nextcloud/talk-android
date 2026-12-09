@@ -300,7 +300,8 @@ class SharedItemsViewModelTest {
         return viewModel
     }
 
-    private fun pinnedItem(id: Int) = SharedPinnedItem(id.toString(), "message $id", "actor", "Actor", "", 0L)
+    private fun pinnedItem(id: Int) =
+        SharedPinnedItem(id.toString(), "message $id", "actor", "Actor", "", 0L, id.toLong())
 
     private fun pinnedPage(ids: IntRange, lastSeenId: Int, moreItemsExisting: Boolean): SharedItems =
         SharedItems(ids.reversed().map(::pinnedItem), SharedItemType.PINNED, lastSeenId, moreItemsExisting)
@@ -312,7 +313,7 @@ class SharedItemsViewModelTest {
         moreItemsExisting: Boolean = true
     ): SharedItems =
         SharedItems(
-            ids.reversed().map { SharedOtherItem(it.toString(), "item $it", "actor", "Actor", "", 0L) },
+            ids.reversed().map { SharedOtherItem(it.toString(), "item $it", "actor", "Actor", "", 0L, it.toLong()) },
             type,
             lastSeenId,
             moreItemsExisting

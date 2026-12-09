@@ -22,7 +22,7 @@ class SharedItemsSectionTest {
     private val zone: ZoneId = ZoneOffset.UTC
 
     private fun item(id: String, dateTime: LocalDateTime) =
-        SharedOtherItem(id, "item $id", "actor", "Actor", "", dateTime.toEpochSecond(ZoneOffset.UTC))
+        SharedOtherItem(id, "item $id", "actor", "Actor", "", dateTime.toEpochSecond(ZoneOffset.UTC), id.toLong())
 
     @Test
     fun `consecutive items of a month form one section`() {
@@ -57,8 +57,8 @@ class SharedItemsSectionTest {
     @Test
     fun `pinned messages are not grouped by month`() {
         val items = listOf(
-            SharedPinnedItem("2", "second", "actor", "Actor", "", 0L),
-            SharedPinnedItem("1", "first", "actor", "Actor", "", 1_000_000_000L)
+            SharedPinnedItem("2", "second", "actor", "Actor", "", 0L, 2L),
+            SharedPinnedItem("1", "first", "actor", "Actor", "", 1_000_000_000L, 1L)
         )
 
         val sections = sectionsByMonth(items, SharedItemType.PINNED, zone)

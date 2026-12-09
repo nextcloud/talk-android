@@ -330,9 +330,8 @@ private fun MonthHeader(month: YearMonth) {
     }
 }
 
-/** A file shared several times keeps its file id, so its message id identifies the list entry. */
-private fun SharedItem.stableKey(): String =
-    if (this is SharedFileItem) "file-$messageId" else "${this::class.simpleName}-$id"
+/** The item [id] repeats when a file, location or card was shared several times, unlike the message id. */
+private fun SharedItem.stableKey(): String = "message-$messageId"
 
 /**
  * Calls [onLoadMore] when the end of the list comes close. It also runs after a page was added, as that changes the
@@ -696,7 +695,8 @@ private fun PreviewSharedItemsPinned() {
                             "alice",
                             "Alice",
                             "04.05.2026 21:16",
-                            PREVIEW_TIMESTAMP
+                            PREVIEW_TIMESTAMP,
+                            messageId = 1L
                         ),
                         SharedPinnedItem(
                             "2",
@@ -704,7 +704,8 @@ private fun PreviewSharedItemsPinned() {
                             "bob",
                             "Bob",
                             "05.05.2026 09:02",
-                            PREVIEW_TIMESTAMP
+                            PREVIEW_TIMESTAMP,
+                            messageId = 2L
                         )
                     ),
                     SharedItemType.PINNED,

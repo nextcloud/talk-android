@@ -13,6 +13,7 @@ import com.nextcloud.talk.R
 import com.nextcloud.talk.api.NcApiCoroutines
 import com.nextcloud.talk.application.NextcloudTalkApplication.Companion.sharedApplication
 import com.nextcloud.talk.chat.data.model.ChatMessage
+import com.nextcloud.talk.models.json.chat.ChatMessageDto
 import com.nextcloud.talk.models.json.chat.ChatShareOverall
 import com.nextcloud.talk.shareditems.model.SharedDeckCardItem
 import com.nextcloud.talk.shareditems.model.SharedFileItem
@@ -92,7 +93,8 @@ class SharedItemsRepositoryImpl @Inject constructor(
                             metaData.pinnedActorId
                         ),
                         dateTime,
-                        it.value.timestamp
+                        it.value.timestamp,
+                        it.value.id
                     )
                     items[it.value.id.toString()] = sharedItem
                 } else if (it.value.messageParameters?.containsKey("file") == true) {
@@ -127,13 +129,7 @@ class SharedItemsRepositoryImpl @Inject constructor(
                         it.value.actorId
                     )
                     items[it.value.id.toString()] =
-                        itemFromObject(
-                            objectParameters,
-                            actorParameters["id"]!!,
-                            actorName,
-                            dateTime,
-                            it.value.timestamp
-                        )
+                        itemFromObject(it.value, objectParameters, actorParameters["id"]!!, actorName, dateTime)
                 } else {
                     Log.w(TAG, "Item contains neither 'file' or 'object'.")
                 }
@@ -156,12 +152,14 @@ class SharedItemsRepositoryImpl @Inject constructor(
     }
 
     private fun itemFromObject(
+        message: ChatMessageDto,
         objectParameters: HashMap<String?, String?>,
         actorId: String,
         actorName: String,
-        dateTime: String,
-        timestamp: Long
+        dateTime: String
     ): SharedItem {
+        val timestamp = message.timestamp
+        val messageId = message.id
         val returnValue: SharedItem
         when (objectParameters["type"]) {
             "talk-poll" -> {
@@ -171,7 +169,8 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     actorId,
                     actorName,
                     dateTime,
-                    timestamp
+                    timestamp,
+                    messageId
                 )
             }
 
@@ -183,6 +182,7 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     actorName,
                     dateTime,
                     timestamp,
+                    messageId,
                     objectParameters["id"]!!.replace("geo:", "geo:0,0?z=11&q=").toUri()
                 )
             }
@@ -195,6 +195,7 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     actorName,
                     dateTime,
                     timestamp,
+                    messageId,
                     objectParameters["link"]!!.toUri()
                 )
             }
@@ -206,7 +207,8 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     actorId,
                     actorName,
                     dateTime,
-                    timestamp
+                    timestamp,
+                    messageId
                 )
             }
         }

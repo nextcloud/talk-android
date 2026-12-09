@@ -19,7 +19,7 @@ data class SharedFileItem(
     val mimeType: String,
     val previewAvailable: Boolean = false,
     val previewLink: String,
-    val messageId: Long,
+    override val messageId: Long,
     val referenceId: String?,
     override val timestamp: Long
 ) : SharedItem
