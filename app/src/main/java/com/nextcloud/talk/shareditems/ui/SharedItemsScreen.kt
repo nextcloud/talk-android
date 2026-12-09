@@ -268,10 +268,11 @@ private fun SharedItemsContent(
     val sections = remember(state.items.items, state.selectedType) {
         sectionsByMonth(state.items.items, state.selectedType, ZoneId.systemDefault())
     }
+    val pageCursor = state.items.lastSeenId
     if (state.selectedType == SharedItemType.MEDIA) {
-        SharedMediaGrid(sections, state.nextPageState, isDownloading, callbacks)
+        SharedMediaGrid(sections, state.nextPageState, pageCursor, isDownloading, callbacks)
     } else {
-        SharedItemsList(sections, state.nextPageState, isDownloading, callbacks)
+        SharedItemsList(sections, state.nextPageState, pageCursor, isDownloading, callbacks)
     }
 }
 
@@ -279,11 +280,12 @@ private fun SharedItemsContent(
 private fun SharedMediaGrid(
     sections: List<SharedItemsSection>,
     nextPageState: NextPageState,
+    pageCursor: Int?,
     isDownloading: (fileId: String) -> Flow<Boolean>,
     callbacks: SharedItemsScreenCallbacks
 ) {
     val gridState = rememberLazyGridState()
-    LoadMoreEffect(gridState, callbacks.onLoadMore)
+    LoadMoreEffect(gridState, pageCursor, callbacks.onLoadMore)
     LazyVerticalGrid(
         columns = MediaGridCells(MIN_GRID_COLUMNS, MIN_GRID_CELL_SIZE_DP.dp),
         state = gridState,
@@ -314,11 +316,12 @@ private fun SharedMediaGrid(
 private fun SharedItemsList(
     sections: List<SharedItemsSection>,
     nextPageState: NextPageState,
+    pageCursor: Int?,
     isDownloading: (fileId: String) -> Flow<Boolean>,
     callbacks: SharedItemsScreenCallbacks
 ) {
     val listState = rememberLazyListState()
-    LoadMoreEffect(listState, callbacks.onLoadMore)
+    LoadMoreEffect(listState, pageCursor, callbacks.onLoadMore)
     LazyColumn(
         state = listState,
         contentPadding = WindowInsets.navigationBars.asPaddingValues(),
@@ -375,19 +378,20 @@ private fun SharedFileItem.collectIsDownloading(isDownloading: (fileId: String) 
 }
 
 /**
- * Calls [onLoadMore] when the end of the list comes close. It also runs after a page was added, as that changes the
- * item count, so pages keep loading while the list does not fill the screen.
+ * Calls [onLoadMore] when the end of the list comes close. It also runs after each page, identified by its
+ * [pageCursor], so pages keep loading while the list does not fill the screen, even when a page leaves the number of
+ * shown items unchanged.
  */
 @Composable
-private fun LoadMoreEffect(state: LazyListState, onLoadMore: () -> Unit) {
-    LoadMoreEffect(state, onLoadMore) {
+private fun LoadMoreEffect(state: LazyListState, pageCursor: Int?, onLoadMore: () -> Unit) {
+    LoadMoreEffect(state, pageCursor, onLoadMore) {
         (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
     }
 }
 
 @Composable
-private fun LoadMoreEffect(state: LazyGridState, onLoadMore: () -> Unit) {
-    LoadMoreEffect(state, onLoadMore) {
+private fun LoadMoreEffect(state: LazyGridState, pageCursor: Int?, onLoadMore: () -> Unit) {
+    LoadMoreEffect(state, pageCursor, onLoadMore) {
         (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
     }
 }
@@ -396,9 +400,14 @@ private fun LoadMoreEffect(state: LazyGridState, onLoadMore: () -> Unit) {
  * @param lastVisibleAndTotal the index of the last visible item and the number of items, read from a lazy layout
  */
 @Composable
-private fun LoadMoreEffect(key: Any, onLoadMore: () -> Unit, lastVisibleAndTotal: () -> Pair<Int, Int>) {
+private fun LoadMoreEffect(
+    key: Any,
+    pageCursor: Int?,
+    onLoadMore: () -> Unit,
+    lastVisibleAndTotal: () -> Pair<Int, Int>
+) {
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(key) {
+    LaunchedEffect(key, pageCursor) {
         snapshotFlow(lastVisibleAndTotal)
             .distinctUntilChanged()
             .collect { (lastVisible, total) ->
