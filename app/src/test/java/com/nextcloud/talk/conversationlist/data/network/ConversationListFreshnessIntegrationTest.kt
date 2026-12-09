@@ -453,6 +453,46 @@ class ConversationListFreshnessIntegrationTest {
     }
 
     @Test
+    fun `a sync sent after a room refresh but answered with older state is fixed by a refetch`() {
+        val user = user(withKeepNotificationsCapability = false)
+        val repository = repository()
+        val refreshInFlight = Gate()
+        val syncStarted = CountDownLatch(1)
+        val releaseSync = CountDownLatch(1)
+        val roomRequests = stubGetRoom(gatedCalls = mapOf(1 to refreshInFlight)) {
+            roomModel(serverRoom(lastActivity = 13), user)
+        }
+        whenever(conversationsNetwork.getRooms(any(), any(), any(), anyOrNull())).thenReturn(
+            Observable.fromCallable {
+                syncStarted.countDown()
+                releaseSync.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+                // sent after the refresh, but the server answered it from an older state
+                RoomListResult(listOf(serverRoom(lastActivity = 12)), null, false)
+            }
+        )
+
+        runBlocking {
+            seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
+            val refresh = repository.getRoom(user, ROOM_TOKEN)
+            refreshInFlight.started.await()
+            val sync = repository.getRooms(user)
+            runInterruptible(Dispatchers.IO) { syncStarted.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS) }
+
+            // the refresh, sent first, is written first with the newer state
+            refreshInFlight.release.complete(Unit)
+            refresh.join()
+            assertEquals(13L, conversationEntity().lastActivity)
+
+            // the sync, sent later, carries the older state and is written last
+            releaseSync.countDown()
+            sync.join()
+            assertEquals("the later written answer wins", 12L, conversationEntity().lastActivity)
+
+            awaitUntil { roomRequests.get() == 2 && conversationEntity().lastActivity == 13L }
+        }
+    }
+
+    @Test
     fun `a catch-up is followed by a refetch only if a room refresh was written while it was in flight`() {
         val user = user(withKeepNotificationsCapability = false)
         val repository = repository()

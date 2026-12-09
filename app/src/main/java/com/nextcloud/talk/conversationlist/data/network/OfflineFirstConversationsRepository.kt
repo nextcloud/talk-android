@@ -92,7 +92,6 @@ class OfflineFirstConversationsRepository @Inject constructor(
     /** One lock per account, held for the whole of a room list sync. See [syncRoomListExclusively]. */
     private val roomListSyncLocks = ConcurrentHashMap<Long, Mutex>()
 
-    /** The rooms being fetched again by [refetchRoom]. */
     /** Rooms being fetched again, mapped to whether another refetch was asked for meanwhile. */
     private val roomRefetches = ConcurrentHashMap<String, Boolean>()
 
