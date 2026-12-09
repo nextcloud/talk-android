@@ -95,7 +95,7 @@ class ConversationListUpdater @Inject constructor(
      * The app cannot see when the server computed a response, only when it sent the request. So
      * the only order it can rely on is: a request sent after a response was written reflects at
      * least that state. Two requests in flight at the same time can be answered in either order.
-     * Such an answer is written as before, the later one wins, and the room is fetched again with
+     * Such an answer is still written, the later one wins, and the room is fetched again with
      * [roomRefetcher]: that request is sent after both answers were written, so it puts the row
      * right. In memory only, as the clock only orders events inside one process.
      */
@@ -104,6 +104,7 @@ class ConversationListUpdater @Inject constructor(
     private val serverWriteLocks = ConcurrentHashMap<Long, Mutex>()
 
     /** Fetches a room again; set by the conversations repository, which can make the request. */
+    @Volatile
     var roomRefetcher: ((User, String) -> Unit)? = null
 
     /**
@@ -520,6 +521,7 @@ class ConversationListUpdater @Inject constructor(
             val unreadMessages = deriveUnreadMessagesCount(target, lastReadMessage)
             val overlapsOtherWrite = requestedAtNanos == null ||
                 overlapsServerWrite(conversation.internalId, requestedAtNanos)
+            val previousWrite = serverWrittenAt[conversation.internalId]
             recordServerWrite(listOf(conversation.internalId))
             val updatedRows = conversationsDao.updateConversationFromCatchUp(
                 internalId = conversation.internalId,
@@ -527,6 +529,14 @@ class ConversationListUpdater @Inject constructor(
                 lastActivity = newestMessage.timestamp,
                 unreadMessages = unreadMessages
             )
+            if (updatedRows == 0) {
+                // nothing was written, so no other answer has to be ordered against this one
+                if (previousWrite == null) {
+                    serverWrittenAt.remove(conversation.internalId)
+                } else {
+                    serverWrittenAt[conversation.internalId] = previousWrite
+                }
+            }
             Log.d(
                 TAG,
                 "Conversation list update for room ${target.roomToken} from catch-up " +

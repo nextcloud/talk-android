@@ -49,6 +49,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -421,20 +422,110 @@ class ConversationListFreshnessIntegrationTest {
     }
 
     @Test
-    fun `a room refresh that overlapped a sync write fetches the room again`() {
+    fun `a room refresh is fetched again only if a sync was written while it was in flight`() {
         val user = user(withKeepNotificationsCapability = false)
         val repository = repository()
-        val refreshStarted = CompletableDeferred<Unit>()
-        val releaseRefresh = CompletableDeferred<Unit>()
-        val roomRequests = AtomicInteger()
-        wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
-            if (roomRequests.incrementAndGet() == 1) {
-                refreshStarted.complete(Unit)
-                releaseRefresh.await()
-                roomModel(serverRoom(lastActivity = 11), user)
-            } else {
-                roomModel(serverRoom(lastActivity = 13), user)
-            }
+        val refreshInFlight = Gate()
+        val roomRequests = stubGetRoom(gatedCalls = mapOf(2 to refreshInFlight)) { call ->
+            roomModel(serverRoom(lastActivity = if (call < 3) 11 else 13), user)
+        }
+        whenever(conversationsNetwork.getRooms(any(), any(), any(), anyOrNull()))
+            .thenReturn(roomList(listOf(serverRoom(lastActivity = 12))))
+
+        runBlocking {
+            seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
+            repository.getRooms(user).join()
+            repository.getRoom(user, ROOM_TOKEN).join()
+            delay(SETTLE_MILLIS)
+            assertEquals("a refresh sent after the sync was written", 1, roomRequests.get())
+            assertEquals(11L, conversationEntity().lastActivity)
+
+            val refresh = repository.getRoom(user, ROOM_TOKEN)
+            refreshInFlight.started.await()
+            // the sync is written while the refresh is in flight: the order of the two answers is unknown
+            repository.getRooms(user).join()
+            assertEquals(12L, conversationEntity().lastActivity)
+            refreshInFlight.release.complete(Unit)
+            refresh.join()
+
+            awaitUntil { roomRequests.get() == 3 && conversationEntity().lastActivity == 13L }
+        }
+    }
+
+    @Test
+    fun `a catch-up is followed by a refetch only if a room refresh was written while it was in flight`() {
+        val user = user(withKeepNotificationsCapability = false)
+        val repository = repository()
+        // the server's newest messages were deleted, so the room reports a lower activity
+        val roomRequests = stubGetRoom { roomModel(serverRoom(lastActivity = 11), user) }
+
+        runBlocking {
+            seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
+            repository.getRoom(user, ROOM_TOKEN).join()
+            conversationListUpdater.updateConversationFromCatchUp(
+                target(),
+                catchUpOutcome(message(12), requestedAtNanos = System.nanoTime())
+            )
+            delay(SETTLE_MILLIS)
+            assertEquals("a chat pull sent after the refresh was written", 1, roomRequests.get())
+            assertEquals(12L, conversationEntity().lastActivity)
+
+            // the chat pull is sent before the refresh is written
+            val pullRequestedAt = System.nanoTime()
+            repository.getRoom(user, ROOM_TOKEN).join()
+            conversationListUpdater.updateConversationFromCatchUp(
+                target(),
+                catchUpOutcome(message(13), pullRequestedAt)
+            )
+            assertEquals("the later written answer wins", 13L, conversationEntity().lastActivity)
+
+            awaitUntil { roomRequests.get() == 3 && conversationEntity().lastActivity == 11L }
+        }
+    }
+
+    @Test
+    fun `a catch-up that changed nothing does not make a room refresh in flight overlap`() {
+        val user = user(withKeepNotificationsCapability = false)
+        val repository = repository()
+        val firstRefresh = Gate()
+        val secondRefresh = Gate()
+        val roomRequests = stubGetRoom(gatedCalls = mapOf(1 to firstRefresh, 2 to secondRefresh)) {
+            roomModel(serverRoom(lastActivity = 12), user)
+        }
+
+        runBlocking {
+            seedConversation(lastActivity = 12, lastReadMessage = 10, unreadMessages = 2)
+            val refresh = repository.getRoom(user, ROOM_TOKEN)
+            firstRefresh.started.await()
+            // the room already holds this message, so the catch-up writes nothing
+            conversationListUpdater.updateConversationFromCatchUp(
+                target(),
+                catchUpOutcome(message(12), requestedAtNanos = System.nanoTime())
+            )
+            firstRefresh.release.complete(Unit)
+            refresh.join()
+            delay(SETTLE_MILLIS)
+            assertEquals(1, roomRequests.get())
+
+            val nextRefresh = repository.getRoom(user, ROOM_TOKEN)
+            secondRefresh.started.await()
+            conversationListUpdater.updateConversationFromCatchUp(
+                target(),
+                catchUpOutcome(message(13), requestedAtNanos = System.nanoTime())
+            )
+            secondRefresh.release.complete(Unit)
+            nextRefresh.join()
+            awaitUntil { roomRequests.get() == 3 }
+        }
+    }
+
+    @Test
+    fun `a refetch that fails asks for a full sync`() {
+        val user = user(withKeepNotificationsCapability = false)
+        val repository = repository()
+        val refreshInFlight = Gate()
+        stubGetRoom(gatedCalls = mapOf(1 to refreshInFlight)) { call ->
+            if (call == 1) roomModel(serverRoom(lastActivity = 11), user) else throw IllegalStateException("offline")
         }
         whenever(conversationsNetwork.getRooms(any(), any(), any(), anyOrNull()))
             .thenReturn(roomList(listOf(serverRoom(lastActivity = 12))))
@@ -442,90 +533,13 @@ class ConversationListFreshnessIntegrationTest {
         runBlocking {
             seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
             val refresh = repository.getRoom(user, ROOM_TOKEN)
-            refreshStarted.await()
-            // the sync is written while the refresh is in flight: the order of the two answers is unknown
+            refreshInFlight.started.await()
             repository.getRooms(user).join()
-            assertEquals(12L, conversationEntity().lastActivity)
-            releaseRefresh.complete(Unit)
+            assertNotNull(repository.lastFullSyncAt(ACCOUNT_ID))
+            refreshInFlight.release.complete(Unit)
             refresh.join()
 
-            awaitUntil { roomRequests.get() == 2 && conversationEntity().lastActivity == 13L }
-        }
-    }
-
-    @Test
-    fun `a room refresh that did not overlap another write is not fetched again`() {
-        val user = user(withKeepNotificationsCapability = false)
-        val repository = repository()
-        val roomRequests = AtomicInteger()
-        wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
-            roomRequests.incrementAndGet()
-            roomModel(serverRoom(lastActivity = 11), user)
-        }
-        whenever(conversationsNetwork.getRooms(any(), any(), any(), anyOrNull()))
-            .thenReturn(roomList(listOf(serverRoom(lastActivity = 10))))
-
-        runBlocking {
-            seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
-            repository.getRooms(user).join()
-            repository.getRoom(user, ROOM_TOKEN).join()
-            delay(SETTLE_MILLIS)
-
-            assertEquals(1, roomRequests.get())
-            assertEquals(11L, conversationEntity().lastActivity)
-        }
-    }
-
-    @Test
-    fun `a catch-up that overlapped a room refresh fetches the room again`() {
-        val user = user(withKeepNotificationsCapability = false)
-        val repository = repository()
-        val roomRequests = AtomicInteger()
-        // the server's last message 12 was deleted, so the room reports a lower activity
-        wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
-            roomRequests.incrementAndGet()
-            roomModel(serverRoom(lastActivity = 11), user)
-        }
-
-        runBlocking {
-            seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
-            // the chat pull is sent before the refresh is written
-            val pullRequestedAt = System.nanoTime()
-            repository.getRoom(user, ROOM_TOKEN).join()
-
-            conversationListUpdater.updateConversationFromCatchUp(
-                target(),
-                catchUpOutcome(message(12), pullRequestedAt)
-            )
-            assertEquals("the catch-up is written as before", 12L, conversationEntity().lastActivity)
-
-            awaitUntil { roomRequests.get() == 2 && conversationEntity().lastActivity == 11L }
-        }
-    }
-
-    @Test
-    fun `a catch-up sent after the room refresh was written is not followed by a refetch`() {
-        val user = user(withKeepNotificationsCapability = false)
-        val repository = repository()
-        val roomRequests = AtomicInteger()
-        wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
-            roomRequests.incrementAndGet()
-            roomModel(serverRoom(lastActivity = 11), user)
-        }
-
-        runBlocking {
-            seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
-            repository.getRoom(user, ROOM_TOKEN).join()
-            val pullRequestedAt = System.nanoTime()
-
-            conversationListUpdater.updateConversationFromCatchUp(
-                target(),
-                catchUpOutcome(message(12), pullRequestedAt)
-            )
-            delay(SETTLE_MILLIS)
-
-            assertEquals(1, roomRequests.get())
-            assertEquals(12L, conversationEntity().lastActivity)
+            awaitUntil { repository.lastFullSyncAt(ACCOUNT_ID) == null }
         }
     }
 
@@ -645,6 +659,31 @@ class ConversationListFreshnessIntegrationTest {
             newestPersistedMessage = newestMessage,
             newestMessageRequestedAtNanos = requestedAtNanos
         )
+
+    /**
+     * Answers getRoom with [answer] for the numbered call; a call in [gatedCalls] waits for its
+     * gate. Returns the number of calls made.
+     */
+    private fun stubGetRoom(
+        gatedCalls: Map<Int, Gate> = emptyMap(),
+        answer: (call: Int) -> ConversationModel
+    ): AtomicInteger {
+        val calls = AtomicInteger()
+        wheneverBlocking { chatNetwork.getRoom(any(), any()) }.doSuspendableAnswer {
+            val call = calls.incrementAndGet()
+            gatedCalls[call]?.let { gate ->
+                gate.started.complete(Unit)
+                gate.release.await()
+            }
+            answer(call)
+        }
+        return calls
+    }
+
+    private class Gate {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+    }
 
     private suspend fun storedConversation(): ConversationEntity? =
         db.conversationsDao().getConversationForUser(ACCOUNT_ID, ROOM_TOKEN).first()

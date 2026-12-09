@@ -93,7 +93,8 @@ class OfflineFirstConversationsRepository @Inject constructor(
     private val roomListSyncLocks = ConcurrentHashMap<Long, Mutex>()
 
     /** The rooms being fetched again by [refetchRoom]. */
-    private val roomRefetchesInFlight = ConcurrentHashMap.newKeySet<String>()
+    /** Rooms being fetched again, mapped to whether another refetch was asked for meanwhile. */
+    private val roomRefetches = ConcurrentHashMap<String, Boolean>()
 
     init {
         // the catch-up cannot fetch a room itself
@@ -197,26 +198,40 @@ class OfflineFirstConversationsRepository @Inject constructor(
     /**
      * Fetches [roomToken] again because an answer for it overlapped another server write: sent
      * after both answers were written, its answer is newer than both. A room already being fetched
-     * again is not fetched twice; what that fetch misses, the next sync puts right.
+     * again is not fetched twice: the running fetch goes once more instead. If the room cannot be
+     * put right, the next sync is a full one, as a delta sync would not return an unchanged room.
      */
     @Suppress("Detekt.TooGenericExceptionCaught")
     private fun refetchRoom(user: User, roomToken: String) {
-        val key = "${user.id}@$roomToken"
-        if (!roomRefetchesInFlight.add(key)) {
-            return
+        val accountId = user.id ?: return
+        val key = "$accountId@$roomToken"
+        var alreadyRunning = false
+        roomRefetches.compute(key) { _, running ->
+            alreadyRunning = running != null
+            alreadyRunning
         }
+        if (alreadyRunning) return
         Log.d(TAG, "Fetching room $roomToken again, an answer for it overlapped another write")
         scope.launch {
+            var settled = false
             try {
-                repeat(MAX_ROOM_REFETCH_ATTEMPTS) {
-                    if (!fetchAndStoreRoom(user, roomToken)) return@launch
+                var attempts = 0
+                while (!settled && attempts < MAX_ROOM_REFETCH_ATTEMPTS) {
+                    attempts++
+                    roomRefetches[key] = false
+                    val overlapped = fetchAndStoreRoom(user, roomToken)
+                    // fails if a writer asked for another refetch meanwhile
+                    settled = !overlapped && roomRefetches.remove(key, false)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Fetching room $roomToken again failed", e)
             } finally {
-                roomRefetchesInFlight.remove(key)
+                if (!settled) {
+                    roomRefetches.remove(key)
+                    requireFullSync(accountId)
+                }
             }
         }
     }
