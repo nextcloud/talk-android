@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Opnieuw afspelen</string>
     <string name="nc_audio_seek">Afspeelpositie</string>
     <string name="nc_biometric_unlock">%1$s ontgrendelen</string>
+    <string name="nc_bluetooth_permission_hint">Verleen het recht \"Apparaten in de buurt\" om bluetooth-luidsprekers te gebruiken.</string>
     <string name="nc_call_button_content_description_answer_video_call">Opnemen als video-oproep</string>
     <string name="nc_call_button_content_description_answer_voice_only">Alleen als spraakoproep opnemen</string>
     <string name="nc_call_button_content_description_audio_output">Audio-uitvoer wijzigen</string>
@@ -280,7 +281,7 @@
     <string name="nc_delete_selected_messages_are_you_sure">Weet je zeker dat je de geselecteerde berichten wilt verwijderen?</string>
     <string name="nc_deleted_user">Gebruiker %1$s is verwijderd</string>
     <string name="nc_deleted_user_display_name">Verwijderde gebruiker</string>
-    <string name="nc_demote">Degraderen van moderator</string>
+    <string name="nc_demote">Moderatorrol afnemen</string>
     <string name="nc_demote_owner_to_moderator">Degraderen van eigenaar naar moderator</string>
     <string name="nc_demote_owner_to_participant">Degraderen van eigenaar naar deelnemer</string>
     <string name="nc_description_record_voice">Spraakbericht opnemen</string>
@@ -406,6 +407,7 @@
     <string name="nc_media_quality_original_hint">Versturen in originele kwaliteit gebruikt meer mobiele data.</string>
     <string name="nc_media_quality_reduced">Lagere kwaliteit</string>
     <string name="nc_meeting_ended">Vergadering is beëindigd</string>
+    <string name="nc_mention_everyone">Iedereen</string>
     <string name="nc_message_failed">Bericht versturen mislukt</string>
     <string name="nc_message_failed_to_send">Fout bij versturen bericht:</string>
     <string name="nc_message_not_added_to_notes">Kan het bericht niet aan notities toevoegen</string>
@@ -685,6 +687,7 @@
     <string name="nc_voice_message_missing_audio_permission">Het recht voor audio-opname is vereist</string>
     <string name="nc_voice_message_recording_interrupted">Opname gestopt</string>
     <string name="nc_voice_message_slide_to_cancel">« Schuiven om te annuleren</string>
+    <string name="nc_voice_message_stop_recording">Opname stoppen</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_webinar_description">Afgeschermd gesprek met lobby, ideaal voor openbare webinars</string>
     <string name="nc_yes">Ja</string>

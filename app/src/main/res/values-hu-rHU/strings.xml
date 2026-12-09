@@ -321,6 +321,7 @@
     <string name="nc_mark_as_read">Megjelölés olvasottként</string>
     <string name="nc_mark_as_unread">Megjelölés olvasatlanként</string>
     <string name="nc_meeting_ended">A találkozó véget ért</string>
+    <string name="nc_mention_everyone">Mindenki</string>
     <string name="nc_message_failed">Nem sikerült elküldeni az üzenetet</string>
     <string name="nc_message_failed_to_send">Nem sikerült elküldeni az üzenetet:</string>
     <string name="nc_message_quote_cancel_reply">Válasz elvetése</string>
@@ -568,6 +569,7 @@
     <string name="nc_voice_message_hold_to_record_info">Tartsa a felvételhez, engedje el a küldéshez.</string>
     <string name="nc_voice_message_missing_audio_permission">Hangfelvételi engedély szükséges</string>
     <string name="nc_voice_message_slide_to_cancel">« Csúsztassa a megszakításhoz</string>
+    <string name="nc_voice_message_stop_recording">Felvétel leállítása</string>
     <string name="nc_webinar">Webinár</string>
     <string name="nc_yes">Igen</string>
     <string name="nc_zoom_in">Nagyítás</string>

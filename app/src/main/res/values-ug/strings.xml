@@ -297,6 +297,7 @@
     <string name="nc_mark_as_read">ئوقۇغاندەك بەلگە قويۇڭ</string>
     <string name="nc_mark_as_unread">ئوقۇلمىغان دەپ بەلگە قويۇڭ</string>
     <string name="nc_meeting_ended">يىغىن ئاخىرلاشتى</string>
+    <string name="nc_mention_everyone">ھەممەيلەن</string>
     <string name="nc_message_failed_to_send">ئۇچۇر ئەۋەتمىدى:</string>
     <string name="nc_message_quote_cancel_reply">جاۋابنى ئەمەلدىن قالدۇرۇڭ</string>
     <string name="nc_message_read">ئۇچۇر ئوقۇلدى</string>
@@ -517,6 +518,7 @@
     <string name="nc_voice_message_hold_to_record_info">خاتىرىلەش ، ئەۋەتىش ئۈچۈن قويۇپ بېرىش.</string>
     <string name="nc_voice_message_missing_audio_permission">ئاۋاز خاتىرىلەش ئىجازىتى تەلەپ قىلىنىدۇ</string>
     <string name="nc_voice_message_slide_to_cancel">«ئەمەلدىن قالدۇرۇش</string>
+    <string name="nc_voice_message_stop_recording">خاتىرىلەشنى توختىتىڭ</string>
     <string name="nc_webinar">تور سۆھبىتى</string>
     <string name="nc_yes">ھەئە</string>
     <string name="nc_zoom_in">چوڭايتىش</string>

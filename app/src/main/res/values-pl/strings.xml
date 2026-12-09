@@ -316,6 +316,7 @@
     <string name="nc_mark_as_read">Oznacz jako przeczytane</string>
     <string name="nc_mark_as_unread">Oznacz jako nieprzeczytane</string>
     <string name="nc_meeting_ended">Spotkanie zakończone</string>
+    <string name="nc_mention_everyone">Wszyscy</string>
     <string name="nc_message_failed">Nie udało się wysłać wiadomości</string>
     <string name="nc_message_failed_to_send">Nie udało się wysłać wiadomości:</string>
     <string name="nc_message_quote_cancel_reply">Anuluj odpowiedź</string>
@@ -560,6 +561,7 @@
     <string name="nc_voice_message_hold_to_record_info">Przytrzymaj, aby nagrać, zwolnij, aby wysłać.</string>
     <string name="nc_voice_message_missing_audio_permission">Wymagane jest uprawnienie na nagrywanie dźwięku</string>
     <string name="nc_voice_message_slide_to_cancel">« Przesuń, aby anulować</string>
+    <string name="nc_voice_message_stop_recording">Zatrzymaj nagrywanie</string>
     <string name="nc_webinar">Webinarium</string>
     <string name="nc_yes">Tak</string>
     <string name="nc_zoom_in">Powiększ</string>

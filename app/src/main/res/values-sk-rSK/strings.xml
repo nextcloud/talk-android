@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Skúsiť prehrať znova</string>
     <string name="nc_audio_seek">Pozícia prehrávania</string>
     <string name="nc_biometric_unlock">Odomknúť %1$s</string>
+    <string name="nc_bluetooth_permission_hint">Ak chcete používať reproduktory Bluetooth, udeľte povolenie „Zariadenia v okolí“.</string>
     <string name="nc_call_button_content_description_answer_video_call">Dvihnúť ako videohovor</string>
     <string name="nc_call_button_content_description_answer_voice_only">Dvihnúť iba ako audio hovor</string>
     <string name="nc_call_button_content_description_audio_output">Zmeniť audio výstup</string>
@@ -406,6 +407,7 @@
     <string name="nc_media_quality_original_hint">Odosielanie v pôvodnej kvalite spotrebuje viac mobilných dát.</string>
     <string name="nc_media_quality_reduced">Znížená kvalita</string>
     <string name="nc_meeting_ended">Stretnutie sa skončilo</string>
+    <string name="nc_mention_everyone">Všetci</string>
     <string name="nc_message_failed">Odoslanie správy zlyhalo</string>
     <string name="nc_message_failed_to_send">Chyba pri posielaní správy:</string>
     <string name="nc_message_not_added_to_notes">Nepodarilo sa pridať správu do poznámok</string>
@@ -685,6 +687,7 @@
     <string name="nc_voice_message_missing_audio_permission">Je potrebné oprávnenie pre nahrávanie zvuku.</string>
     <string name="nc_voice_message_recording_interrupted">Nahrávanie sa zastavilo</string>
     <string name="nc_voice_message_slide_to_cancel">« Potiahnite pre zrušenie</string>
+    <string name="nc_voice_message_stop_recording">Zastaviť nahrávanie</string>
     <string name="nc_webinar">Webinár</string>
     <string name="nc_webinar_description">Obmedzená konverzácia s povoleným lobby, ideálna pre verejné webináre</string>
     <string name="nc_yes">Áno</string>

@@ -685,6 +685,7 @@
     <string name="nc_voice_message_missing_audio_permission">Tilladelse til lydoptagelse kræves</string>
     <string name="nc_voice_message_recording_interrupted">Optagelsen er stoppet</string>
     <string name="nc_voice_message_slide_to_cancel">« Stryg for at annullere</string>
+    <string name="nc_voice_message_stop_recording">Stop optagelse</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_webinar_description">Begrænset samtale med lobby slået til, ideel til offentlige webinarer</string>
     <string name="nc_yes">Ja</string>

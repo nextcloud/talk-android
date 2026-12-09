@@ -217,6 +217,7 @@
     <string name="nc_edit_icon">Edició</string>
     <string name="nc_edit_message">Edició</string>
     <string name="nc_edit_message_text">Edició del missatge</string>
+    <string name="nc_event_schedule">Programació</string>
     <string name="nc_expire_message_eight_hours">8 hores</string>
     <string name="nc_expire_message_four_weeks">4 setmanes</string>
     <string name="nc_expire_message_off">Desactivada</string>

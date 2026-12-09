@@ -397,6 +397,7 @@
     <string name="nc_media_quality_original_hint">L\'envoi en qualité originale utilise davantage de données mobiles.</string>
     <string name="nc_media_quality_reduced">Qualité réduite</string>
     <string name="nc_meeting_ended">Réunion terminée</string>
+    <string name="nc_mention_everyone">Tout le monde</string>
     <string name="nc_message_failed">Impossible d\'envoyer le message</string>
     <string name="nc_message_failed_to_send">Échec d\'envoi du message :</string>
     <string name="nc_message_not_added_to_notes">Impossible d\'ajouter le message aux notes</string>
@@ -676,6 +677,7 @@
     <string name="nc_voice_message_missing_audio_permission">La permission d\'enregistrer l\'audio est requise</string>
     <string name="nc_voice_message_recording_interrupted">Enregistrement arrêté</string>
     <string name="nc_voice_message_slide_to_cancel">« Balayer pour annuler</string>
+    <string name="nc_voice_message_stop_recording">Arrêter l\'enregistrement</string>
     <string name="nc_webinar">Webinaire</string>
     <string name="nc_webinar_description">Conversation restreinte avec salle d\'attente activée, idéale pour les webinaires publics</string>
     <string name="nc_yes">Oui</string>

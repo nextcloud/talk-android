@@ -227,6 +227,7 @@
     <string name="nc_manual">설정되지 않음</string>
     <string name="nc_mark_as_read">읽은 것으로 표시</string>
     <string name="nc_mark_as_unread">읽지 않은 것으로 표시</string>
+    <string name="nc_mention_everyone">모두</string>
     <string name="nc_message_failed_to_send">메시지 전송을 실패하였습니다:</string>
     <string name="nc_message_quote_cancel_reply">응답 취소</string>
     <string name="nc_message_read">메시지 읽음</string>
@@ -402,6 +403,7 @@
     <string name="nc_user">사용자</string>
     <string name="nc_voice_message_missing_audio_permission">오디오 녹음을 위하여 권한이 필요합니다.</string>
     <string name="nc_voice_message_slide_to_cancel">« 취소하려면 슬라이드하세요.</string>
+    <string name="nc_voice_message_stop_recording">녹음/녹화 중단</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_yes">예</string>
     <string name="nc_zoom_in">확대</string>

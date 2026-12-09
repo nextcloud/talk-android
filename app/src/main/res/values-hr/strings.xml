@@ -220,6 +220,7 @@
     <string name="nc_manual">Nije postavljeno</string>
     <string name="nc_mark_as_read">Označi kao pročitano</string>
     <string name="nc_mark_as_unread">Označi kao nepročitano</string>
+    <string name="nc_mention_everyone">Svi</string>
     <string name="nc_message_failed_to_send">Slanje poruke nije uspjelo:</string>
     <string name="nc_message_quote_cancel_reply">Prekini odgovor</string>
     <string name="nc_message_read">Poruka pročitana</string>
@@ -392,6 +393,7 @@
     <string name="nc_voice_message_hold_to_record_info">Držite za snimanje, pustite za slanje.</string>
     <string name="nc_voice_message_missing_audio_permission">Potrebno je dopuštenje za snimanje zvuka</string>
     <string name="nc_voice_message_slide_to_cancel">« Pomakni za otkazivanje</string>
+    <string name="nc_voice_message_stop_recording">Zaustavi snimanje</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_yes">Da</string>
     <string name="nc_zoom_in">Uvećaj</string>

@@ -316,6 +316,7 @@
     <string name="nc_mark_as_read">Marcar como lido</string>
     <string name="nc_mark_as_unread">Marcar como não lido</string>
     <string name="nc_meeting_ended">Reunião encerrada</string>
+    <string name="nc_mention_everyone">Para todos</string>
     <string name="nc_message_failed">Falha ao enviar a mensagem</string>
     <string name="nc_message_failed_to_send">Falha ao enviar mensagem:</string>
     <string name="nc_message_quote_cancel_reply">Cancelar resposta</string>
@@ -555,6 +556,7 @@
     <string name="nc_voice_message_hold_to_record_info">Segure para gravar, solte para enviar.</string>
     <string name="nc_voice_message_missing_audio_permission">A permissão para gravação de áudio é necessária</string>
     <string name="nc_voice_message_slide_to_cancel">« Deslize para cancelar</string>
+    <string name="nc_voice_message_stop_recording">Encerrar gravação</string>
     <string name="nc_webinar">Webinário</string>
     <string name="nc_yes">Sim</string>
     <string name="nc_zoom_in">Ampliar</string>
