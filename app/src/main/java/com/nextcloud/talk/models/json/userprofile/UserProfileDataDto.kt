@@ -8,112 +8,66 @@
 package com.nextcloud.talk.models.json.userprofile
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
-import com.nextcloud.talk.models.json.converters.ScopeConverter
 import com.nextcloud.talk.profile.ProfileActivity
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class UserProfileDataDto(
-    @JsonField(name = ["display-name"])
-    var displayName: String?,
+    @SerialName("display-name")
+    var displayName: String? = null,
+    @SerialName("displaynameScope")
+    var displayNameScope: Scope? = null,
 
-    @JsonField(name = ["displaynameScope"], typeConverter = ScopeConverter::class)
-    var displayNameScope: Scope?,
+    @SerialName("displayname")
+    var displayNameAlt: String? = null,
 
-    @JsonField(name = ["displayname"])
-    var displayNameAlt: String?,
+    @SerialName("id")
+    var userId: String? = null,
 
-    @JsonField(name = ["id"])
-    var userId: String?,
+    var phone: String? = null,
+    var phoneScope: Scope? = null,
 
-    @JsonField(name = ["phone"])
-    var phone: String?,
+    var email: String? = null,
+    var emailScope: Scope? = null,
 
-    @JsonField(name = ["phoneScope"], typeConverter = ScopeConverter::class)
-    var phoneScope: Scope?,
+    var address: String? = null,
+    var addressScope: Scope? = null,
 
-    @JsonField(name = ["email"])
-    var email: String?,
+    var twitter: String? = null,
+    var twitterScope: Scope? = null,
 
-    @JsonField(name = ["emailScope"], typeConverter = ScopeConverter::class)
-    var emailScope: Scope?,
+    var website: String? = null,
+    var websiteScope: Scope? = null,
 
-    @JsonField(name = ["address"])
-    var address: String?,
+    var biography: String? = null,
+    var biographyScope: Scope? = null,
 
-    @JsonField(name = ["addressScope"], typeConverter = ScopeConverter::class)
-    var addressScope: Scope?,
+    var fediverse: String? = null,
+    var fediverseScope: Scope? = null,
 
-    @JsonField(name = ["twitter"])
-    var twitter: String?,
+    var headline: String? = null,
+    var headlineScope: Scope? = null,
 
-    @JsonField(name = ["twitterScope"], typeConverter = ScopeConverter::class)
-    var twitterScope: Scope?,
+    var organisation: String? = null,
+    var organisationScope: Scope? = null,
 
-    @JsonField(name = ["website"])
-    var website: String?,
+    @SerialName("profile_enabled")
+    var profileEnabled: String? = null,
+    @SerialName("profile_enabledScope")
+    var profileEnabledScope: Scope? = null,
 
-    @JsonField(name = ["websiteScope"], typeConverter = ScopeConverter::class)
-    var websiteScope: Scope?,
+    var pronouns: String? = null,
+    var pronounsScope: Scope? = null,
 
-    @JsonField(name = ["biography"])
-    var biography: String?,
+    var role: String? = null,
+    var roleScope: Scope? = null,
 
-    @JsonField(name = ["biographyScope"], typeConverter = ScopeConverter::class)
-    var biographyScope: Scope?,
-
-    @JsonField(name = ["fediverse"])
-    var fediverse: String?,
-
-    @JsonField(name = ["fediverseScope"], typeConverter = ScopeConverter::class)
-    var fediverseScope: Scope?,
-
-    @JsonField(name = ["headline"])
-    var headline: String?,
-
-    @JsonField(name = ["headlineScope"], typeConverter = ScopeConverter::class)
-    var headlineScope: Scope?,
-
-    @JsonField(name = ["organisation"])
-    var organisation: String?,
-
-    @JsonField(name = ["organisationScope"], typeConverter = ScopeConverter::class)
-    var organisationScope: Scope?,
-
-    @JsonField(name = ["profile_enabled"])
-    var profileEnabled: String?,
-
-    @JsonField(name = ["profile_enabledScope"], typeConverter = ScopeConverter::class)
-    var profileEnabledScope: Scope?,
-
-    @JsonField(name = ["pronouns"])
-    var pronouns: String?,
-
-    @JsonField(name = ["pronounsScope"], typeConverter = ScopeConverter::class)
-    var pronounsScope: Scope?,
-
-    @JsonField(name = ["role"])
-    var role: String?,
-
-    @JsonField(name = ["roleScope"], typeConverter = ScopeConverter::class)
-    var roleScope: Scope?,
-
-    @JsonField(name = ["bluesky"])
-    var bluesky: String?,
-
-    @JsonField(name = ["blueskyScope"], typeConverter = ScopeConverter::class)
-    var blueskyScope: Scope?
+    var bluesky: String? = null,
+    var blueskyScope: Scope? = null
 ) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(
-        null, null, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null, null
-    )
-
     fun getValueByField(field: ProfileActivity.Field?): String? =
         when (field) {
             ProfileActivity.Field.EMAIL -> email

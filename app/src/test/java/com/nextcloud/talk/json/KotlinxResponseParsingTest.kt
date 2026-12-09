@@ -22,6 +22,9 @@ import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
 import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
+import com.nextcloud.talk.models.json.userprofile.Scope
+import com.nextcloud.talk.models.json.userprofile.UserProfileFieldsOverall
+import com.nextcloud.talk.models.json.userprofile.UserProfileOverall
 import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
 import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
@@ -294,5 +297,37 @@ class KotlinxResponseParsingTest {
         assertEquals("webinar", presets[0].identifier)
         assertEquals(hashMapOf("lobbyState" to 1, "listable" to 2), presets[0].parameters)
         assertEquals(hashMapOf<String, Int>(), presets[1].parameters)
+    }
+
+    @Test
+    fun parsesUserProfile() {
+        val overall = parse<UserProfileOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"id":"alice","display-name":"Alice",
+              "displayname":"Alice A.","displaynameScope":"v2-federated","email":null,"emailScope":"v2-local",
+              "phoneScope":"unknown","profile_enabled":"1","profile_enabledScope":"v2-published",
+              "quota":{"used":1},"groups":["admin"]}}}
+            """
+        )
+
+        val profile = overall.ocs!!.data!!
+        assertEquals("alice", profile.userId)
+        assertEquals("Alice", profile.displayName)
+        assertEquals("Alice A.", profile.displayNameAlt)
+        assertEquals(Scope.FEDERATED, profile.displayNameScope)
+        assertNull(profile.email)
+        assertEquals(Scope.LOCAL, profile.emailScope)
+        assertEquals(Scope.PRIVATE, profile.phoneScope)
+        assertEquals("1", profile.profileEnabled)
+        assertEquals(Scope.PUBLISHED, profile.profileEnabledScope)
+    }
+
+    @Test
+    fun parsesUserProfileFields() {
+        val overall = parse<UserProfileFieldsOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":["displayname","email"]}}"""
+        )
+
+        assertEquals(listOf("displayname", "email"), overall.ocs!!.data)
     }
 }
