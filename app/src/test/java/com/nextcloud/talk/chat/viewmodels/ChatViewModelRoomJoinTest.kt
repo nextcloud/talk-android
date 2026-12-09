@@ -27,6 +27,7 @@ import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
+import com.nextcloud.talk.models.json.chat.ChatMessageDto
 import com.nextcloud.talk.models.json.conversations.ConversationDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.generic.GenericMetaDto
@@ -51,8 +52,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -111,6 +114,7 @@ class ChatViewModelRoomJoinTest {
     private lateinit var chatRepository: ChatMessageRepository
     private lateinit var createViewModel: (threadId: Long?) -> ChatViewModel
     private val threadsRepository: ThreadsRepository = mock()
+    private val incomingThreadMessages = MutableSharedFlow<List<ChatMessageDto>>()
     private var capabilitiesState: ChatViewModel.ViewState? = null
     private var initialLoads = 0
     private var joins = 0
@@ -145,6 +149,7 @@ class ChatViewModelRoomJoinTest {
         // leaving the thread's replies on the default empty flow.
         whenever(chatRepository.observeThreadReplies(any(), eq(THREAD_ID.toLong())))
             .thenReturn(flowOf(null, 3, 3, THREAD_REPLIES))
+        whenever(chatRepository.incomingThreadMessageFlow).thenReturn(incomingThreadMessages)
         createViewModel = { threadId ->
             val newViewModel = ChatViewModel(
                 mock<Logger>(),
@@ -484,6 +489,46 @@ class ChatViewModelRoomJoinTest {
     }
 
     @Test
+    fun `a thread reply that arrives while the recent threads are fetched is kept`() =
+        runBlocking {
+            wheneverBlocking { network.getCapabilities(any(), any()) }.thenReturn(
+                SpreedCapabilityDto(features = listOf("threads"), config = null, version = "")
+            )
+            val requestStarted = CompletableDeferred<Unit>()
+            val response = CompletableDeferred<ThreadsOverall>()
+            wheneverBlocking { threadsRepository.getThreads(any(), any(), any()) }.doSuspendableAnswer {
+                requestStarted.complete(Unit)
+                response.await()
+            }
+            conversation.value = ConversationResult.Found(conversationModel(5, remoteServer = REMOTE_SERVER))
+
+            owner.send(Lifecycle.Event.ON_CREATE)
+            viewModel.initData()
+            withTimeout(FLOW_TIMEOUT_MS) { requestStarted.await() }
+
+            val reply = ChatMessageDto(id = 200, token = TOKEN, threadId = OTHER_THREAD_ID.toLong(), hasThread = true)
+            incomingThreadMessages.emit(listOf(reply))
+            withTimeout(FLOW_TIMEOUT_MS) { viewModel.recentThreads.first { it.isNotEmpty() } }
+            response.complete(
+                ThreadsOverall(
+                    ThreadsOCS(
+                        meta = null,
+                        data = listOf(
+                            ThreadInfoDto(thread = ThreadDto(id = THREAD_ID, lastMessageId = 150)),
+                            ThreadInfoDto(thread = ThreadDto(id = OTHER_THREAD_ID, lastMessageId = 120))
+                        )
+                    )
+                )
+            )
+
+            val threads = withTimeout(FLOW_TIMEOUT_MS) {
+                viewModel.recentThreads.first { it.size == 2 }
+            }
+            assertEquals(listOf(OTHER_THREAD_ID, THREAD_ID), threads.map { it.thread?.id })
+            assertEquals(200L, threads[0].last?.id)
+        }
+
+    @Test
     fun `opening the main chat does not ask for threads when the server has none`() {
         wheneverBlocking { network.getCapabilities(any(), any()) }.thenReturn(SpreedCapabilityDto())
         conversation.value = ConversationResult.Found(conversationModel(5, remoteServer = REMOTE_SERVER))
@@ -550,6 +595,7 @@ class ChatViewModelRoomJoinTest {
         private const val HTTP_OK = 200
         private const val REMOTE_SERVER = "https://remote.example.com"
         private const val THREAD_ID = 100
+        private const val OTHER_THREAD_ID = 101
         private const val THREAD_REPLIES = 23
         private const val MAX_RECENT_THREADS = 50
         private const val FLOW_TIMEOUT_MS = 5000L

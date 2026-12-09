@@ -90,6 +90,10 @@ class ChatMessageSyncer @Inject constructor(
         suspend fun onIncomingMessagesFromOthers() {
             // no-op by default
         }
+
+        suspend fun onIncomingThreadMessages(messages: List<ChatMessageDto>) {
+            // no-op by default
+        }
     }
 
     /**
@@ -1014,6 +1018,10 @@ class ChatMessageSyncer @Inject constructor(
             }
             if (hasIncomingFromOther) {
                 events.onIncomingMessagesFromOthers()
+            }
+            val threadMessages = chatMessages.filter { it.hasThread }
+            if (threadMessages.isNotEmpty()) {
+                events.onIncomingThreadMessages(threadMessages)
             }
         }
 

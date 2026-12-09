@@ -44,6 +44,9 @@ interface ChatMessageRepository : LifecycleAwareManager {
 
     val incomingMessageFlow: Flow<Unit>
 
+    /** Emits the newly received messages that belong to a thread, including thread replies and new threads. */
+    val incomingThreadMessageFlow: Flow<List<ChatMessageDto>>
+
     val isLoadingFlow: Flow<Boolean>
 
     // /**

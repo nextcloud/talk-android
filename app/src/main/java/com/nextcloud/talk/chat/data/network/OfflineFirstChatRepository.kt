@@ -151,6 +151,11 @@ class OfflineFirstChatRepository @Inject constructor(
 
     private val _incomingMessageFlow: MutableSharedFlow<Unit> = MutableSharedFlow()
 
+    override val incomingThreadMessageFlow: Flow<List<ChatMessageDto>>
+        get() = _incomingThreadMessageFlow
+
+    private val _incomingThreadMessageFlow: MutableSharedFlow<List<ChatMessageDto>> = MutableSharedFlow()
+
     override val isLoadingFlow: Flow<Boolean>
         get() = _isLoadingFlow
 
@@ -215,6 +220,10 @@ class OfflineFirstChatRepository @Inject constructor(
 
         override suspend fun onIncomingMessagesFromOthers() {
             _incomingMessageFlow.emit(Unit)
+        }
+
+        override suspend fun onIncomingThreadMessages(messages: List<ChatMessageDto>) {
+            _incomingThreadMessageFlow.emit(messages)
         }
     }
 
