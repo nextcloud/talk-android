@@ -14,6 +14,7 @@ import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
+import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
 import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
 import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
@@ -163,5 +164,21 @@ class KotlinxResponseParsingTest {
         assertEquals("abc", overall.ocs!!.data!!.token)
         assertEquals(42, overall.ocs!!.data!!.messageId)
         assertEquals(1700000000, overall.ocs!!.data!!.timestamp)
+    }
+
+    @Test
+    fun parsesUserAbsence() {
+        val overall = parse<UserAbsenceOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"id":"5","userId":"alice","startDate":1700000000,
+              "endDate":1700086400,"shortMessage":"Vacation","message":"Back soon","replacementUserId":null}}}
+            """
+        )
+
+        val absence = overall.ocs!!.data!!
+        assertEquals("Vacation", absence.shortMessage)
+        assertEquals(1700086400, absence.endDate)
+        assertNull(absence.replacementUserId)
+        assertNull(absence.replacementUserDisplayName)
     }
 }
