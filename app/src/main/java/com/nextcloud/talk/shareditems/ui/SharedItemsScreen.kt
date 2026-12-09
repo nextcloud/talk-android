@@ -65,8 +65,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +88,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -123,6 +126,7 @@ private const val LOAD_MORE_THRESHOLD = SharedItemsRepositoryImpl.BATCH_SIZE
 private const val LIST_ICON_SIZE_DP = 50
 private const val PREVIEW_CORNER_RADIUS_DP = 4
 private const val CAPTION_BACKGROUND_ALPHA = 0.55f
+private const val GRID_FILE_ICON_SIZE_DP = 48
 
 /** The order of the tabs, and the label of each. */
 private val tabTypes: List<Pair<SharedItemType, Int>> = listOf(
@@ -367,10 +371,11 @@ private fun SharedMediaGridItem(item: SharedFileItem, isDownloading: Boolean, on
             .aspectRatio(1f)
             .padding(2.dp)
             .clip(RoundedCornerShape(PREVIEW_CORNER_RADIUS_DP.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        FilePreview(item, ContentScale.Crop, Modifier.fillMaxSize())
+        FilePreview(item, GRID_FILE_ICON_SIZE_DP.dp, Modifier.fillMaxSize())
         if (item.actorName.isNotEmpty()) {
             ActorCaption(item.actorName, Modifier.align(Alignment.BottomCenter))
         }
@@ -397,30 +402,38 @@ private fun ActorCaption(actorName: String, modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * The preview of [item], or the icon of its file type while there is none.
+ *
+ * @param iconSize the size of the file type icon, or null to fill the preview
+ */
 @Composable
-private fun FilePreview(item: SharedFileItem, contentScale: ContentScale, modifier: Modifier) {
-    val placeholderRes = DrawableUtils.getDrawableResourceIdForMimeType(item.mimeType)
-    if (item.previewAvailable) {
-        val request = ImageRequest.Builder(LocalContext.current)
-            .data(item.previewLink)
-            .withAuthHeader(LocalImageAuthHeader.current)
-            .crossfade(true)
-            .build()
-        AsyncImage(
-            model = request,
-            contentDescription = item.name,
-            contentScale = contentScale,
-            placeholder = painterResource(placeholderRes),
-            error = painterResource(placeholderRes),
-            modifier = modifier
-        )
-    } else {
-        Icon(
-            painter = painterResource(placeholderRes),
-            contentDescription = item.name,
-            tint = mimetypeIconTint(placeholderRes),
-            modifier = modifier
-        )
+private fun FilePreview(item: SharedFileItem, iconSize: Dp?, modifier: Modifier) {
+    val iconRes = DrawableUtils.getDrawableResourceIdForMimeType(item.mimeType)
+    var isPreviewLoaded by remember(item.previewLink) { mutableStateOf(false) }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        if (!isPreviewLoaded) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = if (item.previewAvailable) null else item.name,
+                tint = mimetypeIconTint(iconRes),
+                modifier = if (iconSize != null) Modifier.size(iconSize) else Modifier.fillMaxSize()
+            )
+        }
+        if (item.previewAvailable) {
+            val request = ImageRequest.Builder(LocalContext.current)
+                .data(item.previewLink)
+                .withAuthHeader(LocalImageAuthHeader.current)
+                .crossfade(true)
+                .build()
+            AsyncImage(
+                model = request,
+                contentDescription = item.name,
+                contentScale = ContentScale.Crop,
+                onSuccess = { isPreviewLoaded = true },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 
@@ -480,8 +493,8 @@ private fun SharedListItemIcon(item: SharedItem, onUnpinClick: ((SharedPinnedIte
     when (item) {
         is SharedFileItem -> FilePreview(
             item,
-            ContentScale.Crop,
-            iconModifier.clip(RoundedCornerShape(PREVIEW_CORNER_RADIUS_DP.dp))
+            iconSize = null,
+            modifier = iconModifier.clip(RoundedCornerShape(PREVIEW_CORNER_RADIUS_DP.dp))
         )
         is SharedPollItem -> TypeIcon(R.drawable.ic_baseline_bar_chart_24, iconModifier)
         is SharedLocationItem -> TypeIcon(R.drawable.ic_baseline_location_on_24, iconModifier)
