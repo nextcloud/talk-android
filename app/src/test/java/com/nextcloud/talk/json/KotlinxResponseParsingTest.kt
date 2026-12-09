@@ -14,6 +14,8 @@ import com.nextcloud.talk.models.json.mention.MentionOverall
 import com.nextcloud.talk.models.json.participants.TalkBanOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
+import com.nextcloud.talk.models.json.push.PushRegistrationOverall
+import com.nextcloud.talk.models.json.push.VapidOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
 import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
@@ -256,5 +258,22 @@ class KotlinxResponseParsingTest {
         assertEquals("7", ban.id)
         assertEquals(1700000000, ban.bannedTime)
         assertEquals("spam", ban.internalNote)
+    }
+
+    @Test
+    fun parsesPushModels() {
+        val vapid = parse<VapidOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"vapid":"BKey"}}}"""
+        )
+        val registration = parse<PushRegistrationOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":201},
+              "data":{"publicKey":"pk","deviceIdentifier":"dev","signature":"sig"}}}
+            """
+        )
+
+        assertEquals("BKey", vapid.ocs!!.data!!.vapid)
+        assertEquals("dev", registration.ocs!!.data!!.deviceIdentifier)
+        assertEquals("sig", registration.ocs!!.data!!.signature)
     }
 }
