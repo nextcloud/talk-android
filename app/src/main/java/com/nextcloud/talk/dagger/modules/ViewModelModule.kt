@@ -15,7 +15,6 @@ import com.nextcloud.talk.account.viewmodels.BrowserLoginActivityViewModel
 import com.nextcloud.talk.activities.CallViewModel
 import com.nextcloud.talk.activities.DeepLinkRoutingViewModel
 import com.nextcloud.talk.attachmentpreview.FileAttachmentPreviewViewModel
-import com.nextcloud.talk.contextchat.ContextChatViewModel
 import com.nextcloud.talk.conversationinfo.viewmodel.ConversationInfoViewModel
 import com.nextcloud.talk.conversationinfoedit.viewmodel.ConversationInfoEditViewModel
 import com.nextcloud.talk.invitation.viewmodels.InvitationsViewModel
@@ -144,11 +143,6 @@ abstract class ViewModelModule {
     @IntoMap
     @ViewModelKey(BrowserLoginActivityViewModel::class)
     abstract fun browserLoginActivityViewModel(viewModel: BrowserLoginActivityViewModel): ViewModel
-
-    @Binds
-    @IntoMap
-    @ViewModelKey(ContextChatViewModel::class)
-    abstract fun contextChatViewModel(viewModel: ContextChatViewModel): ViewModel
 
     @Binds
     @IntoMap

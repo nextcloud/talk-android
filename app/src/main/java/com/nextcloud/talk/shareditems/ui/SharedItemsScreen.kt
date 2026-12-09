@@ -1,0 +1,629 @@
+/*
+ * Nextcloud Talk - Android Client
+ *
+ * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+@file:Suppress("TooManyFunctions")
+
+package com.nextcloud.talk.shareditems.ui
+
+import android.content.res.Configuration
+import android.text.format.Formatter
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.nextcloud.talk.R
+import com.nextcloud.talk.components.StandardAppBar
+import com.nextcloud.talk.shareditems.model.SharedDeckCardItem
+import com.nextcloud.talk.shareditems.model.SharedFileItem
+import com.nextcloud.talk.shareditems.model.SharedItem
+import com.nextcloud.talk.shareditems.model.SharedItemType
+import com.nextcloud.talk.shareditems.model.SharedItems
+import com.nextcloud.talk.shareditems.model.SharedLocationItem
+import com.nextcloud.talk.shareditems.model.SharedOtherItem
+import com.nextcloud.talk.shareditems.model.SharedPinnedItem
+import com.nextcloud.talk.shareditems.model.SharedPollItem
+import com.nextcloud.talk.shareditems.repositories.SharedItemsRepositoryImpl
+import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel
+import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel.NextPageState
+import com.nextcloud.talk.ui.LocalImageAuthHeader
+import com.nextcloud.talk.ui.theme.mimetypeIconTint
+import com.nextcloud.talk.ui.withAuthHeader
+import com.nextcloud.talk.utils.DrawableUtils
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+private const val GRID_COLUMNS = 4
+
+/** One page ahead, so the next page is usually loaded before a fling reaches the end of the list. */
+private const val LOAD_MORE_THRESHOLD = SharedItemsRepositoryImpl.BATCH_SIZE
+
+private const val LIST_ICON_SIZE_DP = 50
+private const val PREVIEW_CORNER_RADIUS_DP = 4
+
+/** The order of the tabs, and the label of each. */
+private val tabTypes: List<Pair<SharedItemType, Int>> = listOf(
+    SharedItemType.MEDIA to R.string.shared_items_media,
+    SharedItemType.FILE to R.string.shared_items_file,
+    SharedItemType.AUDIO to R.string.shared_items_audio,
+    SharedItemType.RECORDING to R.string.shared_items_recording,
+    SharedItemType.VOICE to R.string.shared_items_voice,
+    SharedItemType.POLL to R.string.shared_items_poll,
+    SharedItemType.PINNED to R.string.pinned,
+    SharedItemType.LOCATION to R.string.nc_shared_items_location,
+    SharedItemType.DECKCARD to R.string.nc_shared_items_deck_card,
+    SharedItemType.OTHER to R.string.shared_items_other
+)
+
+class SharedItemsScreenCallbacks(
+    val onTypeSelected: (SharedItemType) -> Unit,
+    val onRetry: () -> Unit,
+    val onLoadMore: () -> Unit,
+    val onItemClick: (SharedItem) -> Unit,
+    val onUnpinClick: (SharedPinnedItem) -> Unit
+)
+
+/**
+ * @param downloadingFileIds ids of the files that are being downloaded, to show a progress indicator on them
+ * @param canUnpin whether pinned messages show a button to unpin them
+ */
+@Composable
+fun SharedItemsScreen(
+    title: String,
+    viewState: SharedItemsViewModel.ViewState,
+    downloadingFileIds: List<String>,
+    canUnpin: Boolean,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
+        topBar = {
+            Column {
+                StandardAppBar(title = title, menuItems = null)
+                if (viewState is SharedItemsViewModel.TypesLoadedState) {
+                    SharedItemsTabs(
+                        types = viewState.types,
+                        selectedType = viewState.selectedType,
+                        onTypeSelected = callbacks.onTypeSelected
+                    )
+                }
+            }
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .background(colorResource(R.color.bg_default))
+        ) {
+            when (viewState) {
+                SharedItemsViewModel.TypesErrorState,
+                is SharedItemsViewModel.ItemsErrorState ->
+                    ErrorView(onRetry = callbacks.onRetry, modifier = Modifier.align(Alignment.Center))
+
+                SharedItemsViewModel.NoSharedItemsState ->
+                    EmptyView(modifier = Modifier.align(Alignment.Center))
+
+                is SharedItemsViewModel.LoadedState ->
+                    // A new list state per type, so each type starts at the top.
+                    key(viewState.selectedType) {
+                        SharedItemsContent(viewState, downloadingFileIds, canUnpin, callbacks)
+                    }
+
+                SharedItemsViewModel.InitialState,
+                is SharedItemsViewModel.TypesLoadedState ->
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharedItemsTabs(
+    types: Set<SharedItemType>,
+    selectedType: SharedItemType,
+    onTypeSelected: (SharedItemType) -> Unit
+) {
+    val tabs = tabTypes.filter { (type, _) -> type in types }
+    val selectedIndex = tabs.indexOfFirst { (type, _) -> type == selectedType }.coerceAtLeast(0)
+    PrimaryScrollableTabRow(
+        selectedTabIndex = selectedIndex,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        tabs.forEach { (type, labelRes) ->
+            Tab(
+                selected = type == selectedType,
+                onClick = { if (type != selectedType) onTypeSelected(type) },
+                text = { Text(stringResource(labelRes)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SharedItemsContent(
+    state: SharedItemsViewModel.LoadedState,
+    downloadingFileIds: List<String>,
+    canUnpin: Boolean,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    val items = state.items.items
+    val contentPadding = WindowInsets.navigationBars.asPaddingValues()
+    if (state.selectedType == SharedItemType.MEDIA) {
+        val gridState = rememberLazyGridState()
+        LoadMoreEffect(gridState, callbacks.onLoadMore)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(GRID_COLUMNS),
+            state = gridState,
+            contentPadding = contentPadding,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(items, key = { it.stableKey() }) { item ->
+                if (item is SharedFileItem) {
+                    SharedMediaGridItem(item, item.id in downloadingFileIds) { callbacks.onItemClick(item) }
+                }
+            }
+            if (state.nextPageState != NextPageState.IDLE) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    NextPageFooter(state.nextPageState, callbacks.onRetry)
+                }
+            }
+        }
+    } else {
+        val listState = rememberLazyListState()
+        LoadMoreEffect(listState, callbacks.onLoadMore)
+        LazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(items, key = { it.stableKey() }) { item ->
+                SharedListItem(item, item.id in downloadingFileIds, canUnpin, callbacks)
+            }
+            if (state.nextPageState != NextPageState.IDLE) {
+                item {
+                    NextPageFooter(state.nextPageState, callbacks.onRetry)
+                }
+            }
+        }
+    }
+}
+
+/** A file shared several times keeps its file id, so its message id identifies the list entry. */
+private fun SharedItem.stableKey(): String =
+    if (this is SharedFileItem) "file-$messageId" else "${this::class.simpleName}-$id"
+
+/**
+ * Calls [onLoadMore] when the end of the list comes close. It also runs after a page was added, as that changes the
+ * item count, so pages keep loading while the list does not fill the screen.
+ */
+@Composable
+private fun LoadMoreEffect(state: LazyListState, onLoadMore: () -> Unit) {
+    LoadMoreEffect(state, onLoadMore) {
+        (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
+    }
+}
+
+@Composable
+private fun LoadMoreEffect(state: LazyGridState, onLoadMore: () -> Unit) {
+    LoadMoreEffect(state, onLoadMore) {
+        (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
+    }
+}
+
+/**
+ * @param lastVisibleAndTotal the index of the last visible item and the number of items, read from a lazy layout
+ */
+@Composable
+private fun LoadMoreEffect(key: Any, onLoadMore: () -> Unit, lastVisibleAndTotal: () -> Pair<Int, Int>) {
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(key) {
+        snapshotFlow(lastVisibleAndTotal)
+            .distinctUntilChanged()
+            .collect { (lastVisible, total) ->
+                if (lastVisible >= total - LOAD_MORE_THRESHOLD) currentOnLoadMore()
+            }
+    }
+}
+
+@Composable
+private fun SharedMediaGridItem(item: SharedFileItem, isDownloading: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .padding(2.dp)
+            .clip(RoundedCornerShape(PREVIEW_CORNER_RADIUS_DP.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        FilePreview(item, ContentScale.Crop, Modifier.fillMaxSize())
+        if (isDownloading) {
+            CircularProgressIndicator()
+        }
+    }
+}
+
+@Composable
+private fun FilePreview(item: SharedFileItem, contentScale: ContentScale, modifier: Modifier) {
+    val placeholderRes = DrawableUtils.getDrawableResourceIdForMimeType(item.mimeType)
+    if (item.previewAvailable) {
+        val request = ImageRequest.Builder(LocalContext.current)
+            .data(item.previewLink)
+            .withAuthHeader(LocalImageAuthHeader.current)
+            .crossfade(true)
+            .build()
+        AsyncImage(
+            model = request,
+            contentDescription = item.name,
+            contentScale = contentScale,
+            placeholder = painterResource(placeholderRes),
+            error = painterResource(placeholderRes),
+            modifier = modifier
+        )
+    } else {
+        Icon(
+            painter = painterResource(placeholderRes),
+            contentDescription = item.name,
+            tint = mimetypeIconTint(placeholderRes),
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+private fun SharedListItem(
+    item: SharedItem,
+    isDownloading: Boolean,
+    canUnpin: Boolean,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = item !is SharedOtherItem) { callbacks.onItemClick(item) }
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(LIST_ICON_SIZE_DP.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            SharedListItemIcon(item, canUnpin, callbacks.onUnpinClick)
+            if (isDownloading) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.name,
+                fontSize = 16.sp,
+                color = colorResource(R.color.high_emphasis_text),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = metadataLine(item),
+                fontSize = 14.sp,
+                color = colorResource(R.color.textColorMaxContrast),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun metadataLine(item: SharedItem): String {
+    val parts = buildList {
+        if (item is SharedFileItem) add(Formatter.formatShortFileSize(LocalContext.current, item.fileSize))
+        add(item.dateTime)
+        add(item.actorName)
+    }
+    return parts.joinToString(separator = " | ")
+}
+
+@Composable
+private fun SharedListItemIcon(item: SharedItem, canUnpin: Boolean, onUnpinClick: (SharedPinnedItem) -> Unit) {
+    val iconModifier = Modifier
+        .fillMaxSize()
+        .padding(4.dp)
+    when (item) {
+        is SharedFileItem -> FilePreview(
+            item,
+            ContentScale.Crop,
+            iconModifier.clip(RoundedCornerShape(PREVIEW_CORNER_RADIUS_DP.dp))
+        )
+        is SharedPollItem -> TypeIcon(R.drawable.ic_baseline_bar_chart_24, iconModifier)
+        is SharedLocationItem -> TypeIcon(R.drawable.ic_baseline_location_on_24, iconModifier)
+        is SharedDeckCardItem -> TypeIcon(R.drawable.ic_baseline_deck_24, iconModifier)
+        is SharedOtherItem -> TypeIcon(R.drawable.ic_mimetype_file, iconModifier)
+        is SharedPinnedItem -> if (canUnpin) {
+            IconButton(onClick = { onUnpinClick(item) }) {
+                Icon(
+                    painter = painterResource(R.drawable.keep_off_24px),
+                    contentDescription = stringResource(R.string.unpin_message),
+                    tint = colorResource(R.color.high_emphasis_menu_icon)
+                )
+            }
+        } else {
+            TypeIcon(R.drawable.keep_off_24px, iconModifier)
+        }
+    }
+}
+
+@Composable
+private fun TypeIcon(@DrawableRes iconRes: Int, modifier: Modifier) {
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = colorResource(R.color.high_emphasis_menu_icon),
+        modifier = modifier.padding(8.dp)
+    )
+}
+
+@Composable
+private fun NextPageFooter(nextPageState: NextPageState, onRetry: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(dimensionResource(R.dimen.standard_padding)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (nextPageState == NextPageState.FAILED) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = stringResource(R.string.nc_shared_items_error), textAlign = TextAlign.Center)
+                TextButton(onClick = onRetry) {
+                    Text(stringResource(R.string.nc_retry))
+                }
+            }
+        } else {
+            CircularProgressIndicator()
+        }
+    }
+}
+
+@Composable
+private fun ErrorView(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(dimensionResource(R.dimen.standard_padding)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = stringResource(R.string.nc_shared_items_error),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
+        FilledTonalButton(
+            onClick = onRetry,
+            modifier = Modifier.padding(top = dimensionResource(R.dimen.standard_half_margin))
+        ) {
+            Text(stringResource(R.string.nc_retry))
+        }
+    }
+}
+
+@Composable
+private fun EmptyView(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.nc_shared_items_empty),
+        fontSize = 26.sp,
+        textAlign = TextAlign.Center,
+        color = colorResource(R.color.high_emphasis_text),
+        modifier = modifier.padding(dimensionResource(R.dimen.standard_margin))
+    )
+}
+
+private val previewCallbacks = SharedItemsScreenCallbacks(
+    onTypeSelected = {},
+    onRetry = {},
+    onLoadMore = {},
+    onItemClick = {},
+    onUnpinClick = {}
+)
+
+private val previewTypes = setOf(SharedItemType.MEDIA, SharedItemType.FILE, SharedItemType.POLL, SharedItemType.PINNED)
+
+private const val PREVIEW_FILE_SIZE = 11_264L
+private const val PREVIEW_MEDIA_COUNT = 10
+
+private fun previewFile(id: Int, name: String, mimeType: String) =
+    SharedFileItem(
+        id = "$id",
+        name = name,
+        actorId = "alice",
+        actorName = "Alice",
+        dateTime = "04.05.2026 21:16",
+        fileSize = PREVIEW_FILE_SIZE * id,
+        path = "/Talk/$name",
+        link = "",
+        mimeType = mimeType,
+        previewAvailable = false,
+        previewLink = "",
+        messageId = id.toLong(),
+        referenceId = null,
+        timestamp = 0L
+    )
+
+@Composable
+private fun PreviewTheme(content: @Composable () -> Unit) {
+    val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    MaterialTheme(colorScheme = colorScheme) {
+        Surface(content = content)
+    }
+}
+
+@Preview(name = "Light – Files", showBackground = true)
+@Preview(name = "Dark – Files", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PreviewSharedItemsFiles() {
+    PreviewTheme {
+        SharedItemsScreen(
+            title = "Design team",
+            viewState = SharedItemsViewModel.LoadedState(
+                previewTypes,
+                SharedItemType.FILE,
+                SharedItems(
+                    listOf(
+                        previewFile(id = 1, name = "Notes.md", mimeType = "text/markdown"),
+                        previewFile(id = 2, name = "Report.pdf", mimeType = "application/pdf"),
+                        previewFile(id = 3, name = "Budget.xlsx", mimeType = "application/vnd.ms-excel")
+                    ),
+                    SharedItemType.FILE,
+                    lastSeenId = null,
+                    moreItemsExisting = true
+                ),
+                NextPageState.LOADING
+            ),
+            downloadingFileIds = listOf("2"),
+            canUnpin = true,
+            callbacks = previewCallbacks
+        )
+    }
+}
+
+@Preview(name = "Light – Media", showBackground = true)
+@Composable
+private fun PreviewSharedItemsMedia() {
+    PreviewTheme {
+        SharedItemsScreen(
+            title = "Design team",
+            viewState = SharedItemsViewModel.LoadedState(
+                previewTypes,
+                SharedItemType.MEDIA,
+                SharedItems(
+                    (1..PREVIEW_MEDIA_COUNT).map { previewFile(it, "Image $it.jpg", "image/jpeg") },
+                    SharedItemType.MEDIA,
+                    lastSeenId = PREVIEW_MEDIA_COUNT,
+                    moreItemsExisting = true
+                ),
+                NextPageState.FAILED
+            ),
+            downloadingFileIds = emptyList(),
+            canUnpin = true,
+            callbacks = previewCallbacks
+        )
+    }
+}
+
+@Preview(name = "Light – Pinned", showBackground = true)
+@Preview(name = "RTL – Arabic", showBackground = true, locale = "ar")
+@Composable
+private fun PreviewSharedItemsPinned() {
+    PreviewTheme {
+        SharedItemsScreen(
+            title = "Design team",
+            viewState = SharedItemsViewModel.LoadedState(
+                previewTypes,
+                SharedItemType.PINNED,
+                SharedItems(
+                    listOf(
+                        SharedPinnedItem("1", "Meeting moved to 3 pm", "alice", "Alice", "04.05.2026 21:16"),
+                        SharedPinnedItem("2", "Please review the draft", "bob", "Bob", "05.05.2026 09:02")
+                    ),
+                    SharedItemType.PINNED,
+                    lastSeenId = 2,
+                    moreItemsExisting = false
+                )
+            ),
+            downloadingFileIds = emptyList(),
+            canUnpin = true,
+            callbacks = previewCallbacks
+        )
+    }
+}
+
+@Preview(name = "Light – Error", showBackground = true)
+@Composable
+private fun PreviewSharedItemsError() {
+    PreviewTheme {
+        SharedItemsScreen(
+            title = "Design team",
+            viewState = SharedItemsViewModel.TypesErrorState,
+            downloadingFileIds = emptyList(),
+            canUnpin = false,
+            callbacks = previewCallbacks
+        )
+    }
+}
+
+@Preview(name = "Dark – Empty", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PreviewSharedItemsEmpty() {
+    PreviewTheme {
+        SharedItemsScreen(
+            title = "Design team",
+            viewState = SharedItemsViewModel.NoSharedItemsState,
+            downloadingFileIds = emptyList(),
+            canUnpin = false,
+            callbacks = previewCallbacks
+        )
+    }
+}
