@@ -112,10 +112,6 @@ class ContactsViewModel @AssistedInject constructor(
         }
     }
 
-    fun clearSelection() {
-        _selectedParticipants.value = emptyList()
-    }
-
     fun hasSelectionChanged(selected: List<AutocompleteUserDto>): Boolean =
         selected.map { it.key() }.toSet() != initialSelection
 

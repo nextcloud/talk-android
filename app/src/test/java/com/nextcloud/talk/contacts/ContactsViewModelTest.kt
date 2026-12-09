@@ -268,15 +268,6 @@ class ContactsViewModelTest {
         }
 
     @Test
-    fun `clearing the selection deselects everyone`() =
-        runTest {
-            viewModel.start(ContactsConfig(isAddParticipants = true, participants = listOf(alice, bob)))
-            viewModel.clearSelection()
-            assertTrue(viewModel.selectedParticipants.value.isEmpty())
-            assertTrue(viewModel.hasSelectionChanged(viewModel.selectedParticipants.value))
-        }
-
-    @Test
     fun `initial room state is none`() =
         runTest {
             assertTrue(viewModel.roomViewState.value is ContactsViewModel.RoomUiState.None)

@@ -14,14 +14,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,13 +39,21 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
@@ -60,6 +71,9 @@ private val chipAvatarSize = InputChipDefaults.AvatarSize
 private val chipLabelMaxWidth = 160.dp
 private val chipSpacing = 8.dp
 private const val MAX_CHIP_LINES = 2
+private const val EXPANDED_MAX_LINES = 4
+private val chipLineHeight = 48.dp
+private val expandedMaxHeight = chipLineHeight * EXPANDED_MAX_LINES
 
 /**
  * Search input of the participant picker, focused when it is first shown.
@@ -107,65 +121,90 @@ fun ParticipantSearchField(query: String, onQueryChange: (String) -> Unit, modif
 
 /**
  * The selected participants as chips over at most [MAX_CHIP_LINES] lines. Clicking a chip removes the participant.
- * Participants that don't fit are summed up in a chip opening the full list through [onShowAll].
+ * Participants that don't fit are summed up in a chip showing all of them, in an area that scrolls when it gets
+ * taller than [expandedMaxHeight], with a chip below to fold them again.
  */
 @Composable
 fun SelectedParticipantsChips(
     participants: List<AutocompleteUserDto>,
     avatarUrl: (String) -> String,
     onRemove: (AutocompleteUserDto) -> Unit,
-    onShowAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    SubcomposeLayout(
-        modifier
-            .fillMaxWidth()
-            .animateContentSize()
-            .padding(horizontal = 16.dp)
-    ) { constraints ->
-        val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-        val maxWidth = constraints.maxWidth
-        val spacing = chipSpacing.roundToPx()
-        val chips = subcompose(ChipSlot.Chips) {
-            participants.forEach { participant ->
-                key(participant.key()) {
-                    ParticipantChip(participant, avatarUrl, onRemove)
-                }
-            }
-        }.map { it.measure(looseConstraints) }
-
-        val chipWidths = chips.map { it.width }
-        val indicatorWidth = if (flowLines(chipWidths, maxWidth, spacing).size > MAX_CHIP_LINES) {
-            subcompose(ChipSlot.WidestIndicator) { MoreParticipantsChip(participants.size, onClick = {}) }
-                .single()
-                .measure(looseConstraints)
-                .width
-        } else {
-            null
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var isOverflowing by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+    var previousCount by remember { mutableIntStateOf(participants.size) }
+    LaunchedEffect(participants.size) {
+        if (expanded && participants.size > previousCount) {
+            scrollState.animateScrollTo(scrollState.maxValue)
         }
-        val visibleCount = indicatorWidth?.let {
-            visibleChipCount(chipWidths, it, maxWidth, spacing, MAX_CHIP_LINES)
-        } ?: chips.size
-        val indicator = indicatorWidth?.let {
-            subcompose(ChipSlot.Indicator) { MoreParticipantsChip(participants.size - visibleCount, onShowAll) }
-                .single()
-                .measure(looseConstraints)
-        }
+        previousCount = participants.size
+    }
 
-        val placeables = chips.take(visibleCount) + listOfNotNull(indicator)
-        val lines = flowLines(placeables.map { it.width }, maxWidth, spacing)
-        val lineHeights = lines.map { line -> line.maxOf { placeables[it].height } }
-        layout(maxWidth, lineHeights.sum()) {
-            var y = 0
-            lines.forEachIndexed { lineIndex, line ->
-                var x = 0
-                line.forEach { index ->
-                    val placeable = placeables[index]
-                    placeable.placeRelative(x, y + (lineHeights[lineIndex] - placeable.height) / 2)
-                    x += placeable.width + spacing
+    Column(modifier.fillMaxWidth().animateContentSize()) {
+        SubcomposeLayout(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = expandedMaxHeight)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp)
+        ) { constraints ->
+            val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+            val maxWidth = constraints.maxWidth
+            val spacing = chipSpacing.roundToPx()
+            val chips = subcompose(ChipSlot.Chips) {
+                participants.forEach { participant ->
+                    key(participant.key()) {
+                        ParticipantChip(participant, avatarUrl, onRemove)
+                    }
                 }
-                y += lineHeights[lineIndex]
+            }.map { it.measure(looseConstraints) }
+
+            val chipWidths = chips.map { it.width }
+            val overflows = flowLines(chipWidths, maxWidth, spacing).size > MAX_CHIP_LINES
+            isOverflowing = overflows
+            val visibleCount: Int
+            val indicator: Placeable?
+            if (!overflows || expanded) {
+                visibleCount = chips.size
+                indicator = null
+            } else {
+                val widestIndicator = subcompose(ChipSlot.WidestIndicator) {
+                    ToggleChip(moreLabel(participants.size), onClick = {})
+                }.single().measure(looseConstraints)
+                visibleCount = visibleChipCount(chipWidths, widestIndicator.width, maxWidth, spacing, MAX_CHIP_LINES)
+                indicator = subcompose(ChipSlot.Indicator) {
+                    ToggleChip(moreLabel(participants.size - visibleCount)) { expanded = true }
+                }.single().measure(looseConstraints)
             }
+
+            placeInLines(chips.take(visibleCount) + listOfNotNull(indicator), maxWidth, spacing)
+        }
+        if (expanded && isOverflowing) {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                ToggleChip(stringResource(R.string.nc_show_less)) { expanded = false }
+            }
+        }
+    }
+}
+
+private fun MeasureScope.placeInLines(placeables: List<Placeable>, maxWidth: Int, spacing: Int): MeasureResult {
+    val lines = flowLines(placeables.map { it.width }, maxWidth, spacing)
+    val lineHeights = lines.map { line -> line.maxOf { placeables[it].height } }
+    return layout(maxWidth, lineHeights.sum()) {
+        var y = 0
+        lines.forEachIndexed { lineIndex, line ->
+            var x = 0
+            line.forEach { index ->
+                val placeable = placeables[index]
+                placeable.placeRelative(x, y + (lineHeights[lineIndex] - placeable.height) / 2)
+                x += placeable.width + spacing
+            }
+            y += lineHeights[lineIndex]
         }
     }
 }
@@ -202,11 +241,12 @@ private fun ParticipantChip(
 }
 
 @Composable
-private fun MoreParticipantsChip(hiddenCount: Int, onClick: () -> Unit) {
-    SuggestionChip(
-        onClick = onClick,
-        label = { Text(pluralStringResource(R.plurals.nc_selected_participants_more, hiddenCount, hiddenCount)) }
-    )
+private fun moreLabel(hiddenCount: Int): String =
+    pluralStringResource(R.plurals.nc_selected_participants_more, hiddenCount, hiddenCount)
+
+@Composable
+private fun ToggleChip(label: String, onClick: () -> Unit) {
+    SuggestionChip(onClick = onClick, label = { Text(label) })
 }
 
 /**
@@ -289,8 +329,7 @@ private fun ParticipantPickerPreview() {
                         AutocompleteUserDto("admin", "Administrators", "groups") +
                         AutocompleteUserDto("leon@example.com", "leon@example.com", "emails"),
                     avatarUrl = { "" },
-                    onRemove = {},
-                    onShowAll = {}
+                    onRemove = {}
                 )
                 ConfirmSelectionBar(selectedCount = 3, enabled = true, onConfirm = {})
             }

@@ -385,11 +385,7 @@ How to translate with transifex:
         <item quantity="one">+%d more</item>
         <item quantity="other">+%d more</item>
     </plurals>
-    <plurals name="nc_selected_participants_title">
-        <item quantity="one">%d participant selected</item>
-        <item quantity="other">%d participants selected</item>
-    </plurals>
-    <string name="nc_clear_selection">Clear all</string>
+    <string name="nc_show_less">Show less</string>
     <string name="user_avatar">User avatar</string>
     <string name="back_button">Back button</string>
     <!-- Permissions -->
