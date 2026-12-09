@@ -265,6 +265,7 @@
     <string name="nc_manual">Ezarri gabe</string>
     <string name="nc_mark_as_read">Markatu irakurritako gisa</string>
     <string name="nc_mark_as_unread">Markatu ez irakurritako gisa</string>
+    <string name="nc_mention_everyone">Guztiak</string>
     <string name="nc_message_failed_to_send">Mezua bidaltzeak huts egin du:</string>
     <string name="nc_message_quote_cancel_reply">Utzi erantzuna bertan behera</string>
     <string name="nc_message_read">Mezua irakurrita</string>
@@ -457,6 +458,7 @@
     <string name="nc_voice_message_hold_to_record_info">Sakatu grabatzeko, askatu bidaltzeko.</string>
     <string name="nc_voice_message_missing_audio_permission">Audioa grabatzeko baimena behar da</string>
     <string name="nc_voice_message_slide_to_cancel">« Irristatu bertan behera uzteko</string>
+    <string name="nc_voice_message_stop_recording">Utzi grabaketa</string>
     <string name="nc_webinar">Web-mintegia</string>
     <string name="nc_yes">Bai</string>
     <string name="nc_zoom_in">Hurbildu</string>

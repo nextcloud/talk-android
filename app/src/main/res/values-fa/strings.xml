@@ -330,6 +330,7 @@
     <string name="nc_mark_as_read">علامت به عنوان خوانده‌شده</string>
     <string name="nc_mark_as_unread">علامت به عنوان خوانده‌نشده</string>
     <string name="nc_meeting_ended">جلسه پایان یافت</string>
+    <string name="nc_mention_everyone">همه</string>
     <string name="nc_message_failed">ارسال پیام ناموفق بود</string>
     <string name="nc_message_failed_to_send">ناتوانی در فرستادن پیام:</string>
     <string name="nc_message_quote_cancel_reply">لغو پاسخ</string>
@@ -577,6 +578,7 @@
     <string name="nc_voice_message_hold_to_record_info">برای ضبط نگه‌دارید و برای ارسال رها کنید.</string>
     <string name="nc_voice_message_missing_audio_permission">مجوز دسترسی به ضبط صدا مورد نیاز است</string>
     <string name="nc_voice_message_slide_to_cancel">برای لغو، بکشید</string>
+    <string name="nc_voice_message_stop_recording">توقف ضبط</string>
     <string name="nc_webinar">وبینار</string>
     <string name="nc_yes">بله</string>
     <string name="nc_zoom_in">بزرگ‌نمایی</string>

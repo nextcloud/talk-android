@@ -331,6 +331,7 @@
     <string name="nc_media_quality_original">Původní kvalita</string>
     <string name="nc_media_quality_reduced">Snížená kvalita</string>
     <string name="nc_meeting_ended">Schůzka skončila</string>
+    <string name="nc_mention_everyone">Všichni</string>
     <string name="nc_message_failed">Nepodařilo se odeslat zprávu</string>
     <string name="nc_message_failed_to_send">Odeslání zprávy se nezdařilo:</string>
     <string name="nc_message_quote_cancel_reply">Odebrat odpověď</string>
@@ -578,6 +579,7 @@
     <string name="nc_voice_message_hold_to_record_info">Podržením nahrajte, uvolněním odešlete.</string>
     <string name="nc_voice_message_missing_audio_permission">Je zapotřebí oprávnění pro zaznamenávání zvuku</string>
     <string name="nc_voice_message_slide_to_cancel">« Zrušíte přejetím prstem</string>
+    <string name="nc_voice_message_stop_recording">Zastavit nahrávání</string>
     <string name="nc_webinar">Webinář</string>
     <string name="nc_yes">Ano</string>
     <string name="nc_zoom_in">Přiblížit</string>

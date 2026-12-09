@@ -406,6 +406,7 @@
     <string name="nc_media_quality_original_hint">Att skicka ursprunglig kvalitet använder mer mobildata.</string>
     <string name="nc_media_quality_reduced">Reducerad kvalitet</string>
     <string name="nc_meeting_ended">Möte avslutat</string>
+    <string name="nc_mention_everyone">Alla</string>
     <string name="nc_message_failed">Kunde inte skicka meddelandet</string>
     <string name="nc_message_failed_to_send">Kunde inte skicka meddelande:</string>
     <string name="nc_message_not_added_to_notes">Kunde inte lägga till meddelandet i anteckningar</string>
@@ -685,6 +686,7 @@
     <string name="nc_voice_message_missing_audio_permission">Tillstånd för ljudinspelning krävs</string>
     <string name="nc_voice_message_recording_interrupted">Inspelningen stoppades</string>
     <string name="nc_voice_message_slide_to_cancel">« Dra för att avbryta</string>
+    <string name="nc_voice_message_stop_recording">Stoppa inspelning</string>
     <string name="nc_webinar">Webbinarium</string>
     <string name="nc_webinar_description">Begränsad konversation med lobby aktiverad, idealisk för offentliga webbseminarier</string>
     <string name="nc_yes">Ja</string>

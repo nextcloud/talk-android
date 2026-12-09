@@ -350,6 +350,7 @@
     <string name="nc_media_quality_original_hint">Siunčiant originalios kokybės failus sunaudojama daugiau mobiliųjų duomenų.</string>
     <string name="nc_media_quality_reduced">Sumažinta kokybė</string>
     <string name="nc_meeting_ended">Susitikimas baigėsi</string>
+    <string name="nc_mention_everyone">Visi</string>
     <string name="nc_message_failed">Nepavyko išsiųsti pranešimo</string>
     <string name="nc_message_failed_to_send">Nepavyko išsiųsti pranešimo:</string>
     <string name="nc_message_quote_cancel_reply">Atšaukti atsakymą</string>
@@ -605,6 +606,7 @@
     <string name="nc_voice_message_hold_to_record_info">Laikykite, kad įrašinėtumėte, atleiskite, kad išsiųstumėte.</string>
     <string name="nc_voice_message_missing_audio_permission">Reikalingas leidimas garso įrašymui</string>
     <string name="nc_voice_message_slide_to_cancel">« Perbraukite norėdami atsisakyti</string>
+    <string name="nc_voice_message_stop_recording">Sustabdyti įrašymą</string>
     <string name="nc_webinar">Internetinis seminaras</string>
     <string name="nc_yes">Taip</string>
     <string name="nc_zoom_in">Didinti</string>

@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Wiedergabe erneut versuchen</string>
     <string name="nc_audio_seek">Wiedergabeposition</string>
     <string name="nc_biometric_unlock">%1$s entsperren</string>
+    <string name="nc_bluetooth_permission_hint">Um Bluetooth-Lautsprecher zu aktivieren, bitte die Berechtigung \"Geräte in der Nähe\" erteilen.</string>
     <string name="nc_call_button_content_description_answer_video_call">Als Videoanruf annehmen</string>
     <string name="nc_call_button_content_description_answer_voice_only">Nur als Sprachanruf annehmen</string>
     <string name="nc_call_button_content_description_audio_output">Audioausgabe ändern</string>
@@ -685,6 +686,7 @@
     <string name="nc_voice_message_missing_audio_permission">Erlaubnis für Audioaufnahmen ist erforderlich</string>
     <string name="nc_voice_message_recording_interrupted">Anrufaufnahme gestoppt</string>
     <string name="nc_voice_message_slide_to_cancel">« Schieben zum Abbrechen</string>
+    <string name="nc_voice_message_stop_recording">Aufnahme stoppen</string>
     <string name="nc_webinar">Online-Seminar</string>
     <string name="nc_webinar_description">Eingeschränkte Unterhaltung mit aktivierter Lobby, ideal für öffentliche Webinare</string>
     <string name="nc_yes">Ja</string>

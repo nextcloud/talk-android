@@ -297,6 +297,7 @@
     <string name="nc_mark_as_read">Weka alama kama iliyosomwa</string>
     <string name="nc_mark_as_unread">Weka alama kama haijasomwa</string>
     <string name="nc_meeting_ended">Mkutano umeisha</string>
+    <string name="nc_mention_everyone">Kila mmoja</string>
     <string name="nc_message_failed_to_send">Imeshindwa kutuma ujumbe</string>
     <string name="nc_message_quote_cancel_reply">Ghairi jibu</string>
     <string name="nc_message_read">Usomaji wa ujumbe</string>
@@ -524,6 +525,7 @@
     <string name="nc_voice_message_hold_to_record_info">Shikilia kurekodi, achia kutuma</string>
     <string name="nc_voice_message_missing_audio_permission">Ruhusa kwa kurekodi sauti inahitajika</string>
     <string name="nc_voice_message_slide_to_cancel">Telezesha kughairi</string>
+    <string name="nc_voice_message_stop_recording">Simamisha kurekodi</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_yes">Ndiyo</string>
     <string name="nc_zoom_in">Kuza ndani</string>

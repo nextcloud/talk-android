@@ -281,6 +281,7 @@
     <string name="nc_manual">غير معيّن</string>
     <string name="nc_mark_as_read">تمييز كمقروء</string>
     <string name="nc_mark_as_unread">تمييز كغير مقروء</string>
+    <string name="nc_mention_everyone">الكل</string>
     <string name="nc_message_failed_to_send">تعذّر إرسال الرسالة:</string>
     <string name="nc_message_quote_cancel_reply">إلغاء الردّ</string>
     <string name="nc_message_read">تمّت قراءة الرسالة</string>
@@ -486,6 +487,7 @@
     <string name="nc_voice_message_hold_to_record_info">أُنقُر مُطوّلاً للتسجيل، ثم أفلِت للإرسال.</string>
     <string name="nc_voice_message_missing_audio_permission">الإذن لتسجيل الصوت مطلوب</string>
     <string name="nc_voice_message_slide_to_cancel">« إسحب للإلغاء</string>
+    <string name="nc_voice_message_stop_recording">إيقاف التسجيل</string>
     <string name="nc_webinar">ويبنار</string>
     <string name="nc_yes">نعم</string>
     <string name="nc_zoom_in">تكبير</string>

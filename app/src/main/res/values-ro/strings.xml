@@ -390,6 +390,7 @@
     <string name="nc_media_quality_original_hint">Trimiterea la calitatea originală folosește mai multe date mobile.</string>
     <string name="nc_media_quality_reduced">Calitate redusă</string>
     <string name="nc_meeting_ended">Întâlnirea s-a încheiat</string>
+    <string name="nc_mention_everyone">Toată lumea</string>
     <string name="nc_message_failed">Mesajul nu a putut fi trimis</string>
     <string name="nc_message_failed_to_send">Mesajul nu a putut fi trimis:</string>
     <string name="nc_message_not_added_to_notes">Mesajul nu a putut fi adăugat în notițe</string>
@@ -659,6 +660,7 @@
     <string name="nc_voice_message_hold_to_record_info">Ține apăsat pentru a înregistra, eliberează pentru a trimite.</string>
     <string name="nc_voice_message_missing_audio_permission">Este necesară permisiunea de înregistrare audio</string>
     <string name="nc_voice_message_slide_to_cancel">« Glisează pentru a anula</string>
+    <string name="nc_voice_message_stop_recording">Oprește înregistrarea</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_webinar_description">Conversație restricționată, cu sala de așteptare activată, ideală pentru webinarii publice</string>
     <string name="nc_yes">Da</string>
