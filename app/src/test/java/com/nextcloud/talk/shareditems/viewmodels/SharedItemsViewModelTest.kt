@@ -228,7 +228,7 @@ class SharedItemsViewModelTest {
         moreItemsExisting: Boolean = true
     ): SharedItems =
         SharedItems(
-            ids.reversed().map { SharedOtherItem(it.toString(), "item $it", "actor", "Actor", "") },
+            ids.reversed().map { SharedOtherItem(it.toString(), "item $it", "actor", "Actor", "", 0L) },
             type,
             lastSeenId,
             moreItemsExisting

@@ -14,5 +14,6 @@ data class SharedLocationItem(
     override val actorId: String,
     override val actorName: String,
     override val dateTime: String,
+    override val timestamp: Long,
     val geoUri: Uri
 ) : SharedItem

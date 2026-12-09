@@ -12,4 +12,7 @@ sealed interface SharedItem {
     val actorId: String
     val actorName: String
     val dateTime: String
+
+    /** Epoch seconds of the message, matching ChatMessage/ChatMessageDto's own timestamp convention. */
+    val timestamp: Long
 }

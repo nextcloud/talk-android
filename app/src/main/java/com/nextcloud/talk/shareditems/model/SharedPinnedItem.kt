@@ -12,5 +12,6 @@ data class SharedPinnedItem(
     override val name: String,
     override val actorId: String,
     override val actorName: String,
-    override val dateTime: String
+    override val dateTime: String,
+    override val timestamp: Long
 ) : SharedItem

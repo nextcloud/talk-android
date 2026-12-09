@@ -91,7 +91,8 @@ class SharedItemsRepositoryImpl @Inject constructor(
                             metaData.pinnedActorType,
                             metaData.pinnedActorId
                         ),
-                        dateTime
+                        dateTime,
+                        it.value.timestamp
                     )
                     items[it.value.id.toString()] = sharedItem
                 } else if (it.value.messageParameters?.containsKey("file") == true) {
@@ -126,7 +127,13 @@ class SharedItemsRepositoryImpl @Inject constructor(
                         it.value.actorId
                     )
                     items[it.value.id.toString()] =
-                        itemFromObject(objectParameters, actorParameters["id"]!!, actorName, dateTime)
+                        itemFromObject(
+                            objectParameters,
+                            actorParameters["id"]!!,
+                            actorName,
+                            dateTime,
+                            it.value.timestamp
+                        )
                 } else {
                     Log.w(TAG, "Item contains neither 'file' or 'object'.")
                 }
@@ -152,7 +159,8 @@ class SharedItemsRepositoryImpl @Inject constructor(
         objectParameters: HashMap<String?, String?>,
         actorId: String,
         actorName: String,
-        dateTime: String
+        dateTime: String,
+        timestamp: Long
     ): SharedItem {
         val returnValue: SharedItem
         when (objectParameters["type"]) {
@@ -162,7 +170,8 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     objectParameters["name"]!!,
                     actorId,
                     actorName,
-                    dateTime
+                    dateTime,
+                    timestamp
                 )
             }
 
@@ -173,6 +182,7 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     actorId,
                     actorName,
                     dateTime,
+                    timestamp,
                     objectParameters["id"]!!.replace("geo:", "geo:0,0?z=11&q=").toUri()
                 )
             }
@@ -184,6 +194,7 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     actorId,
                     actorName,
                     dateTime,
+                    timestamp,
                     objectParameters["link"]!!.toUri()
                 )
             }
@@ -194,7 +205,8 @@ class SharedItemsRepositoryImpl @Inject constructor(
                     objectParameters["name"]!!,
                     actorId,
                     actorName,
-                    dateTime
+                    dateTime,
+                    timestamp
                 )
             }
         }

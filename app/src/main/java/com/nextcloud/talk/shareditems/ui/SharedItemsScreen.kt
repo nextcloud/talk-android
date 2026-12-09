@@ -11,6 +11,15 @@ package com.nextcloud.talk.shareditems.ui
 
 import android.content.res.Configuration
 import android.text.format.Formatter
+import android.text.format.DateFormat
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.nextcloud.talk.ui.chat.DateHeaderLabel
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -213,7 +222,9 @@ private fun SharedItemsContent(
     canUnpin: Boolean,
     callbacks: SharedItemsScreenCallbacks
 ) {
-    val items = state.items.items
+    val sections = remember(state.items.items, state.selectedType) {
+        sectionsByMonth(state.items.items, state.selectedType, ZoneId.systemDefault())
+    }
     val contentPadding = WindowInsets.navigationBars.asPaddingValues()
     if (state.selectedType == SharedItemType.MEDIA) {
         val gridState = rememberLazyGridState()
@@ -224,9 +235,14 @@ private fun SharedItemsContent(
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize()
         ) {
-            items(items, key = { it.stableKey() }) { item ->
-                if (item is SharedFileItem) {
-                    SharedMediaGridItem(item, item.id in downloadingFileIds) { callbacks.onItemClick(item) }
+            sections.forEach { section ->
+                section.month?.let { month ->
+                    stickyHeader(key = month.headerKey()) { MonthHeader(month) }
+                }
+                items(section.items, key = { it.stableKey() }) { item ->
+                    if (item is SharedFileItem) {
+                        SharedMediaGridItem(item, item.id in downloadingFileIds) { callbacks.onItemClick(item) }
+                    }
                 }
             }
             if (state.nextPageState != NextPageState.IDLE) {
@@ -243,8 +259,13 @@ private fun SharedItemsContent(
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize()
         ) {
-            items(items, key = { it.stableKey() }) { item ->
-                SharedListItem(item, item.id in downloadingFileIds, canUnpin, callbacks)
+            sections.forEach { section ->
+                section.month?.let { month ->
+                    stickyHeader(key = month.headerKey()) { MonthHeader(month) }
+                }
+                items(section.items, key = { it.stableKey() }) { item ->
+                    SharedListItem(item, item.id in downloadingFileIds, canUnpin, callbacks)
+                }
             }
             if (state.nextPageState != NextPageState.IDLE) {
                 item {
@@ -252,6 +273,27 @@ private fun SharedItemsContent(
                 }
             }
         }
+    }
+}
+
+private fun YearMonth.headerKey(): String = "month-$this"
+
+/** The localized month and year, like the date headers in the chat. */
+@Composable
+private fun MonthHeader(month: YearMonth) {
+    val locale = LocalConfiguration.current.locales[0]
+    val title = remember(month, locale) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, "MMMMyyyy")
+        month.format(DateTimeFormatter.ofPattern(pattern, locale))
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .semantics { heading() },
+        contentAlignment = Alignment.Center
+    ) {
+        DateHeaderLabel(text = title)
     }
 }
 
@@ -494,6 +536,8 @@ private val previewTypes = setOf(SharedItemType.MEDIA, SharedItemType.FILE, Shar
 
 private const val PREVIEW_FILE_SIZE = 11_264L
 private const val PREVIEW_MEDIA_COUNT = 10
+private const val PREVIEW_TIMESTAMP = 1_778_000_000L
+private const val PREVIEW_SECONDS_BETWEEN_FILES = 400_000L
 
 private fun previewFile(id: Int, name: String, mimeType: String) =
     SharedFileItem(
@@ -510,7 +554,7 @@ private fun previewFile(id: Int, name: String, mimeType: String) =
         previewLink = "",
         messageId = id.toLong(),
         referenceId = null,
-        timestamp = 0L
+        timestamp = PREVIEW_TIMESTAMP - id * PREVIEW_SECONDS_BETWEEN_FILES
     )
 
 @Composable
@@ -586,8 +630,22 @@ private fun PreviewSharedItemsPinned() {
                 SharedItemType.PINNED,
                 SharedItems(
                     listOf(
-                        SharedPinnedItem("1", "Meeting moved to 3 pm", "alice", "Alice", "04.05.2026 21:16"),
-                        SharedPinnedItem("2", "Please review the draft", "bob", "Bob", "05.05.2026 09:02")
+                        SharedPinnedItem(
+                            "1",
+                            "Meeting moved to 3 pm",
+                            "alice",
+                            "Alice",
+                            "04.05.2026 21:16",
+                            PREVIEW_TIMESTAMP
+                        ),
+                        SharedPinnedItem(
+                            "2",
+                            "Please review the draft",
+                            "bob",
+                            "Bob",
+                            "05.05.2026 09:02",
+                            PREVIEW_TIMESTAMP
+                        )
                     ),
                     SharedItemType.PINNED,
                     lastSeenId = 2,

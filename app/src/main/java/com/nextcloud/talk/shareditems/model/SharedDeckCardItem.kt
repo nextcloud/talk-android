@@ -14,5 +14,6 @@ data class SharedDeckCardItem(
     override val actorId: String,
     override val actorName: String,
     override val dateTime: String,
+    override val timestamp: Long,
     val link: Uri
 ) : SharedItem

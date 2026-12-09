@@ -21,6 +21,5 @@ data class SharedFileItem(
     val previewLink: String,
     val messageId: Long,
     val referenceId: String?,
-    /** Epoch seconds, matching ChatMessage/ChatMessageDto's own timestamp convention. */
-    val timestamp: Long
+    override val timestamp: Long
 ) : SharedItem
