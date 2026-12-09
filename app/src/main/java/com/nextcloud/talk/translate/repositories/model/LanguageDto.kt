@@ -7,22 +7,14 @@
 package com.nextcloud.talk.translate.repositories.model
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class LanguageDto(
-    @JsonField(name = ["from"])
-    var from: String?,
-    @JsonField(name = ["fromLabel"])
-    var fromLabel: String?,
-    @JsonField(name = ["to"])
-    var to: String?,
-    @JsonField(name = ["toLabel"])
-    var toLabel: String?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null, null, null)
-}
+    var from: String? = null,
+    var fromLabel: String? = null,
+    var to: String? = null,
+    var toLabel: String? = null
+) : Parcelable
