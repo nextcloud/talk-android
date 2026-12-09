@@ -10,6 +10,7 @@ package com.nextcloud.talk.json
 import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
+import com.nextcloud.talk.models.json.mention.MentionOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
@@ -218,5 +219,23 @@ class KotlinxResponseParsingTest {
         assertEquals("3600", statuses[0].clearAt!!.time)
         assertEquals("day", statuses[1].clearAt!!.time)
         assertNull(statuses[2].clearAt)
+    }
+
+    @Test
+    fun parsesMentionsWithNumericId() {
+        val overall = parse<MentionOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":123,"mentionId":123,"label":"Bob","source":"users","status":"online"},
+              {"id":"all","mentionId":"all","label":"Room","source":"calls","details":"5 participants"}
+            ]}}
+            """
+        )
+
+        val mentions = overall.ocs!!.data!!
+        assertEquals("123", mentions[0].id)
+        assertEquals("123", mentions[0].mentionId)
+        assertNull(mentions[0].roomToken)
+        assertEquals("5 participants", mentions[1].details)
     }
 }

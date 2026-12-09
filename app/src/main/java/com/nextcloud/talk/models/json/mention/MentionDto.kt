@@ -8,35 +8,27 @@
 package com.nextcloud.talk.models.json.mention
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonIgnore
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.LenientStringSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Parcelize
-@JsonObject
+@Serializable
 data class MentionDto(
-    @JsonField(name = ["mentionId"])
-    var mentionId: String?,
-    @JsonField(name = ["id"])
-    var id: String?,
-    @JsonField(name = ["label"])
-    var label: String?,
+    @Serializable(with = LenientStringSerializer::class)
+    var mentionId: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    var id: String? = null,
+    var label: String? = null,
     // type of user (guests or users or calls)
-    @JsonField(name = ["source"])
-    var source: String?,
-    @JsonField(name = ["status"])
-    var status: String?,
-    @JsonField(name = ["statusIcon"])
-    var statusIcon: String?,
-    @JsonField(name = ["statusMessage"])
-    var statusMessage: String?,
-    @JsonIgnore
-    var roomToken: String?,
+    var source: String? = null,
+    var status: String? = null,
+    var statusIcon: String? = null,
+    var statusMessage: String? = null,
+    @Transient
+    var roomToken: String? = null,
     // e.g. the email address of an email guest, or the number of participants for the mention of everyone
-    @JsonField(name = ["details"])
+    @Serializable(with = LenientStringSerializer::class)
     var details: String? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null, null, null, null, null, null, null, null)
-}
+) : Parcelable
