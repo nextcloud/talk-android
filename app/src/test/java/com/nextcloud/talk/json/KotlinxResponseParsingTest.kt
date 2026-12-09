@@ -14,6 +14,7 @@ import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
+import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
 import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
 import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
@@ -180,5 +181,23 @@ class KotlinxResponseParsingTest {
         assertEquals(1700086400, absence.endDate)
         assertNull(absence.replacementUserId)
         assertNull(absence.replacementUserDisplayName)
+    }
+
+    @Test
+    fun parsesUpcomingEvents() {
+        val overall = parse<UpcomingEventsOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"events":[
+              {"uri":"event.ics","recurrenceId":null,"calendarUri":"personal","start":1700000000,
+               "summary":"Standup","location":null,"calendarAppUrl":"https://cal"}
+            ]}}}
+            """
+        )
+
+        val event = overall.ocs!!.data!!.events!!.single()
+        assertEquals("event.ics", event.uri)
+        assertEquals(1700000000L, event.start)
+        assertNull(event.recurrenceId)
+        assertEquals("Standup", event.summary)
     }
 }
