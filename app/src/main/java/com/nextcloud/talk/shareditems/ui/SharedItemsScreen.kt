@@ -193,7 +193,8 @@ private fun SharedItemsTabs(
     val selectedIndex = tabs.indexOfFirst { (type, _) -> type == selectedType }.coerceAtLeast(0)
     PrimaryScrollableTabRow(
         selectedTabIndex = selectedIndex,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        edgePadding = 0.dp
     ) {
         tabs.forEach { (type, labelRes) ->
             Tab(
