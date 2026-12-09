@@ -74,12 +74,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -114,6 +116,7 @@ private const val LOAD_MORE_THRESHOLD = SharedItemsRepositoryImpl.BATCH_SIZE
 
 private const val LIST_ICON_SIZE_DP = 50
 private const val PREVIEW_CORNER_RADIUS_DP = 4
+private const val CAPTION_BACKGROUND_ALPHA = 0.55f
 
 /** The order of the tabs, and the label of each. */
 private val tabTypes: List<Pair<SharedItemType, Int>> = listOf(
@@ -346,10 +349,30 @@ private fun SharedMediaGridItem(item: SharedFileItem, isDownloading: Boolean, on
         contentAlignment = Alignment.Center
     ) {
         FilePreview(item, ContentScale.Crop, Modifier.fillMaxSize())
+        if (item.actorName.isNotEmpty()) {
+            ActorCaption(item.actorName, Modifier.align(Alignment.BottomCenter))
+        }
         if (isDownloading) {
             CircularProgressIndicator()
         }
     }
+}
+
+/** The name of who shared a media item, readable on any preview. */
+@Composable
+private fun ActorCaption(actorName: String, modifier: Modifier = Modifier) {
+    Text(
+        text = actorName,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = Color.White,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = CAPTION_BACKGROUND_ALPHA))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    )
 }
 
 @Composable
