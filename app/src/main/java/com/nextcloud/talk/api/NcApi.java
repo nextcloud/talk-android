@@ -9,7 +9,6 @@
 package com.nextcloud.talk.api;
 
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesOverall;
-import com.nextcloud.talk.models.json.capabilities.RoomCapabilitiesOverall;
 import com.nextcloud.talk.models.json.chat.ChatOverallSingleMessage;
 import com.nextcloud.talk.models.json.conversations.RoomOverall;
 import com.nextcloud.talk.models.json.conversations.RoomsOverall;
@@ -17,9 +16,7 @@ import com.nextcloud.talk.models.json.generic.GenericOverall;
 import com.nextcloud.talk.models.json.generic.StatusDto;
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall;
 import com.nextcloud.talk.models.json.invitation.InvitationOverall;
-import com.nextcloud.talk.models.json.mention.MentionOverall;
 import com.nextcloud.talk.models.json.notifications.NotificationOverall;
-import com.nextcloud.talk.models.json.opengraph.OpenGraphOverall;
 import com.nextcloud.talk.models.json.participants.AddParticipantOverall;
 import com.nextcloud.talk.models.json.participants.ParticipantsOverall;
 import com.nextcloud.talk.models.json.push.PushRegistrationOverall;
@@ -100,19 +97,6 @@ public interface NcApi {
     */
     @GET
     Observable<RoomOverall> getRoom(@Header("Authorization") String authorization, @Url String url);
-
-    /*
-        QueryMap items are as follows:
-            - "roomType" : ""
-            - "invite" : ""
-
-        Server URL is: baseUrl + ocsApiVersion + spreedApiVersion + /room
-     */
-
-    @POST
-    Observable<RoomOverall> createRoom(@Header("Authorization") String authorization,
-                                       @Url String url,
-                                       @QueryMap Map<String, String> options);
 
     /*
         QueryMap items are as follows:
@@ -349,10 +333,6 @@ public interface NcApi {
     @GET
     Observable<CapabilitiesOverall> getCapabilities(@Url String url);
 
-    @GET
-    Observable<RoomCapabilitiesOverall> getRoomCapabilities(@Header("Authorization") String authorization,
-                                                            @Url String url);
-
     /*
         Fieldmap items are as follows:
           - "message": ,
@@ -370,13 +350,6 @@ public interface NcApi {
                                                @Field("referenceId") String referenceId
                                                );
 
-
-    @GET
-    Observable<MentionOverall> getMentionAutocompleteSuggestions(@Header("Authorization") String authorization,
-                                                                 @Url String url,
-                                                                 @Query("search") String query,
-                                                                 @Nullable @Query("limit") Integer limit,
-                                                                 @QueryMap Map<String, String> fields);
 
     @GET
     Observable<NotificationOverall> getNcNotification(@Header("Authorization") String authorization,
@@ -484,9 +457,9 @@ public interface NcApi {
     // Url is: /api/{apiVersion}/chat/{token}/read
     @FormUrlEncoded
     @POST
-    Observable<GenericOverall> setChatReadMarker(@Header("Authorization") String authorization,
-                                                 @Url String url,
-                                                 @Nullable @Field("lastReadMessage") Integer lastReadMessage);
+    Observable<Response<GenericOverall>> setChatReadMarker(@Header("Authorization") String authorization,
+                                                           @Url String url,
+                                                           @Nullable @Field("lastReadMessage") Integer lastReadMessage);
 
     // Url is: /api/{apiVersion}/chat/{token}/read
     @DELETE
@@ -572,11 +545,6 @@ public interface NcApi {
     @DELETE
     Observable<PollOverall> closePoll(@Header("Authorization") String authorization,
                                       @Url String url);
-
-    @GET
-    Observable<OpenGraphOverall> getOpenGraph(@Header("Authorization") String authorization,
-                                              @Url String url,
-                                              @Query("reference") String urlToFindPreviewFor);
 
     @FormUrlEncoded
     @POST

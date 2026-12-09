@@ -20,6 +20,7 @@ import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.SpreedFeatures
 import io.reactivex.Observable
+import retrofit2.HttpException
 
 class ConversationsRepositoryImpl(private val api: NcApi, private val coroutineApi: NcApiCoroutines) :
     ConversationsRepository {
@@ -164,8 +165,13 @@ class ConversationsRepositoryImpl(private val api: NcApi, private val coroutineA
     override suspend fun unbanActor(credentials: String, url: String): GenericOverall =
         coroutineApi.unbanActor(credentials, url)
 
-    override suspend fun markConversationAsRead(credentials: String, url: String, messageId: Int?): GenericOverall =
-        coroutineApi.setChatReadMarker(credentials, url, messageId)
+    override suspend fun markConversationAsRead(credentials: String, url: String, messageId: Int?): GenericOverall {
+        val response = coroutineApi.setChatReadMarker(credentials, url, messageId)
+        if (!response.isSuccessful) {
+            throw HttpException(response)
+        }
+        return response.body()!!
+    }
 
     override suspend fun markConversationAsUnread(credentials: String, url: String): GenericOverall =
         coroutineApi.markRoomAsUnread(credentials, url)

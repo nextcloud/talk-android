@@ -77,6 +77,7 @@ import com.nextcloud.talk.conversationlist.viewmodels.ConversationsListViewModel
 import com.nextcloud.talk.conversationtags.viewmodels.ConversationTagsViewModel
 import com.nextcloud.talk.dagger.modules.assistedViewModels
 import com.nextcloud.talk.data.network.NetworkMonitor
+import com.nextcloud.talk.data.network.ServerConnectionInterceptor
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.events.ConversationsListFetchDataEvent
 import com.nextcloud.talk.events.EventStatus
@@ -128,6 +129,7 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_HIDE_SOURCE_ROOM
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_MSG_FLAG
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_MSG_TEXT
+import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_MSG_TEXTS
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_INTERNAL_USER_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_IS_BREAKOUT_ROOM
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_IS_MODERATOR
@@ -212,7 +214,6 @@ class ConversationsListActivity : BaseActivity() {
     // checked when the list is created, not again when it is recreated, e.g. after a rotation
     private var isLocalNetworkCheckDue = false
     private val snackbarHostState = SnackbarHostState()
-    private val isMaintenanceModeState = MutableStateFlow(false)
     private val showUnreadBubbleState = MutableStateFlow(false)
     private val isFabVisibleState = MutableStateFlow(true)
     private val showNotificationWarningState = MutableStateFlow(false)
@@ -281,6 +282,7 @@ class ConversationsListActivity : BaseActivity() {
     private fun endForwarding() {
         intent.removeExtra(KEY_FORWARD_MSG_FLAG)
         intent.removeExtra(KEY_FORWARD_MSG_TEXT)
+        intent.removeExtra(KEY_FORWARD_MSG_TEXTS)
         intent.removeExtra(KEY_FORWARD_HIDE_SOURCE_ROOM)
         forwardMessageState.value = false
         conversationsListViewModel.setHideRoomToken(null)
@@ -476,7 +478,6 @@ class ConversationsListActivity : BaseActivity() {
             viewThemeUtils = viewThemeUtils,
             showEcosystemFlow = showEcosystemState,
             snackbarHostState = snackbarHostState,
-            isMaintenanceModeFlow = isMaintenanceModeState,
             isOnlineFlow = networkMonitor.isOnline,
             showUnreadBubbleFlow = showUnreadBubbleState,
             isFabVisibleFlow = isFabVisibleState,
@@ -501,7 +502,6 @@ class ConversationsListActivity : BaseActivity() {
             onContactClick = { contactsViewModel.createRoom(ROOM_TYPE_ONE_ONE, null, it.actorId!!, null) },
             onLoadMoreClick = { conversationsListViewModel.loadMoreMessages(context) },
             onRefresh = {
-                isMaintenanceModeState.value = false
                 isRefreshingState.value = true
                 appPreferences.setConversationListPositionAndOffset(0, 0)
                 fetchRooms(forceFullSync = true)
@@ -1054,7 +1054,8 @@ class ConversationsListActivity : BaseActivity() {
             when (throwable.code()) {
                 HTTP_UNAUTHORIZED -> handleUnauthorized()
                 HTTP_CLIENT_UPGRADE_REQUIRED -> showOutdatedClientDialog()
-                HTTP_SERVICE_UNAVAILABLE -> showServiceUnavailableDialog(throwable)
+                // The status banner of BaseActivity shows the maintenance mode.
+                HTTP_SERVICE_UNAVAILABLE -> if (!isMaintenanceMode(throwable)) showErrorDialog()
                 else -> {
                     Log.e(TAG, "Http Exception in ConversationListActivity", throwable)
                     showErrorDialog()
@@ -1181,8 +1182,15 @@ class ConversationsListActivity : BaseActivity() {
                     showSnackbar(getString(R.string.send_to_forbidden))
                 }
             } else if (forwardMessage) {
-                if (hasChatPermission && !isReadOnlyConversation(selectedConversation!!)) {
-                    if (openConversation(intent.getStringExtra(KEY_FORWARD_MSG_TEXT))) {
+                if (hasChatPermission &&
+                    !isReadOnlyConversation(selectedConversation!!) &&
+                    !shouldShowLobby(selectedConversation!!)
+                ) {
+                    if (openConversation(
+                            intent.getStringExtra(KEY_FORWARD_MSG_TEXT),
+                            intent.getStringArrayListExtra(KEY_FORWARD_MSG_TEXTS)
+                        )
+                    ) {
                         endForwarding()
                     }
                 } else {
@@ -1436,7 +1444,7 @@ class ConversationsListActivity : BaseActivity() {
     }
 
     /** Opens the selected conversation, returning false if it can't be opened during the current call. */
-    private fun openConversation(textToPaste: String? = ""): Boolean {
+    private fun openConversation(textToPaste: String? = "", messagesToSend: ArrayList<String>? = null): Boolean {
         if (CallActivity.active &&
             !ApplicationWideCurrentRoomHolder.getInstance().isCurrentRoom(selectedConversation!!.token, currentUser.id)
         ) {
@@ -1446,6 +1454,9 @@ class ConversationsListActivity : BaseActivity() {
 
         val bundle = Bundle()
         bundle.putString(KEY_SHARED_TEXT, textToPaste)
+        if (!messagesToSend.isNullOrEmpty()) {
+            bundle.putStringArrayList(BundleKeys.KEY_SHARED_MSG_TEXTS, messagesToSend)
+        }
         if (!filesToShare.isNullOrEmpty()) {
             bundle.putStringArrayList(BundleKeys.KEY_SHARED_FILE_PATHS, filesToShare)
         }
@@ -1837,13 +1848,8 @@ class ConversationsListActivity : BaseActivity() {
         )
     }
 
-    private fun showServiceUnavailableDialog(httpException: HttpException) {
-        if (httpException.response()?.headers()?.get(MAINTENANCE_MODE_HEADER_KEY) == "1") {
-            isMaintenanceModeState.value = true
-        } else {
-            showErrorDialog()
-        }
-    }
+    private fun isMaintenanceMode(httpException: HttpException): Boolean =
+        ServerConnectionInterceptor.isMaintenanceMode(httpException.code(), httpException.response()?.headers())
 
     private fun showServerEOLDialog() {
         val dialogBuilder = MaterialAlertDialogBuilder(this)
@@ -2024,6 +2030,7 @@ class ConversationsListActivity : BaseActivity() {
                 intent.removeExtra(KEY_ROOM_TOKEN)
                 intent.removeExtra(KEY_FORWARD_MSG_FLAG)
                 intent.removeExtra(KEY_FORWARD_MSG_TEXT)
+                intent.removeExtra(KEY_FORWARD_MSG_TEXTS)
                 intent.removeExtra(KEY_FORWARD_HIDE_SOURCE_ROOM)
             }
         }
@@ -2075,7 +2082,6 @@ class ConversationsListActivity : BaseActivity() {
         const val CLIENT_UPGRADE_MARKET_LINK = "market://details?id="
         const val CLIENT_UPGRADE_GPLAY_LINK = "https://play.google.com/store/apps/details?id="
         const val HTTP_SERVICE_UNAVAILABLE = 503
-        const val MAINTENANCE_MODE_HEADER_KEY = "X-Nextcloud-Maintenance-Mode"
         const val REQUEST_POST_NOTIFICATIONS_PERMISSION = 111
         const val DAYS_FOR_NOTIFICATION_WARNING = 5L
         const val NOTIFICATION_WARNING_DATE_NOT_SET = 0L

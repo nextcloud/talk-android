@@ -17,7 +17,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import com.nextcloud.talk.ui.MicInputCloud
+import com.nextcloud.talk.chat.ui.MIC_INPUT_CLOUD_DEFAULT_RADIUS
+import com.nextcloud.talk.chat.ui.MIC_INPUT_CLOUD_EXTENDED_RADIUS
+import com.nextcloud.talk.chat.ui.MIC_INPUT_CLOUD_MAXIMUM_RADIUS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -98,11 +100,11 @@ class AudioRecorderManager : LifecycleAwareManager {
                 val x = abs(byteArr[0].toFloat())
                 val logX = log10(x)
                 if (x > AUDIO_MAX) {
-                    _getAudioValues.postValue(Pair(logX, MicInputCloud.MAXIMUM_RADIUS))
+                    _getAudioValues.postValue(Pair(logX, MIC_INPUT_CLOUD_MAXIMUM_RADIUS))
                 } else if (x > AUDIO_MIN) {
-                    _getAudioValues.postValue(Pair(logX, MicInputCloud.EXTENDED_RADIUS))
+                    _getAudioValues.postValue(Pair(logX, MIC_INPUT_CLOUD_EXTENDED_RADIUS))
                 } else {
-                    _getAudioValues.postValue(Pair(1f, MicInputCloud.DEFAULT_RADIUS))
+                    _getAudioValues.postValue(Pair(1f, MIC_INPUT_CLOUD_DEFAULT_RADIUS))
                 }
 
                 delay(AUDIO_INTERVAL)

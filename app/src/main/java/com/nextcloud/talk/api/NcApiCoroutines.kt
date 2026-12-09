@@ -11,6 +11,7 @@ package com.nextcloud.talk.api
 import com.nextcloud.talk.conversationinfo.CreateRoomRequestDto
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteOverall
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesOverall
+import com.nextcloud.talk.models.json.capabilities.RoomCapabilitiesOverall
 import com.nextcloud.talk.models.json.chat.ChatOverall
 import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
 import com.nextcloud.talk.models.json.chat.ChatOverallSingleMessage
@@ -26,6 +27,8 @@ import com.nextcloud.talk.models.json.conversations.RoomsOverall
 import com.nextcloud.talk.models.json.generic.GenericOverall
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
+import com.nextcloud.talk.models.json.mention.MentionOverall
+import com.nextcloud.talk.models.json.opengraph.OpenGraphOverall
 import com.nextcloud.talk.models.json.participants.AddParticipantOverall
 import com.nextcloud.talk.models.json.participants.TalkBanDto
 import com.nextcloud.talk.models.json.participants.TalkBanOverall
@@ -33,6 +36,7 @@ import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.reactions.ReactionsOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
+import com.nextcloud.talk.models.json.signaling.settings.SignalingSettingsOverall
 import com.nextcloud.talk.models.json.status.StatusOverall
 import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.tags.AssignConversationTagsRequestDto
@@ -571,7 +575,44 @@ interface NcApiCoroutines {
         @Header("Authorization") authorization: String,
         @Url url: String,
         @Field("lastReadMessage") lastReadMessage: Int?
-    ): GenericOverall
+    ): Response<GenericOverall>
+
+    // Url is: /api/{apiVersion}/room/{token}/participants/active
+    @FormUrlEncoded
+    @POST
+    suspend fun joinRoom(
+        @Header("Authorization") authorization: String?,
+        @Url url: String,
+        @Field("password") password: String?
+    ): RoomOverall
+
+    @GET
+    suspend fun getRoomCapabilities(
+        @Header("Authorization") authorization: String,
+        @Url url: String
+    ): RoomCapabilitiesOverall
+
+    @GET
+    suspend fun getSignalingSettings(
+        @Header("Authorization") authorization: String?,
+        @Url url: String
+    ): SignalingSettingsOverall
+
+    @GET
+    suspend fun getMentionAutocompleteSuggestions(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Query("search") query: String,
+        @Query("limit") limit: Int?,
+        @Query("includeStatus") includeStatus: Boolean
+    ): MentionOverall
+
+    @GET
+    suspend fun getOpenGraph(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Query("reference") urlToFindPreviewFor: String
+    ): OpenGraphOverall
 
     // Url is: /api/{apiVersion}/chat/{token}/read
     @DELETE

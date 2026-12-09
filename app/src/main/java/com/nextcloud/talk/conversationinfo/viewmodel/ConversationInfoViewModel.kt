@@ -61,6 +61,7 @@ import io.reactivex.Observer
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -263,28 +264,24 @@ class ConversationInfoViewModel @Inject constructor(
         }
         return participants
     }
+
+    @Suppress("Detekt.TooGenericExceptionCaught")
     private fun getCapabilities(user: User, token: String, conversationModel: ConversationModel) {
         if (conversationModel.remoteServer.isNullOrEmpty()) {
             handleCapabilitiesSuccess(user.capabilities!!.spreedCapability!!, conversationModel)
         } else {
-            chatNetworkDataSource.getCapabilities(user, token)
-                .subscribeOn(Schedulers.io())
-                ?.observeOn(AndroidSchedulers.mainThread())
-                ?.subscribe(object : Observer<SpreedCapabilityDto> {
-                    override fun onSubscribe(d: Disposable) {
-                        LifeCycleObserver.disposableSet.add(d)
-                    }
-                    override fun onNext(spreedCapabilities: SpreedCapabilityDto) {
-                        handleCapabilitiesSuccess(spreedCapabilities, conversationModel)
-                    }
-                    override fun onError(e: Throwable) {
-                        Log.e(TAG, "Error when fetching spreed capabilities", e)
-                        _uiState.update { it.copy(isLoading = false) }
-                    }
-                    override fun onComplete() {
-                        // unused atm
-                    }
-                })
+            viewModelScope.launch {
+                val spreedCapabilities = try {
+                    chatNetworkDataSource.getCapabilities(user, token)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error when fetching spreed capabilities", e)
+                    _uiState.update { it.copy(isLoading = false) }
+                    return@launch
+                }
+                handleCapabilitiesSuccess(spreedCapabilities, conversationModel)
+            }
         }
     }
 
@@ -305,25 +302,6 @@ class ConversationInfoViewModel @Inject constructor(
         val isSystem = conversationModel.type == ConversationEnums.ConversationType.ROOM_SYSTEM
         val canModerate = ConversationUtils.canModerate(conversationModel, spreedCapabilities)
         val isModerator = ConversationUtils.isParticipantOwnerOrModerator(conversationModel)
-
-        val avatarUrl: String? = when (conversationModel.type) {
-            ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL ->
-                if (conversationModel.name.isNotEmpty()) {
-                    ApiUtils.getUrlForAvatar(user.baseUrl, conversationModel.name, true)
-                } else {
-                    null
-                }
-            ConversationEnums.ConversationType.ROOM_GROUP_CALL,
-            ConversationEnums.ConversationType.ROOM_PUBLIC_CALL ->
-                ApiUtils.getUrlForConversationAvatarWithVersion(
-                    version = 1,
-                    baseUrl = user.baseUrl,
-                    token = token,
-                    isDark = false,
-                    avatarVersion = conversationModel.avatarVersion.takeIf { it.isNotEmpty() }
-                )
-            else -> null
-        }
 
         val notifLevel = conversationModel.notificationLevel
         val notificationLevelStr = when {
@@ -463,7 +441,7 @@ class ConversationInfoViewModel @Inject constructor(
                 capabilitiesVersion = state.capabilitiesVersion + 1,
                 displayName = conversationModel.displayName,
                 description = conversationModel.description,
-                avatarUrl = avatarUrl,
+                conversationUser = user,
                 conversationType = conversationModel.type,
                 serverBaseUrl = user.baseUrl ?: "",
                 credentials = credentials,
