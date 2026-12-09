@@ -71,6 +71,11 @@
                         android:textStyle="bold"
                         tools:text="Marsellus Wallace" />
 
+                    <androidx.compose.ui.platform.ComposeView
+                        android:id="@+id/callViewModeButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+
                     <ImageView
                         android:id="@+id/call_recording_indicator"
                         android:layout_width="wrap_content"
@@ -346,7 +351,7 @@
             app:srcCompat="@drawable/ic_circular_group"
             tools:ignore="ContentDescription" />
 
-        <org.webrtc.SurfaceViewRenderer
+        <com.nextcloud.talk.call.components.SafeSurfaceViewRenderer
             android:id="@+id/pipSelfVideoRenderer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

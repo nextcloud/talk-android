@@ -54,8 +54,10 @@ import com.nextcloud.talk.chat.ui.model.ChatMessageUi
 import com.nextcloud.talk.events.UserMentionClickEvent
 import com.nextcloud.talk.ui.theme.LocalViewThemeUtils
 import com.nextcloud.talk.ui.toDrawable
+import com.nextcloud.talk.ui.withAuthHeader
 import com.nextcloud.talk.utils.ActorAvatar
 import com.nextcloud.talk.utils.CharacterAvatarUtils
+import com.nextcloud.talk.utils.DisplayUtils
 import com.nextcloud.talk.utils.message.MarkdownTables
 import com.nextcloud.talk.utils.message.MessageUtils
 import io.noties.markwon.core.spans.LinkSpan
@@ -92,7 +94,7 @@ fun MarkdownText(
     val textColorArgb = textColor.toArgb()
     val themedColors = LocalViewThemeUtils.current.getColorScheme(context)
     val linkColorArgb = MaterialTheme.colorScheme.primary.toArgb()
-    val chipBgColor = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
+    val chipBgColor = mentionChipBackgroundColor().toArgb()
     val chipTextColor = MaterialTheme.colorScheme.onSurface.toArgb()
     val selfChipBgColor = themedColors.primary.toArgb()
     val selfChipTextColor = themedColors.onPrimary.toArgb()
@@ -303,15 +305,17 @@ private fun applyMentionChips(
         val isSelfMention = rawId == message.activeUserId
         val isClickable = type == "user" && !isSelfMention && !isFederated
         val mentionId = if (isFederated) "$rawId@$server" else rawId
-        val bgColor = if (isSelfMention) selfChipBgColor else chipBgColor
-        val fgColor = if (isSelfMention) selfChipTextColor else chipTextColor
+        val isHighlighted = isHighlightedMention(type, isSelfMention)
+        val bgColor = if (isHighlighted) selfChipBgColor else chipBgColor
+        val fgColor = if (isHighlighted) selfChipTextColor else chipTextColor
         val avatarUrl = resolveMentionAvatarUrl(
             rawId = rawId,
             type = type,
             mentionId = mentionId,
             isFederated = isFederated,
             activeUserBaseUrl = message.activeUserBaseUrl,
-            roomToken = message.roomToken
+            roomToken = message.roomToken,
+            darkTheme = DisplayUtils.isDarkModeOn(context)
         )
         val fallbackIconRes = resolveMentionFallbackIcon(
             MentionChipModel(
@@ -336,6 +340,7 @@ private fun applyMentionChips(
                 label = name,
                 fallbackDrawable = fallbackDrawable,
                 avatarUrl = avatarUrl,
+                authHeader = message.authHeader.takeIf { mentionAvatarNeedsAuth(type, isFederated) },
                 backgroundColor = bgColor,
                 labelColor = fgColor,
                 textSizePx = textSizePx,
@@ -396,6 +401,7 @@ private class MentionChipSpan(
     private val label: String,
     private val fallbackDrawable: Drawable,
     private val avatarUrl: String?,
+    private val authHeader: String?,
     private val backgroundColor: Int,
     private val labelColor: Int,
     private val textSizePx: Float,
@@ -415,6 +421,7 @@ private class MentionChipSpan(
         if (avatarUrl == null) return
         val request = ImageRequest.Builder(context)
             .data(avatarUrl)
+            .withAuthHeader(authHeader)
             .size(avatarSizePx.roundToInt())
             .transformations(CircleCropTransformation())
             .target { drawable ->

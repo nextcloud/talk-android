@@ -64,6 +64,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.nextcloud.talk.R
 import com.nextcloud.talk.chat.ui.model.ChatMessageUi
 import com.nextcloud.talk.chat.ui.model.MessageStatusIcon
@@ -83,10 +86,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val LONG_1000 = 1000L
 private const val LOAD_MORE_BUFFER_ITEMS = 5
 private const val STICKY_HEADER_HIDE_DELAY_MILLIS = 1200L
+private const val READ_MARKER_DEBOUNCE_MILLIS = 1000L
 private const val UNREAD_MARKER_LAYOUT_TIMEOUT_MS = 500L
 private const val PREVIEW_SAMPLE_CHAT_COUNT = 50
 private const val PREVIEW_UNREAD_MARKER_OFFSET = 15
@@ -107,13 +112,13 @@ data class ChatViewState(
     val highlightedSearchTerm: String? = null,
     val markedAsUnreadByUser: Boolean = false,
     val downloadingFileState: List<String> = listOf(),
-    val stickyHeaderTopOffset: Dp = 0.dp
+    val stickyHeaderTopOffset: Dp = 0.dp,
+    val selectedMessageIds: Set<Int> = emptySet()
 )
 
 data class ChatViewCallbacks(
     val onLoadMore: ((Int, ChatViewModel.LoadMoreDirection) -> Unit?)? = null,
-    val advanceLocalLastReadMessageIfNeeded: ((Int) -> Unit?)? = null,
-    val updateRemoteLastReadMessageIfNeeded: (() -> Unit?)? = null,
+    val onNewestMessageSeen: ((Int) -> Unit)? = null,
     val onJumpToBottom: (() -> Unit)? = null,
     val onLoadQuotedMessageClick: (Int) -> Unit = {},
     val messageCallbacks: ChatMessageCallbacks = ChatMessageCallbacks()
@@ -239,7 +244,8 @@ fun ChatView(
         }
         hadUnreadMarker = hasUnreadMarker
 
-        val newestId = state.chatItems.firstNotNullOfOrNull { it.messageOrNull()?.id }
+        val newestMessage = state.chatItems.firstNotNullOfOrNull { it.messageOrNull() }
+        val newestId = newestMessage?.id
         val previousNewestId = lastNewestIdRef.value
 
         if (previousNewestId == null) {
@@ -250,9 +256,13 @@ fun ChatView(
         val isNearBottom = listState.firstVisibleItemIndex <= 2
         val hasNewMessage = newestId != previousNewestId &&
             state.chatMode == ChatViewModel.ChatMode.DEFAULT_MODE
+        // Messages being sent from here, e.g. a forward of several, are added below the visible ones while the
+        // chat opens, so the list is not near the bottom any more; it follows them anyway.
+        val isOwnMessageBeingSent = newestMessage?.incoming == false &&
+            newestMessage.statusIcon == MessageStatusIcon.SENDING
 
         if (hasNewMessage) {
-            if (isNearBottom) {
+            if (isNearBottom || isOwnMessageBeingSent) {
                 listState.animateScrollToItem(0)
                 unreadCount = 0
             } else {
@@ -349,13 +359,12 @@ fun ChatView(
 
     LaunchedEffect(listState, isNearNewest) {
         if (!isNearNewest) {
-            callbacks.updateRemoteLastReadMessageIfNeeded?.invoke()
             snapshotFlow { listState.isScrollInProgress }
                 .collectLatest { scrolling ->
                     if (scrolling) {
                         stickyDateHeader = true
                     } else {
-                        delay(STICKY_HEADER_HIDE_DELAY_MILLIS)
+                        delay(STICKY_HEADER_HIDE_DELAY_MILLIS.milliseconds)
                         stickyDateHeader = false
                     }
                 }
@@ -364,15 +373,14 @@ fun ChatView(
         }
     }
 
-    LaunchedEffect(isAtNewest, state.chatItems) {
-        if (!isAtNewest) return@LaunchedEffect
-
-        state.chatItems
-            .firstNotNullOfOrNull { it.messageOrNull()?.id }
-            ?.let { newestId ->
-                callbacks.advanceLocalLastReadMessageIfNeeded?.invoke(newestId)
-            }
+    val newestReportableMessageId = remember(state.chatItems) {
+        ChatViewModel.newestReportableMessageId(state.chatItems)
     }
+    ReportNewestMessageSeen(
+        isAtNewest = isAtNewest,
+        newestReportableMessageId = newestReportableMessageId,
+        onSeen = { callbacks.onNewestMessageSeen?.invoke(it) }
+    )
 
     val stickyDateHeaderAlpha by animateFloatAsState(
         targetValue = if (stickyDateHeader && stickyDateHeaderText.isNotEmpty()) 1f else 0f,
@@ -412,12 +420,14 @@ fun ChatView(
                                     ?.takeIf { chatItem.containsMessage(it.messageId) }
                                     ?.nonce,
                                 isSelected = state.highlightedMessageId?.let { chatItem.containsMessage(it) } == true,
+                                isChecked = chatItem.isChecked(state.selectedMessageIds),
                                 highlightSearchTerm = state.highlightedSearchTerm,
                                 context = ChatMessageContext(
                                     isOneToOneConversation = state.isOneToOneConversation,
                                     conversationThreadId = state.conversationThreadId,
                                     hasChatPermission = state.hasChatPermission,
-                                    downloadingFileState = state.downloadingFileState
+                                    downloadingFileState = state.downloadingFileState,
+                                    selectionActive = state.selectedMessageIds.isNotEmpty()
                                 ),
                                 callbacks = ChatMessageCallbacks(
                                     onLongClick = callbacks.messageCallbacks.onLongClick,
@@ -433,7 +443,8 @@ fun ChatView(
                                     onQuotedMessageClick = handleQuotedMessageClick,
                                     onSystemMessageExpandClick = callbacks.messageCallbacks.onSystemMessageExpandClick,
                                     onAvatarClick = callbacks.messageCallbacks.onAvatarClick,
-                                    onCancelUpload = callbacks.messageCallbacks.onCancelUpload
+                                    onCancelUpload = callbacks.messageCallbacks.onCancelUpload,
+                                    onSelectionToggle = callbacks.messageCallbacks.onSelectionToggle
                                 )
                             )
                         }
@@ -447,11 +458,13 @@ fun ChatView(
                         ) {
                             MediaGroupMessage(
                                 messages = chatItem.messages,
+                                isChecked = chatItem.isChecked(state.selectedMessageIds),
                                 context = ChatMessageContext(
                                     isOneToOneConversation = state.isOneToOneConversation,
                                     conversationThreadId = state.conversationThreadId,
                                     hasChatPermission = state.hasChatPermission,
-                                    downloadingFileState = state.downloadingFileState
+                                    downloadingFileState = state.downloadingFileState,
+                                    selectionActive = state.selectedMessageIds.isNotEmpty()
                                 ),
                                 callbacks = ChatMessageCallbacks(
                                     onLongClick = callbacks.messageCallbacks.onLongClick,
@@ -462,7 +475,8 @@ fun ChatView(
                                     onOpenThreadClick = callbacks.messageCallbacks.onOpenThreadClick,
                                     onQuotedMessageClick = handleQuotedMessageClick,
                                     onAvatarClick = callbacks.messageCallbacks.onAvatarClick,
-                                    onCancelUpload = callbacks.messageCallbacks.onCancelUpload
+                                    onCancelUpload = callbacks.messageCallbacks.onCancelUpload,
+                                    onSelectionToggle = callbacks.messageCallbacks.onSelectionToggle
                                 )
                             )
                         }
@@ -542,6 +556,25 @@ fun ChatView(
                     tint = colorScheme.surfaceContainer.copy(alpha = 0.8f)
                 )
             }
+        }
+    }
+}
+
+/**
+ * Calls [onSeen] with [newestReportableMessageId] once it stayed on screen for [READ_MARKER_DEBOUNCE_MILLIS]
+ * while the chat is resumed. A wait that has not finished when the chat is left or scrolled away is dropped.
+ */
+@Composable
+private fun ReportNewestMessageSeen(isAtNewest: Boolean, newestReportableMessageId: Int?, onSeen: (Int) -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOnSeen by rememberUpdatedState(onSeen)
+
+    LaunchedEffect(isAtNewest, newestReportableMessageId, lifecycleOwner) {
+        if (!isAtNewest || newestReportableMessageId == null) return@LaunchedEffect
+
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(READ_MARKER_DEBOUNCE_MILLIS.milliseconds)
+            latestOnSeen(newestReportableMessageId)
         }
     }
 }
@@ -702,7 +735,6 @@ private fun createSampleChatItems(count: Int): List<ChatViewModel.ChatItem> {
                         threadReplies = 0,
                         incoming = isIncoming,
                         isDeleted = false,
-                        avatarUrl = null,
                         statusIcon = if (isIncoming) MessageStatusIcon.SENT else MessageStatusIcon.READ,
                         timestamp = System.currentTimeMillis() / 1000 - (count - i) * 60,
                         date = date,

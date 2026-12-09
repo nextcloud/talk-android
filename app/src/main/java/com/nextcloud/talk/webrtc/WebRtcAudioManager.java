@@ -30,9 +30,12 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.nextcloud.talk.events.ProximitySensorEvent;
+import com.nextcloud.talk.events.ProximitySensorEvent.ProximitySensorEventType;
 import com.nextcloud.talk.utils.ContextExtensionsKt;
 import com.nextcloud.talk.utils.ReceiverFlag;
 import com.nextcloud.talk.utils.power.PowerManagerUtils;
@@ -50,6 +53,7 @@ import androidx.annotation.RequiresApi;
 
 public class WebRtcAudioManager {
     private static final String TAG = WebRtcAudioManager.class.getSimpleName();
+    private static final long PHONE_CALL_POLL_INTERVAL_MS = 1000;
     private final Context context;
     private final WebRtcBluetoothManager bluetoothManager;
     private final boolean useProximitySensor;
@@ -80,8 +84,17 @@ public class WebRtcAudioManager {
     private AudioManager.OnAudioFocusChangeListener audioFocusChangeListener;
     private AudioFocusRequest audioFocusRequest;
     private final AudioFocusState audioFocusState = new AudioFocusState();
+    private PhoneCallListener phoneCallListener;
+    private boolean phoneCallActive = false;
+    private AudioManager.OnModeChangedListener modeChangedListener;
+    private final Handler phoneCallPollHandler = new Handler(Looper.getMainLooper());
+    private final Runnable phoneCallPollRunnable = this::pollPhoneCallState;
 
     private final PowerManagerUtils powerManagerUtils;
+
+    // Set while Android Telecom owns the call's communication route, see setExternalAudioRoute()
+    @Nullable private ExternalAudioRouter externalAudioRouter = null;
+    private final ExternalAudioRouteController externalRoute = new ExternalAudioRouteController();
 
     private WebRtcAudioManager(Context context, boolean useProximitySensor) {
         Log.d(TAG, "ctor");
@@ -139,6 +152,11 @@ public class WebRtcAudioManager {
      * NEAR".
      */
     private void onProximitySensorChangedState() {
+        boolean near = proximitySensor.sensorReportsNearState();
+        ProximitySensorEventType eventType = near ? ProximitySensorEventType.SENSOR_NEAR :
+            ProximitySensorEventType.SENSOR_FAR;
+        EventBus.getDefault().post(new ProximitySensorEvent(eventType));
+
         if (!useProximitySensor) {
             return;
         }
@@ -150,15 +168,10 @@ public class WebRtcAudioManager {
             // The route is chosen in updateAudioDeviceState() so that later route updates, e.g. the communication
             // device callback for this very switch, keep the earpiece while the phone is held to the ear.
             updateAudioDeviceState();
-            if (proximitySensor.sensorReportsNearState()) {
+            if (near) {
                 Log.d(TAG, "switched to EARPIECE because userSelectedAudioDevice was SPEAKER_PHONE and proximity=near");
-
-                EventBus.getDefault().post(new ProximitySensorEvent(ProximitySensorEvent.ProximitySensorEventType.SENSOR_NEAR));
-
             } else {
                 Log.d(TAG, "switched to SPEAKER_PHONE because userSelectedAudioDevice was SPEAKER_PHONE and proximity=far");
-
-                EventBus.getDefault().post(new ProximitySensorEvent(ProximitySensorEvent.ProximitySensorEventType.SENSOR_FAR));
             }
         }
     }
@@ -208,6 +221,7 @@ public class WebRtcAudioManager {
         defaultAudioDevice = AudioDevice.NONE;
         bluetoothPreferredForCall = false;
         audioFocusState.reset();
+        phoneCallActive = false;
         lastReportedAudioDeviceForUi = AudioDevice.NONE;
         lastReportedAudioRouteReady = false;
         audioDevices.clear();
@@ -227,6 +241,13 @@ public class WebRtcAudioManager {
         // Register receiver for broadcast intents related to adding/removing a
         // wired headset.
         registerReceiver(wiredHeadsetReceiver, new IntentFilter(Intent.ACTION_HEADSET_PLUG));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            registerModeChangedListener();
+        }
+        // A phone call that is already active ends with the delayed focus gain, or from API 31 with a mode change.
+        if (isPhoneCallMode(savedAudioMode)) {
+            setPhoneCallActive(true);
+        }
         Log.d(TAG, "AudioManager started");
     }
 
@@ -237,6 +258,10 @@ public class WebRtcAudioManager {
     void onAudioFocusChange(int focusChange) {
         if (audioFocusState.handle(focusChange) && amState == AudioManagerState.RUNNING) {
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (externalAudioRouter != null) {
+                Log.d(TAG, "onAudioFocusChange: " + focusChange + ", route is owned externally");
+                return;
+            }
             bluetoothManager.reassertBluetoothAudioAfterFocusGain(bluetoothPreferredForCall, hasWiredHeadset);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
                 && currentAudioDevice != AudioDevice.NONE
@@ -246,6 +271,78 @@ public class WebRtcAudioManager {
             updateAudioDeviceState();
         }
         Log.d(TAG, "onAudioFocusChange: " + focusChange);
+        if (amState == AudioManagerState.RUNNING) {
+            updatePhoneCallDetection(focusChange);
+        }
+    }
+
+    /**
+     * Sets the listener that is told when a cellular phone call becomes active or ends during the call. A ringing
+     * phone call is not active yet.
+     */
+    public void setPhoneCallListener(@Nullable PhoneCallListener phoneCallListener) {
+        this.phoneCallListener = phoneCallListener;
+    }
+
+    /**
+     * Telecom switches the audio mode to MODE_IN_CALL once a cellular call is answered or dialed, while it only
+     * uses MODE_RINGTONE when the call rings. From API 31 mode changes are reported by a listener. Below, the mode
+     * is polled while Telecom holds the transient call audio focus, as answering a ringing call does not cause
+     * another focus change.
+     */
+    private void updatePhoneCallDetection(int focusChange) {
+        switch (focusChange) {
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    phoneCallPollHandler.removeCallbacks(phoneCallPollRunnable);
+                    pollPhoneCallState();
+                }
+                break;
+            case AudioManager.AUDIOFOCUS_GAIN:
+                phoneCallPollHandler.removeCallbacks(phoneCallPollRunnable);
+                setPhoneCallActive(false);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void pollPhoneCallState() {
+        setPhoneCallActive(isPhoneCallMode(audioManager.getMode()));
+        phoneCallPollHandler.postDelayed(phoneCallPollRunnable, PHONE_CALL_POLL_INTERVAL_MS);
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.S)
+    private void registerModeChangedListener() {
+        modeChangedListener = mode -> {
+            if (amState == AudioManagerState.RUNNING) {
+                setPhoneCallActive(isPhoneCallMode(mode));
+            }
+        };
+        audioManager.addOnModeChangedListener(context.getMainExecutor(), modeChangedListener);
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.S)
+    private void unregisterModeChangedListener() {
+        if (modeChangedListener != null) {
+            audioManager.removeOnModeChangedListener(modeChangedListener);
+            modeChangedListener = null;
+        }
+    }
+
+    static boolean isPhoneCallMode(int mode) {
+        return mode == AudioManager.MODE_IN_CALL;
+    }
+
+    private void setPhoneCallActive(boolean active) {
+        if (phoneCallActive == active) {
+            return;
+        }
+        phoneCallActive = active;
+        Log.d(TAG, "Phone call " + (active ? "active" : "ended"));
+        if (phoneCallListener != null) {
+            phoneCallListener.onPhoneCallStateChanged(active);
+        }
     }
 
     static AudioFocusRequest buildCallAudioFocusRequest(AudioManager.OnAudioFocusChangeListener listener) {
@@ -305,9 +402,16 @@ public class WebRtcAudioManager {
             return;
         }
         amState = AudioManagerState.UNINITIALIZED;
+        externalAudioRouter = null;
+        externalRoute.reset(AudioDevice.NONE);
 
         unregisterReceiver(wiredHeadsetReceiver);
         audioManager.unregisterAudioDeviceCallback(wiredAudioDeviceCallback);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            unregisterModeChangedListener();
+        }
+        phoneCallPollHandler.removeCallbacks(phoneCallPollRunnable);
+        phoneCallActive = false;
 
         if(bluetoothManager.started()) {
             bluetoothManager.stop();
@@ -404,6 +508,9 @@ public class WebRtcAudioManager {
      */
     public boolean selectAudioDevice(AudioDevice device) {
         ThreadUtils.checkIsOnMainThread();
+        if (externalAudioRouter != null) {
+            return selectExternalAudioDevice(device);
+        }
         if (device == AudioDevice.BLUETOOTH) {
             AudioDevice previousUserSelectedAudioDevice = userSelectedAudioDevice;
             boolean wasBluetoothPreferredForCall = bluetoothPreferredForCall;
@@ -476,6 +583,9 @@ public class WebRtcAudioManager {
      */
     public AudioDevice getAudioDeviceForUi() {
         ThreadUtils.checkIsOnMainThread();
+        if (externalAudioRouter != null) {
+            return externalRoute.getDeviceForUi();
+        }
         if (bluetoothPreferredForCall
                 && !hasWiredHeadset
                 && audioDevices.contains(AudioDevice.BLUETOOTH)
@@ -491,6 +601,9 @@ public class WebRtcAudioManager {
      */
     public boolean isAudioRouteReady() {
         ThreadUtils.checkIsOnMainThread();
+        if (externalAudioRouter != null) {
+            return externalRoute.isRouteReady();
+        }
         boolean bluetoothConnected = bluetoothManager.getState() == WebRtcBluetoothManager.State.SCO_CONNECTED;
         boolean selectedCommunicationRouteConfirmed = currentAudioDevice == AudioDevice.BLUETOOTH
             || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
@@ -621,6 +734,14 @@ public class WebRtcAudioManager {
     }
 
     /**
+     * Lifts the system-wide microphone mute, which Telecom sets e.g. when the mute button of a Bluetooth headset is
+     * pressed. Without this, the microphone stays silent although the call has it turned on.
+     */
+    public void unmuteSystemMicrophone() {
+        setMicrophoneMute(false);
+    }
+
+    /**
      * Sets the microphone mute state.
      */
     private void setMicrophoneMute(boolean on) {
@@ -721,6 +842,12 @@ public class WebRtcAudioManager {
 
     public final void updateAudioDeviceState() {
         ThreadUtils.checkIsOnMainThread();
+        if (externalAudioRouter != null) {
+            // Telecom picks the route for plugged/connected devices itself; only the proximity override is applied
+            requestExternalAudioDevice(externalRoute.onProximityChanged(isProximityNear()));
+            notifyAudioRouteStateIfChanged(false);
+            return;
+        }
         Log.d(TAG, "--- updateAudioDeviceState: "
             + "wired headset=" + hasWiredHeadset + ", "
             + "BT state=" + bluetoothManager.getState());
@@ -889,6 +1016,98 @@ public class WebRtcAudioManager {
         Log.d(TAG, "--- updateAudioDeviceState done");
     }
 
+    /**
+     * Hands the communication route over to an external owner (Android Telecom), or takes it back with a null
+     * {@code router}. While a router is set, this class stops selecting devices and handling Bluetooth itself:
+     * Telecom applies its own route and requests made via AudioManager don't take effect. Device selections and the
+     * proximity override are forwarded to the router instead.
+     *
+     * Call it with every route Telecom reports.
+     */
+    public void setExternalAudioRoute(@Nullable ExternalAudioRouter router,
+                                      AudioDevice currentDevice,
+                                      Set<AudioDevice> availableDevices) {
+        ThreadUtils.checkIsOnMainThread();
+        if (amState != AudioManagerState.RUNNING) {
+            return;
+        }
+        if (router == null) {
+            if (externalAudioRouter != null) {
+                Log.d(TAG, "Communication route is no longer owned externally");
+                externalAudioRouter = null;
+                userSelectedAudioDevice = externalRoute.getUserSelectedDevice();
+                externalRoute.reset(AudioDevice.NONE);
+                updateAudioDeviceState();
+            }
+            return;
+        }
+
+        if (externalAudioRouter == null) {
+            Log.d(TAG, "Communication route is owned externally from now on");
+            externalRoute.reset(userSelectedAudioDevice);
+            // Stop competing with the owner for the communication device
+            if (bluetoothManager.getState() == WebRtcBluetoothManager.State.SCO_CONNECTED
+                || bluetoothManager.getState() == WebRtcBluetoothManager.State.SCO_CONNECTING) {
+                bluetoothManager.stopScoAudio();
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                clearCommunicationDevice();
+            }
+        }
+        externalAudioRouter = router;
+
+        AudioDevice previousDevice = currentAudioDevice;
+        Set<AudioDevice> previousDevices = audioDevices;
+        AudioDevice deviceToRequest = externalRoute.onRouteReported(currentDevice, availableDevices, isProximityNear());
+        currentAudioDevice = currentDevice;
+        audioDevices = new HashSet<>(availableDevices);
+        internalAudioDevices = new HashSet<>(availableDevices);
+        userSelectedAudioDevice = externalRoute.getUserSelectedDevice();
+        Log.d(TAG, "External route: current=" + currentDevice + ", available=" + availableDevices
+            + ", user selected=" + userSelectedAudioDevice + ", pending=" + externalRoute.getPendingDevice());
+
+        requestExternalAudioDevice(deviceToRequest);
+        notifyAudioRouteStateIfChanged(previousDevice != currentAudioDevice || !previousDevices.equals(audioDevices));
+    }
+
+    /**
+     * Result of a {@link ExternalAudioRouter#requestAudioDevice} request; must be called on the main thread.
+     */
+    public void onExternalAudioDeviceRequestFinished(AudioDevice device, boolean accepted) {
+        ThreadUtils.checkIsOnMainThread();
+        if (externalAudioRouter == null) {
+            return;
+        }
+        if (!accepted) {
+            Log.w(TAG, "External route owner rejected switching to " + device);
+        }
+        externalRoute.onRequestFinished(device, accepted);
+        userSelectedAudioDevice = externalRoute.getUserSelectedDevice();
+        notifyAudioRouteStateIfChanged(false);
+    }
+
+    private boolean selectExternalAudioDevice(AudioDevice device) {
+        AudioDevice deviceToRequest = externalRoute.select(device, isProximityNear());
+        if (deviceToRequest == AudioDevice.NONE) {
+            Log.e(TAG, "Can not select " + device + " from externally available " + audioDevices);
+            return false;
+        }
+        userSelectedAudioDevice = externalRoute.getUserSelectedDevice();
+        requestExternalAudioDevice(deviceToRequest);
+        notifyAudioRouteStateIfChanged(false);
+        // A synchronous rejection already reset the selection to the active route
+        return externalRoute.getUserSelectedDevice() == device;
+    }
+
+    private void requestExternalAudioDevice(@Nullable AudioDevice device) {
+        if (device == null || externalAudioRouter == null) {
+            return;
+        }
+        Log.d(TAG, "Requesting " + device + " from the external route owner");
+        externalRoute.onRequestStarted(device);
+        externalAudioRouter.requestAudioDevice(device);
+    }
+
     private void notifyAudioRouteStateIfChanged(boolean audioDeviceChanged) {
         AudioDevice audioDeviceForUi = getAudioDeviceForUi();
         boolean audioDeviceForUiChanged = audioDeviceForUi != lastReportedAudioDeviceForUi;
@@ -926,6 +1145,25 @@ public class WebRtcAudioManager {
         // Callback fired once audio device is changed or list of available audio devices changed.
         void onAudioDeviceChanged(
             AudioDevice selectedAudioDevice, Set<AudioDevice> availableAudioDevices);
+    }
+
+    /**
+     * Cellular phone call state change event, delivered on the main thread.
+     */
+    public interface PhoneCallListener {
+        void onPhoneCallStateChanged(boolean isActive);
+    }
+
+    /**
+     * Component that owns the call's communication route, e.g. Android Telecom.
+     */
+    public interface ExternalAudioRouter {
+        /**
+         * Asks the owner to switch to {@code device}. The owner must answer with
+         * {@link WebRtcAudioManager#onExternalAudioDeviceRequestFinished} and report the resulting route with
+         * {@link WebRtcAudioManager#setExternalAudioRoute}.
+         */
+        void requestAudioDevice(AudioDevice device);
     }
 
     /* Receiver which handles changes in wired headset availability. */

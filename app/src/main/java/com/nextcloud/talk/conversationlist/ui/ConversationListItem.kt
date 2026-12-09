@@ -15,7 +15,6 @@ import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Icon
@@ -45,11 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.colorResource
@@ -68,26 +62,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import coil.compose.AsyncImage
-import coil.memory.MemoryCache
-import coil.imageLoader
-import android.graphics.drawable.BitmapDrawable
-import coil.request.ImageRequest
 import com.nextcloud.talk.R
 import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.data.database.mappers.toDomainModel
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.json.chat.ChatUtils
-import com.nextcloud.talk.extensions.loadNoteToSelfAvatar
-import com.nextcloud.talk.extensions.loadSystemAvatar
 import com.nextcloud.talk.models.MessageDraft
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.ui.StatusDrawable
-import com.nextcloud.talk.utils.ApiUtils
-import com.nextcloud.talk.utils.AvatarImageLoader
 import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
 import com.nextcloud.talk.utils.DisplayUtils
 import com.nextcloud.talk.utils.SpreedFeatures
@@ -102,8 +87,6 @@ private const val ICON_MSG_SIZE_DP = 14
 private const val ICON_MSG_SPACING_DP = 2
 private const val THREAD_ICON_ID = "threadIcon"
 private const val THREAD_ICON_SIZE_SP = 14
-private const val UNREAD_THRESHOLD = 1000
-private const val UNREAD_BUBBLE_STROKE_DP = 1.5f
 private const val MILLIS_PER_SECOND = 1_000L
 
 /** Groups the tap callbacks for [ConversationListItem] to keep the parameter count low. */
@@ -233,120 +216,6 @@ private fun ConversationAvatar(model: ConversationModel, currentUser: User, modi
                 .size(BADGE_OVERLAY_SIZE_DP.dp)
                 .align(Alignment.BottomEnd)
         )
-    }
-}
-
-@Suppress("LongMethod")
-@Composable
-private fun ConversationAvatarImage(model: ConversationModel, currentUser: User, modifier: Modifier = Modifier) {
-    val isInPreview = LocalInspectionMode.current
-    val context = LocalContext.current
-    val isDark = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-        Configuration.UI_MODE_NIGHT_YES
-    val credentials = remember(currentUser.id) {
-        ApiUtils.getCredentials(currentUser.username, currentUser.token) ?: ""
-    }
-    val avatarContent = buildAvatarContent(model = model, currentUser = currentUser, isDark = isDark)
-
-    when (avatarContent) {
-        is AvatarContent.Url -> {
-            if (isInPreview) {
-                Box(modifier = modifier.background(Color.LightGray))
-            } else {
-                val imageLoader = remember(avatarContent.versioned) {
-                    if (avatarContent.versioned) AvatarImageLoader.get(context) else context.imageLoader
-                }
-                val aliasKey = remember(currentUser.id, model.token, isDark) {
-                    MemoryCache.Key("avatar-${currentUser.id}-${model.token}-" + if (isDark) "dark" else "light")
-                }
-                val request = remember(avatarContent.url, credentials) {
-                    ImageRequest.Builder(context)
-                        .data(avatarContent.url)
-                        .diskCacheKey(avatarContent.diskCacheKey)
-                        .addHeader("Authorization", credentials)
-                        .crossfade(true)
-                        .listener(
-                            onSuccess = { _, result ->
-                                (result.drawable as? BitmapDrawable)?.bitmap?.let { bitmap ->
-                                    imageLoader.memoryCache?.set(aliasKey, MemoryCache.Value(bitmap))
-                                }
-                            }
-                        )
-                        .build()
-                }
-                val lastShownAvatar = remember(request) {
-                    imageLoader.memoryCache?.get(aliasKey)?.bitmap?.let { BitmapPainter(it.asImageBitmap()) }
-                }
-                AsyncImage(
-                    model = request,
-                    imageLoader = imageLoader,
-                    contentDescription = stringResource(R.string.avatar),
-                    contentScale = ContentScale.Crop,
-                    placeholder = lastShownAvatar,
-                    error = lastShownAvatar ?: painterResource(R.drawable.account_circle_96dp),
-                    modifier = modifier
-                )
-            }
-        }
-
-        is AvatarContent.Res -> {
-            if (isInPreview) {
-                Box(modifier = modifier.background(Color.LightGray))
-            } else {
-                AsyncImage(
-                    model = avatarContent.resId,
-                    contentDescription = stringResource(R.string.avatar),
-                    contentScale = ContentScale.Crop,
-                    modifier = modifier
-                )
-            }
-        }
-
-        AvatarContent.System -> {
-            if (isInPreview) {
-                Box(
-                    modifier = modifier.background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-            } else {
-                AndroidView(
-                    factory = { ctx ->
-                        ImageView(ctx).apply { loadSystemAvatar() }
-                    },
-                    modifier = modifier
-                )
-            }
-        }
-
-        AvatarContent.NoteToSelf -> {
-            if (isInPreview) {
-                Box(
-                    modifier = modifier.background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_note_to_self),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-            } else {
-                AndroidView(
-                    factory = { ctx ->
-                        ImageView(ctx).apply { loadNoteToSelfAvatar() }
-                    },
-                    modifier = modifier
-                )
-            }
-        }
     }
 }
 
@@ -519,75 +388,12 @@ private fun ConversationLastMessageRow(
 private fun UnreadBubble(model: ConversationModel, currentUser: User) {
     if (model.unreadMessages <= 0) return
 
-    val text = if (model.unreadMessages >= UNREAD_THRESHOLD) {
-        stringResource(R.string.tooManyUnreadMessages)
-    } else {
-        model.unreadMessages.toString()
-    }
-
-    val isOneToOne = model.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL
     val hasDmFlag = hasSpreedFeatureCapability(
         currentUser.capabilities?.spreedCapability,
         SpreedFeatures.DIRECT_MENTION_FLAG
     )
-    val outlined = model.unreadMention && hasDmFlag && !model.unreadMentionDirect && !isOneToOne
-
-    when {
-        outlined -> OutlinedUnreadChip(text = text)
-        isOneToOne || model.unreadMention -> FilledUnreadChip(text = text)
-        else -> GreyUnreadChip(text = text)
-    }
-}
-
-@Composable
-private fun FilledUnreadChip(text: String) {
-    Box(
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.onPrimary,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun OutlinedUnreadChip(text: String) {
-    Box(
-        modifier = Modifier
-            .border(UNREAD_BUBBLE_STROKE_DP.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun GreyUnreadChip(text: String) {
-    Box(
-        modifier = Modifier
-            .background(colorResource(R.color.conversation_unread_bubble), RoundedCornerShape(12.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = colorResource(R.color.conversation_unread_bubble_text),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    val style = unreadBadgeStyle(model, hasDmFlag) ?: return
+    UnreadCountBadge(count = model.unreadMessages, style = style)
 }
 
 @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount")
@@ -930,9 +736,10 @@ private fun mediaMessageLabels(msgType: ChatMessage.MessageType): Pair<Int, Int>
         else -> R.string.nc_sent_a_gif_you to R.string.nc_sent_a_gif
     }
 
+@Composable
 private fun authorPrefix(chatMessage: ChatMessage, currentUser: User): String =
     if (chatMessage.actorId == currentUser.userId) {
-        "You:"
+        stringResource(R.string.nc_formatted_message_you_prefix)
     } else {
         val name = chatMessage.actorDisplayName
         if (!name.isNullOrBlank()) "$name:" else ""

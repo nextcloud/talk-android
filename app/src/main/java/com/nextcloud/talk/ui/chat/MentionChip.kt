@@ -71,8 +71,13 @@ private const val CHIP_CHAR_WIDTH_EM = 0.56f
 private const val CHIP_SINGLE_LINE_HEIGHT_DP = 24f
 private const val CHIP_MULTILINE_HEIGHT_DP = 26f
 private const val CHIP_FALLBACK_FONT_SIZE_SP = 16f
+private const val CHIP_BACKGROUND_ALPHA = 0.1f
 
-private val chipVerticalPadding = 2.dp
+/** The padding above and below the avatar and name of a single line [MentionChip]. */
+val mentionChipVerticalPadding = 2.dp
+
+/** The width of a [MentionChip] besides its name: the paddings, the avatar and the gap between avatar and name. */
+val mentionChipFixedWidth = CHIP_FIXED_OVERHEAD_DP.dp
 private val multilineChipVerticalPadding = 3.dp
 
 data class MentionChipModel(
@@ -83,8 +88,20 @@ data class MentionChipModel(
     val isFederated: Boolean,
     val isSelfMention: Boolean,
     val isClickableUserMention: Boolean,
-    val avatarUrl: String?
-)
+    val avatarUrl: String?,
+    val avatarAuthHeader: String? = null
+) {
+    /** Whether the chip is shown in the primary color, see [isHighlightedMention]. */
+    val isHighlighted: Boolean
+        get() = isHighlightedMention(type, isSelfMention)
+}
+
+/** The background of a chip that isn't highlighted: a slight shade of whatever it is shown on. */
+@Composable
+fun mentionChipBackgroundColor(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = CHIP_BACKGROUND_ALPHA)
+
+/** Whether a mention is shown in the primary color, like in the web client: that of the user and of everyone. */
+fun isHighlightedMention(type: String, isSelfMention: Boolean): Boolean = isSelfMention || type == "call"
 
 fun parseMentionChipModel(
     key: String,
@@ -92,7 +109,9 @@ fun parseMentionChipModel(
     activeUserId: String?,
     activeUserBaseUrl: String?,
     roomToken: String?,
-    enableMentionClicks: Boolean = true
+    enableMentionClicks: Boolean = true,
+    authHeader: String? = null,
+    darkTheme: Boolean = false
 ): MentionChipModel? =
     messageParameters[key]
         ?.takeIf { it["type"] in mentionParameterTypes }
@@ -110,7 +129,8 @@ fun parseMentionChipModel(
                 mentionId = mentionId,
                 isFederated = isFederated,
                 activeUserBaseUrl = activeUserBaseUrl,
-                roomToken = roomToken
+                roomToken = roomToken,
+                darkTheme = darkTheme
             )
 
             MentionChipModel(
@@ -121,7 +141,8 @@ fun parseMentionChipModel(
                 isFederated = isFederated,
                 isSelfMention = isSelfMention,
                 isClickableUserMention = enableMentionClicks && type == "user" && !isSelfMention && !isFederated,
-                avatarUrl = avatarUrl
+                avatarUrl = avatarUrl,
+                avatarAuthHeader = authHeader.takeIf { mentionAvatarNeedsAuth(type, isFederated) }
             )
         }
 
@@ -132,7 +153,8 @@ fun resolveMentionAvatarUrl(
     mentionId: String,
     isFederated: Boolean,
     activeUserBaseUrl: String?,
-    roomToken: String?
+    roomToken: String?,
+    darkTheme: Boolean = false
 ): String? {
     val baseUrl = activeUserBaseUrl ?: return null
     return when {
@@ -140,17 +162,23 @@ fun resolveMentionAvatarUrl(
             baseUrl = baseUrl,
             token = roomToken,
             cloudId = mentionId,
-            darkTheme = 0,
+            darkTheme = if (darkTheme) 1 else 0,
             requestBigSize = false
         )
         // Guests and email participants have no avatar on the server, so nothing is requested for
         // them - their chip is drawn from resolveMentionCharacter instead, as on web
         type == "guest" || type == "email" -> null
+        // the mention of everyone shows the avatar of the conversation
+        type == "call" && !roomToken.isNullOrEmpty() ->
+            ApiUtils.getUrlForConversationAvatarWithVersion(1, baseUrl, roomToken, darkTheme, null)
         type == "call" || type == "user-group" || type == "circle" -> null
-        rawId.isNotEmpty() -> ApiUtils.getUrlForAvatar(baseUrl, rawId, false, false)
+        rawId.isNotEmpty() -> ApiUtils.getUrlForAvatar(baseUrl, rawId, false, darkTheme)
         else -> null
     }
 }
+
+/** Whether the avatar of a mention needs the credentials of the user: those of other servers and conversations. */
+fun mentionAvatarNeedsAuth(type: String, isFederated: Boolean): Boolean = isFederated || type == "call"
 
 fun resolveMentionFallbackIcon(mention: MentionChipModel): Int =
     when {
@@ -237,18 +265,18 @@ fun MentionChip(
             dimensionResource(R.dimen.chat_text_size).value.sp
         }
     }
-    val backgroundColor = if (mention.isSelfMention) {
+    val backgroundColor = if (mention.isHighlighted) {
         viewThemeUtils.getColorScheme(context).primary
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest
+        mentionChipBackgroundColor()
     }
-    val textColor = if (mention.isSelfMention) {
+    val textColor = if (mention.isHighlighted) {
         viewThemeUtils.getColorScheme(context).onPrimary
     } else {
         MaterialTheme.colorScheme.onSurface
     }
     val fallbackIcon = resolveMentionFallbackIcon(mention)
-    val verticalPadding = if (isMultilineLayout) multilineChipVerticalPadding else chipVerticalPadding
+    val verticalPadding = if (isMultilineLayout) multilineChipVerticalPadding else mentionChipVerticalPadding
     val chipContentDescription = if (mention.isClickableUserMention) {
         stringResource(R.string.mention_open_chat_with, mention.name)
     } else {
@@ -314,7 +342,9 @@ fun MentionChipIcon(mention: MentionChipModel, fallbackIcon: Int) {
 
         mention.avatarUrl != null -> {
             val context = LocalContext.current
-            val loadedImage = remember(mention.avatarUrl) { loadImage(mention.avatarUrl, context, fallbackIcon) }
+            val loadedImage = remember(mention.avatarUrl, mention.avatarAuthHeader) {
+                loadImage(mention.avatarUrl, context, fallbackIcon, mention.avatarAuthHeader)
+            }
             AsyncImage(model = loadedImage, contentDescription = null, modifier = Modifier.size(mentionAvatarSize))
         }
 

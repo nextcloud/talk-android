@@ -32,6 +32,7 @@
         android:name="android.permission.GET_ACCOUNTS"
         android:maxSdkVersion="22" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -54,6 +55,8 @@
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.MANAGE_ACCOUNTS" />
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
 
     <uses-permission
         android:name="android.permission.USE_CREDENTIALS"
@@ -242,9 +245,12 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:showOnLockScreen="true"
+            android:showWhenLocked="true"
             android:supportsPictureInPicture="true"
             android:taskAffinity=".call"
-            android:theme="@style/AppTheme.CallLauncher" />
+            android:theme="@style/AppTheme.CallLauncher"
+            android:turnScreenOn="true"
+            tools:ignore="UnusedAttribute" />
 
         <activity
             android:name=".fullscreenfile.FullScreenTextViewerActivity"
@@ -408,7 +414,7 @@
         <service
             android:name=".services.CallForegroundService"
             android:exported="false"
-            android:foregroundServiceType="microphone|camera|mediaProjection" />
+            android:foregroundServiceType="phoneCall|microphone|camera|mediaProjection" />
 
         <service android:name=".services.UnifiedPushService"
             android:exported="false">

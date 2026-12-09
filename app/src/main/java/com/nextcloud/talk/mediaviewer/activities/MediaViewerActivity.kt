@@ -49,6 +49,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 @AutoInjector(NextcloudTalkApplication::class)
 class MediaViewerActivity : BaseActivity() {
 
+    override val showsStatusBanner: Boolean
+        get() = false
+
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
 
@@ -125,13 +128,13 @@ class MediaViewerActivity : BaseActivity() {
     }
 
     private fun showSaveDialog(item: MediaViewerItem, localPath: String) {
-        val safeFile = FileUtils.resolveSharedAttachmentFile(cacheDir, File(localPath).name)
+        val safeFile = FileUtils.resolveSharedAttachmentFile(cacheDir, item.fileId, File(localPath).name)
         if (safeFile == null) {
             logger.e(TAG, "Refused to save file with unsafe name: ${File(localPath).name}")
             Snackbar.make(window.decorView, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
             return
         }
-        val saveFragment: DialogFragment = SaveToStorageDialogFragment.newInstance(safeFile.name)
+        val saveFragment: DialogFragment = SaveToStorageDialogFragment.newInstance(safeFile.name, item.fileId)
         saveFragment.show(supportFragmentManager, SaveToStorageDialogFragment.TAG)
     }
 

@@ -13,7 +13,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
     id("com.android.built-in-kotlin")
     id("com.android.legacy-kapt")
-    id("com.google.devtools.ksp") version "2.3.12"
+    id("com.google.devtools.ksp") version "2.3.14"
     id("com.android.application")
     id("kotlin-parcelize")
     id("com.github.spotbugs")
@@ -28,7 +28,7 @@ val coilKtVersion = "2.7.0"
 val daggerVersion = "2.60.1"
 val emojiVersion = "1.7.0"
 val fidoVersion = "4.1.0-patch2"
-val lifecycleVersion = "2.11.0"
+val lifecycleVersion = "2.11.1"
 val maplibreComposeVersion = "0.20.0"
 val okhttpVersion = "5.5.1"
 val markwonVersion = "4.6.2"
@@ -43,7 +43,11 @@ val coroutinesVersion = "1.11.0"
 val mockitoKotlinVersion = "6.4.0"
 
 android {
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     namespace = "com.nextcloud.talk"
 
@@ -56,13 +60,13 @@ android {
             providers.gradleProperty("NC_TEST_SERVER_PASSWORD").getOrElse("")
 
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // mayor.minor.hotfix.increment (for increment: 01-50=Alpha / 51-89=RC / 90-99=stable)
         // xx   .xxx  .xx    .xx
-        versionCode = 260000003
-        versionName = "26.0.0 Alpha 03"
+        versionCode = 260000010
+        versionName = "26.0.0 Alpha 10"
 
         vectorDrawables.useSupportLibrary = true
 
@@ -108,6 +112,12 @@ android {
             // Gradle's 512m default is too small for the Robolectric suites
             it.maxHeapSize = "2g"
             it.testLogging.events("started", "failed", "skipped")
+            // Robolectric downloads its Android SDK jars itself, from Maven Central unless told otherwise. Take
+            // them from the mirror the build uses too, see build.gradle; Robolectric checks their SHA-512.
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2/"
+            )
         }
         unitTests.isReturnDefaultValues = true
     }
@@ -197,6 +207,7 @@ dependencies {
     constraints {
         implementation("com.google.guava:guava:33.7.2-android")
     }
+    implementation("androidx.core:core-telecom:1.0.0")
     implementation("androidx.media3:media3-session:1.11.1")
     kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:$kotlinVersion")
     androidTestImplementation("androidx.room:room-testing-android:$roomVersion")
@@ -213,7 +224,7 @@ dependencies {
 
     implementation(fileTree(mapOf("include" to listOf("*"), "dir" to "libs")))
 
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion")
 
@@ -232,7 +243,7 @@ dependencies {
     implementation("com.github.bitfireAT:dav4jvm:2.1.3") {
         exclude(group = "org.ogce", module = "xpp3") // Android comes with its own XmlPullParser
     }
-    implementation("org.conscrypt:conscrypt-android:2.7.0")
+    implementation("org.conscrypt:conscrypt-android:2.9.0")
     implementation("com.github.nextcloud-deps:qrcodescanner:0.1.2.4") // "com.github.blikoon:QRCodeScanner:0.1.2"
 
     implementation("androidx.exifinterface:exifinterface:1.4.2")
@@ -245,6 +256,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:$lifecycleVersion")
 
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.browser:browser:1.10.0")
 
     implementation("io.reactivex.rxjava2:rxandroid:2.1.1")
     implementation("io.reactivex.rxjava2:rxjava:2.2.21")
@@ -254,13 +266,14 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:$okhttpVersion")
 
     implementation("com.bluelinelabs:logansquare:1.3.7")
-    implementation("com.fasterxml.jackson.core:jackson-core:2.22.4")
+    implementation("com.fasterxml.jackson.core:jackson-core:2.23.0")
     kapt("com.bluelinelabs:logansquare-compiler:1.3.7")
 
     implementation("com.squareup.retrofit2:retrofit:$retrofit2Version")
     implementation("com.squareup.retrofit2:adapter-rxjava2:$retrofit2Version")
     implementation("com.squareup.retrofit2:converter-gson:$retrofit2Version")
     implementation("de.mannodermaus.retrofit2:converter-logansquare:1.4.1")
+    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:$retrofit2Version")
 
     implementation("com.google.dagger:dagger:$daggerVersion")
     kapt("com.google.dagger:dagger-compiler:$daggerVersion")
@@ -278,14 +291,13 @@ dependencies {
     implementation("androidx.room:room-ktx:$roomVersion")
 
     implementation("org.parceler:parceler-api:$parcelerVersion")
-    implementation("org.apache.commons:commons-lang3:3.21.0")
+    implementation("org.apache.commons:commons-lang3:3.22.0")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
     implementation("joda-time:joda-time:2.15.0")
     implementation("io.coil-kt:coil:$coilKtVersion")
     implementation("io.coil-kt:coil-gif:$coilKtVersion")
     implementation("io.coil-kt:coil-svg:$coilKtVersion")
     implementation("io.coil-kt:coil-compose:$coilKtVersion")
-    implementation("com.github.natario1:Autocomplete:1.1.0")
 
     implementation("com.github.nextcloud-deps.hwsecurity:hwsecurity-fido:$fidoVersion")
     implementation("com.github.nextcloud-deps.hwsecurity:hwsecurity-fido2:$fidoVersion")
@@ -306,11 +318,9 @@ dependencies {
     implementation("io.noties.markwon:ext-tasklist:$markwonVersion")
     implementation("io.noties.markwon:ext-tables:$markwonVersion")
 
-    // Computer Vision - for background effects during video calls (gplay only; generic/F-Droid
-    // build excludes this because it transitively pulls in com.google.firebase:firebase-encoders*
-    // via datatransport, which F-Droid's APK scanner rejects)
-    "gplayImplementation"("com.google.mediapipe:tasks-vision:0.10.26")
-    implementation("io.github.crow-misia.libyuv:libyuv-android:0.43.2")
+    // Computer Vision - for background effects during video calls (gplay only for now)
+    "gplayImplementation"("com.google.ai.edge.litert:litert:1.4.2")
+    implementation("io.github.crow-misia.libyuv:libyuv-android:0.44.0")
 
     // Avatar picker
     implementation("com.github.nextcloud-deps:ImagePicker:2.1.0.2")
@@ -332,19 +342,19 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("androidx.sharetarget:sharetarget:1.2.0")
     implementation("androidx.activity:activity-ktx:1.13.0")
-    implementation("com.github.nextcloud.android-common:ui:0.34.0")
-    implementation("com.github.nextcloud.android-common:core:0.34.0")
+    implementation("com.github.nextcloud.android-common:ui:580a84868ae2af10b2ace13dadc083f166047493")
+    implementation("com.github.nextcloud.android-common:core:580a84868ae2af10b2ace13dadc083f166047493")
     implementation("com.github.nextcloud-deps:android-talk-webrtc:155.8059.1")
     implementation("com.github.nextcloud-releases:talk-clients-vodozemac:0.0.2")
 
     "gplayImplementation"("com.google.android.gms:play-services-base:18.11.1")
-    "gplayImplementation"("com.google.firebase:firebase-messaging:26.0.1")
+    "gplayImplementation"("com.google.firebase:firebase-messaging:26.0.2")
 
-    implementation("org.unifiedpush.android:connector:3.3.5")
+    implementation("org.unifiedpush.android:connector:3.3.6")
     "genericImplementation"("org.unifiedpush.android:embedded-fcm-distributor:3.1.0")
 
     // compose
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.material:material-icons-extended")
@@ -355,6 +365,7 @@ dependencies {
     // tests
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.12.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4:1.12.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     testImplementation("junit:junit:4.13.2")
@@ -377,7 +388,7 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-accessibility:$espressoVersion")
     androidTestImplementation("androidx.test.espresso:espresso-intents:$espressoVersion")
 
-    androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
     testImplementation("org.mockito.kotlin:mockito-kotlin:$mockitoKotlinVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion")
 
@@ -388,10 +399,10 @@ dependencies {
     testImplementation("com.squareup.okhttp3:mockwebserver3:$okhttpVersion")
     testImplementation("com.squareup.okhttp3:okhttp-tls:$okhttpVersion")
     testImplementation("com.google.dagger:hilt-android-testing:2.60.1")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     // conscrypt-android provides Android JNI libs only; the openjdk-uber variant bundles
     // JVM host natives so Robolectric can initialise the security provider without crashing.
-    testImplementation("org.conscrypt:conscrypt-openjdk-uber:2.7.0")
+    testImplementation("org.conscrypt:conscrypt-openjdk-uber:2.8.0")
 }
 
 tasks.register<Copy>("installGitHooks") {

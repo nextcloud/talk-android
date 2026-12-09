@@ -46,6 +46,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import autodagger.AutoInjector
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.nextcloud.android.common.core.utils.AccountNameUtils
 import com.nextcloud.android.common.core.utils.ecosystem.AccountReceiverCallback
 import com.nextcloud.android.common.core.utils.ecosystem.EcosystemManager
 import com.nextcloud.talk.R
@@ -76,6 +77,7 @@ import com.nextcloud.talk.conversationlist.viewmodels.ConversationsListViewModel
 import com.nextcloud.talk.conversationtags.viewmodels.ConversationTagsViewModel
 import com.nextcloud.talk.dagger.modules.assistedViewModels
 import com.nextcloud.talk.data.network.NetworkMonitor
+import com.nextcloud.talk.data.network.ServerConnectionInterceptor
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.events.ConversationsListFetchDataEvent
 import com.nextcloud.talk.events.EventStatus
@@ -97,6 +99,7 @@ import com.nextcloud.talk.ui.dialog.FilterConversationFragment
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.MENTION
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.UNREAD
+import com.nextcloud.talk.utils.AccountUtils
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.AppTasks
 import com.nextcloud.talk.utils.BrandingUtils
@@ -126,6 +129,7 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_HIDE_SOURCE_ROOM
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_MSG_FLAG
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_MSG_TEXT
+import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FORWARD_MSG_TEXTS
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_INTERNAL_USER_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_IS_BREAKOUT_ROOM
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_IS_MODERATOR
@@ -133,6 +137,7 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_RECORDING_STATE
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SCROLL_TO_NOTIFICATION_CATEGORY
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SHARED_TEXT
+import com.nextcloud.talk.utils.permissions.LocalNetworkPermission
 import com.nextcloud.talk.utils.permissions.PlatformPermissionUtil
 import com.nextcloud.talk.utils.power.PowerManagerUtils
 import com.nextcloud.talk.utils.setExpeditedIfSupported
@@ -204,11 +209,15 @@ class ConversationsListActivity : BaseActivity() {
     }
 
     private lateinit var currentUser: User
+    private val localNetworkPermission = LocalNetworkPermission(this, { viewThemeUtils })
+
+    // checked when the list is created, not again when it is recreated, e.g. after a rotation
+    private var isLocalNetworkCheckDue = false
     private val snackbarHostState = SnackbarHostState()
-    private val isMaintenanceModeState = MutableStateFlow(false)
     private val showUnreadBubbleState = MutableStateFlow(false)
     private val isFabVisibleState = MutableStateFlow(true)
     private val showNotificationWarningState = MutableStateFlow(false)
+    private val showEcosystemState = MutableStateFlow(false)
     private val isRefreshingState = MutableStateFlow(false)
     private val showAccountDialogState = MutableStateFlow(false)
 
@@ -225,6 +234,7 @@ class ConversationsListActivity : BaseActivity() {
     private val hasMultipleAccountsState = MutableStateFlow(false)
     private val showShareToScreen get() = showShareToScreenState.value
     private val forwardMessage get() = forwardMessageState.value
+    private val isPickingConversation get() = forwardMessage || isShare(intent)
     private var filesToShare: ArrayList<String>? = null
     private var selectedConversation: ConversationModel? = null
     private var textToPaste: String? = ""
@@ -261,14 +271,22 @@ class ConversationsListActivity : BaseActivity() {
     // here would leave the app. Instead leave the forward mode and return to the source chat.
     private fun cancelForwarding() {
         val sourceRoomToken = intent.getStringExtra(KEY_FORWARD_HIDE_SOURCE_ROOM)
-        intent.removeExtra(KEY_FORWARD_MSG_FLAG)
-        intent.removeExtra(KEY_FORWARD_MSG_TEXT)
-        intent.removeExtra(KEY_FORWARD_HIDE_SOURCE_ROOM)
-        forwardMessageState.value = false
-        conversationsListViewModel.setHideRoomToken(null)
+        endForwarding()
         if (sourceRoomToken != null) {
             startActivity(ChatActivity.createIntent(context, currentUser.id!!, sourceRoomToken))
         }
+    }
+
+    // the extras are removed as well, so that a recreation or the next resume doesn't bring back the forward mode or
+    // keep hiding the source chat
+    private fun endForwarding() {
+        intent.removeExtra(KEY_FORWARD_MSG_FLAG)
+        intent.removeExtra(KEY_FORWARD_MSG_TEXT)
+        intent.removeExtra(KEY_FORWARD_MSG_TEXTS)
+        intent.removeExtra(KEY_FORWARD_HIDE_SOURCE_ROOM)
+        forwardMessageState.value = false
+        conversationsListViewModel.setHideRoomToken(null)
+        conversationsListViewModel.setIsSearchActive(false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -444,6 +462,10 @@ class ConversationsListActivity : BaseActivity() {
     private fun showNewIntent(intent: Intent) {
         setIntent(intentOfAccount(this, intent, currentUser.id))
         forwardMessageState.value = intent.getBooleanExtra(KEY_FORWARD_MSG_FLAG, false)
+        // a search left open would hide that a conversation is to be picked now
+        if (isPickingConversation) {
+            conversationsListViewModel.setIsSearchActive(false)
+        }
         conversationsListViewModel.setHideRoomToken(intent.getStringExtra(KEY_FORWARD_HIDE_SOURCE_ROOM))
         handleEcoSystemIntent(intent)
     }
@@ -454,9 +476,8 @@ class ConversationsListActivity : BaseActivity() {
             credentials = credentials ?: "",
             showLogo = BrandingUtils.isOriginalNextcloudClient(applicationContext),
             viewThemeUtils = viewThemeUtils,
-            isShowEcosystem = appPreferences.isShowEcosystem && !resources.getBoolean(R.bool.is_branded_client),
+            showEcosystemFlow = showEcosystemState,
             snackbarHostState = snackbarHostState,
-            isMaintenanceModeFlow = isMaintenanceModeState,
             isOnlineFlow = networkMonitor.isOnline,
             showUnreadBubbleFlow = showUnreadBubbleState,
             isFabVisibleFlow = isFabVisibleState,
@@ -481,7 +502,6 @@ class ConversationsListActivity : BaseActivity() {
             onContactClick = { contactsViewModel.createRoom(ROOM_TYPE_ONE_ONE, null, it.actorId!!, null) },
             onLoadMoreClick = { conversationsListViewModel.loadMoreMessages(context) },
             onRefresh = {
-                isMaintenanceModeState.value = false
                 isRefreshingState.value = true
                 appPreferences.setConversationListPositionAndOffset(0, 0)
                 fetchRooms(forceFullSync = true)
@@ -556,22 +576,16 @@ class ConversationsListActivity : BaseActivity() {
         ecosystemManager.receiveAccount(
             intent,
             object : AccountReceiverCallback {
-                @SuppressLint("UseKtx")
                 override fun onAccountReceived(accountName: String) {
-                    val baseUrl = accountName.substringAfterLast("@")
-                    val trimmedAccountName = accountName.substringBeforeLast("@")
                     lifecycleScope.launch {
-                        val users = userManager.getUsers()
-                        val user = users.firstOrNull { user ->
-                            user.username == trimmedAccountName && baseUrl == user.baseUrl?.toUri()?.host
-                        }
+                        val user = AccountUtils.findUserForFilesAccount(context, accountName, userManager.getUsers())
                         if (user != null && userManager.setUserAsActive(user)) {
                             startActivity(createInPlaceAccountSwitchIntent(context, user.id!!))
                         } else {
                             showSnackbar(getString(R.string.nc_no_account_found))
                         }
                     }
-                    Log.d(TAG, trimmedAccountName)
+                    Log.d(TAG, AccountNameUtils.getUserPart(accountName))
                 }
 
                 override fun onAccountError(reason: String) {
@@ -584,12 +598,27 @@ class ConversationsListActivity : BaseActivity() {
     @SuppressLint("InlinedApi")
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
+        isLocalNetworkCheckDue = savedInstanceState == null
 
         // handle notification permission on API level >= 33
         if (needsPostNotificationsPermission()) {
             requestPermissions(
                 arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                 REQUEST_POST_NOTIFICATIONS_PERMISSION
+            )
+        } else {
+            checkLocalNetworkPermission()
+        }
+    }
+
+    // Accounts added before the local network permission existed, or a server that only resolves to the local
+    // network at home, never went through the check on server selection. The chat also connects to the signaling
+    // server of a high-performance backend, which can be on the local network behind a public server.
+    private fun checkLocalNetworkPermission() {
+        if (isLocalNetworkCheckDue && ::currentUser.isInitialized) {
+            isLocalNetworkCheckDue = false
+            localNetworkPermission.ensure(
+                listOf(currentUser.baseUrl, currentUser.externalSignalingServer?.externalSignalingServer)
             )
         }
     }
@@ -612,7 +641,6 @@ class ConversationsListActivity : BaseActivity() {
     private fun switchToDefaultAccountIfChanged() {
         if (isRelaunching) return
         val defaultUserId = defaultAccountProvider.getDefaultUserBlocking()?.id ?: return
-        val isPickingConversation = forwardMessage || isShare(intent)
         if (defaultUserId != currentUser.id && !isPickingConversation) {
             relaunchForAccount(defaultUserId, createIntent(this))
         }
@@ -630,6 +658,9 @@ class ConversationsListActivity : BaseActivity() {
         }
 
         showNotificationWarningState.value = shouldShowNotificationWarning()
+        // may have been changed in the settings meanwhile
+        val isBrandedClient = resources.getBoolean(R.bool.is_branded_client)
+        showEcosystemState.value = appPreferences.isShowEcosystem && !isBrandedClient
         showShareToScreenState.value = isShare(intent)
 
         takeConversationOfShortcut()
@@ -900,7 +931,7 @@ class ConversationsListActivity : BaseActivity() {
     }
 
     private fun handleConversationLongClick(model: ConversationModel) {
-        if (!showShareToScreen && networkMonitor.isOnline.value) {
+        if (!isPickingConversation && networkMonitor.isOnline.value) {
             conversationsListViewModel.setSelectedConversationForOps(model)
         }
     }
@@ -1023,7 +1054,8 @@ class ConversationsListActivity : BaseActivity() {
             when (throwable.code()) {
                 HTTP_UNAUTHORIZED -> handleUnauthorized()
                 HTTP_CLIENT_UPGRADE_REQUIRED -> showOutdatedClientDialog()
-                HTTP_SERVICE_UNAVAILABLE -> showServiceUnavailableDialog(throwable)
+                // The status banner of BaseActivity shows the maintenance mode.
+                HTTP_SERVICE_UNAVAILABLE -> if (!isMaintenanceMode(throwable)) showErrorDialog()
                 else -> {
                     Log.e(TAG, "Http Exception in ConversationListActivity", throwable)
                     showErrorDialog()
@@ -1150,9 +1182,17 @@ class ConversationsListActivity : BaseActivity() {
                     showSnackbar(getString(R.string.send_to_forbidden))
                 }
             } else if (forwardMessage) {
-                if (hasChatPermission && !isReadOnlyConversation(selectedConversation!!)) {
-                    openConversation(intent.getStringExtra(KEY_FORWARD_MSG_TEXT))
-                    forwardMessageState.value = false
+                if (hasChatPermission &&
+                    !isReadOnlyConversation(selectedConversation!!) &&
+                    !shouldShowLobby(selectedConversation!!)
+                ) {
+                    if (openConversation(
+                            intent.getStringExtra(KEY_FORWARD_MSG_TEXT),
+                            intent.getStringArrayListExtra(KEY_FORWARD_MSG_TEXTS)
+                        )
+                    ) {
+                        endForwarding()
+                    }
                 } else {
                     showSnackbar(getString(R.string.send_to_forbidden))
                 }
@@ -1240,7 +1280,7 @@ class ConversationsListActivity : BaseActivity() {
         if (FileUtils.isTrustedShareUri(uri, this)) {
             filesToShare!!.add(uri.toString())
         } else {
-            Log.w(TAG, "Rejecting untrusted uri from share intent: $uri")
+            Log.w(TAG, "Rejecting untrusted uri from share intent.")
         }
     }
 
@@ -1283,6 +1323,7 @@ class ConversationsListActivity : BaseActivity() {
                             "Or permission is already denied and android decided to not offer the dialog."
                     )
                 }
+                checkLocalNetworkPermission()
             }
         }
     }
@@ -1402,16 +1443,20 @@ class ConversationsListActivity : BaseActivity() {
         }
     }
 
-    private fun openConversation(textToPaste: String? = "") {
+    /** Opens the selected conversation, returning false if it can't be opened during the current call. */
+    private fun openConversation(textToPaste: String? = "", messagesToSend: ArrayList<String>? = null): Boolean {
         if (CallActivity.active &&
             !ApplicationWideCurrentRoomHolder.getInstance().isCurrentRoom(selectedConversation!!.token, currentUser.id)
         ) {
             showSnackbar(context.getString(R.string.restrict_join_other_room_while_call))
-            return
+            return false
         }
 
         val bundle = Bundle()
         bundle.putString(KEY_SHARED_TEXT, textToPaste)
+        if (!messagesToSend.isNullOrEmpty()) {
+            bundle.putStringArrayList(BundleKeys.KEY_SHARED_MSG_TEXTS, messagesToSend)
+        }
         if (!filesToShare.isNullOrEmpty()) {
             bundle.putStringArrayList(BundleKeys.KEY_SHARED_FILE_PATHS, filesToShare)
         }
@@ -1427,6 +1472,7 @@ class ConversationsListActivity : BaseActivity() {
         }
 
         clearIntentAction()
+        return true
     }
 
     /**
@@ -1802,13 +1848,8 @@ class ConversationsListActivity : BaseActivity() {
         )
     }
 
-    private fun showServiceUnavailableDialog(httpException: HttpException) {
-        if (httpException.response()?.headers()?.get(MAINTENANCE_MODE_HEADER_KEY) == "1") {
-            isMaintenanceModeState.value = true
-        } else {
-            showErrorDialog()
-        }
-    }
+    private fun isMaintenanceMode(httpException: HttpException): Boolean =
+        ServerConnectionInterceptor.isMaintenanceMode(httpException.code(), httpException.response()?.headers())
 
     private fun showServerEOLDialog() {
         val dialogBuilder = MaterialAlertDialogBuilder(this)
@@ -1989,6 +2030,7 @@ class ConversationsListActivity : BaseActivity() {
                 intent.removeExtra(KEY_ROOM_TOKEN)
                 intent.removeExtra(KEY_FORWARD_MSG_FLAG)
                 intent.removeExtra(KEY_FORWARD_MSG_TEXT)
+                intent.removeExtra(KEY_FORWARD_MSG_TEXTS)
                 intent.removeExtra(KEY_FORWARD_HIDE_SOURCE_ROOM)
             }
         }
@@ -2040,7 +2082,6 @@ class ConversationsListActivity : BaseActivity() {
         const val CLIENT_UPGRADE_MARKET_LINK = "market://details?id="
         const val CLIENT_UPGRADE_GPLAY_LINK = "https://play.google.com/store/apps/details?id="
         const val HTTP_SERVICE_UNAVAILABLE = 503
-        const val MAINTENANCE_MODE_HEADER_KEY = "X-Nextcloud-Maintenance-Mode"
         const val REQUEST_POST_NOTIFICATIONS_PERMISSION = 111
         const val DAYS_FOR_NOTIFICATION_WARNING = 5L
         const val NOTIFICATION_WARNING_DATE_NOT_SET = 0L

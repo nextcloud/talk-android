@@ -80,14 +80,6 @@ interface ChatMessageRepository : LifecycleAwareManager {
     suspend fun updateLocalReadState(lastReadMessage: Int)
 
     /**
-     * Like [updateLocalReadState], but for a marker that cannot be sent yet (an own message is still on its
-     * way): only the unread count of the conversation entry is lowered, the stored read marker stays the
-     * one the server knows and no pending marker is registered. So the server stays the authority for the
-     * read state, and the marker is still sent as soon as the own message is confirmed or failed.
-     */
-    suspend fun updateLocalUnreadCountOnly(lastReadMessage: Int)
-
-    /**
      * Writes the local read state for a message the user marked as unread: the read marker moves back
      * to [lastReadMessage] and the conversation keeps at least one unread message until the server
      * reports its own unread state.
@@ -132,7 +124,15 @@ interface ChatMessageRepository : LifecycleAwareManager {
 
     fun observeParentMessages(parentIds: List<Long>): Flow<List<ChatMessage>>
 
-    suspend fun getNumberOfThreadReplies(threadId: Long): Int
+    /**
+     * Writes reply counts, keyed by thread id, into the cached root messages of those threads.
+     */
+    suspend fun updateThreadReplies(threadReplies: Map<Long, Int>)
+
+    /**
+     * Emits the highest reply count stored on the cached messages of [threadId], or null while none is cached.
+     */
+    fun observeThreadReplies(internalConversationId: String, threadId: Long): Flow<Int?>
 
     @Suppress("LongParameterList")
     suspend fun sendChatMessage(
@@ -221,7 +221,12 @@ interface ChatMessageRepository : LifecycleAwareManager {
 
     suspend fun editTempChatMessage(message: ChatMessage, editedMessageText: String): Flow<Boolean>
 
-    suspend fun sendUnsentChatMessages(credentials: String, url: String)
+    /**
+     * Prepares the unsent temporary text messages of this conversation to be handed to
+     * SendMessageWorker again: FAILED messages are set back to PENDING. Does not itself send anything.
+     * Returns the reference ids of the PENDING messages, oldest first.
+     */
+    suspend fun markUnsentMessagesForResend(): List<String>
 
     suspend fun deleteTempMessage(chatMessage: ChatMessage)
 

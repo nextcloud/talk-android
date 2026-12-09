@@ -22,7 +22,6 @@ import com.nextcloud.talk.data.database.model.ChatMessageEntity
 import com.nextcloud.talk.data.database.model.SendStatus
 import com.nextcloud.talk.data.network.NetworkMonitor
 import com.nextcloud.talk.data.user.model.User
-import com.nextcloud.talk.extensions.toIntOrZero
 import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
@@ -35,7 +34,9 @@ import com.nextcloud.talk.utils.message.SendMessageUtils
 import com.nextcloud.talk.utils.optimisticAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,6 +85,23 @@ class OfflineFirstChatRepository @Inject constructor(
             val timestamp = maxOf(System.currentTimeMillis() / MILLIES, lastPlaceholderTimestampSeconds + 1)
             lastPlaceholderTimestampSeconds = timestamp
             timestamp
+        }
+
+    // Temporary text messages are keyed in the UI by their id and sorted by "timestamp ASC, id ASC" (ChatMessagesDao),
+    // so messages added within the same second, as in a forward of several messages, need distinct ids that grow in
+    // the order of the calls. The time of day counts up for that and becomes the id in createChatMessageEntity.
+    private var lastTemporaryTimeOfDayMillis = 0
+
+    private fun nextTemporaryTimeOfDayMillis(timeOfDayMillis: Int): Int =
+        synchronized(this) {
+            val last = lastTemporaryTimeOfDayMillis
+            val next = if (timeOfDayMillis <= last && last - timeOfDayMillis < TEMPORARY_ID_CLASH_WINDOW_MILLIS) {
+                last + 1
+            } else {
+                timeOfDayMillis
+            }
+            lastTemporaryTimeOfDayMillis = next
+            next
         }
 
     override val messageFlow:
@@ -140,9 +158,8 @@ class OfflineFirstChatRepository @Inject constructor(
 
     private var newXChatLastCommonRead: Int? = null
 
-    // written on the main thread by handleOnPause/handleOnResume, read from fetch and polling coroutines
-    @Volatile
-    private var itIsPaused = false
+    // written on the main thread by handleOnPause/handleOnResume, read and observed by fetch and polling coroutines
+    private val isPaused = MutableStateFlow(false)
 
     lateinit var internalConversationId: String
     private lateinit var roomToken: String
@@ -296,50 +313,57 @@ class OfflineFirstChatRepository @Inject constructor(
     suspend fun initLongPolling() {
         Log.d(TAG, "---- initLongPolling ------------")
 
-        val initialMessageId = chatBlocksDao.getNewestMessageIdFromChatBlocks(internalConversationId, threadId)
-        Log.d(TAG, "initialMessageId for initLongPolling: $initialMessageId")
-
-        var fieldMap = getFieldMap(
-            lookIntoFuture = true,
-            // timeout for first longpoll is 0, so "unread message" info is not shown if there were
-            // initially no messages but someone writes us in the first 30 seconds.
-            timeout = 0,
-            includeLastKnown = false,
-            lastKnown = initialMessageId.toInt()
-        )
-
+        // timeout for first longpoll is 0, so "unread message" info is not shown if there were
+        // initially no messages but someone writes us in the first 30 seconds.
+        var timeout = 0
         var failureDelayMillis = LONG_POLLING_FAILURE_INITIAL_DELAY
 
         while (true) {
-            if (!networkMonitor.isOnline.value || itIsPaused) {
-                failureDelayMillis = LONG_POLLING_FAILURE_INITIAL_DELAY
-                delay(HALF_SECOND)
-            } else {
-                // sync database with server
-                // (This is a long blocking call because long polling (lookIntoFuture and timeout) is set)
-                Log.d(TAG, "Starting online request for long polling")
-                val outcome = syncer.pullAndPersistMessages(syncTarget, fieldMap, syncEvents)
+            // A paused chat opens no new request. One that is already open is not cancelled: the server keeps
+            // processing a cancelled long poll until its timeout, so cancelling it on every pause, e.g. on each
+            // rotation, only piles up requests on the server.
+            isPaused.first { paused -> !paused }
 
+            // checked right before the request, as the device may have gone offline during the pause or the backoff
+            if (!networkMonitor.isOnline.value) {
+                failureDelayMillis = LONG_POLLING_FAILURE_INITIAL_DELAY
+                networkMonitor.isOnline.first { isOnline -> isOnline }
+                // the chat may have been paused meanwhile
+                continue
+            }
+
+            val newestMessage = chatBlocksDao.getNewestMessageIdFromChatBlocks(internalConversationId, threadId)
+            val fieldMap = getFieldMap(
+                lookIntoFuture = true,
+                timeout = timeout,
+                includeLastKnown = false,
+                lastKnown = newestMessage.toInt()
+            )
+
+            // sync database with server
+            // (This is a long blocking call because long polling (lookIntoFuture and timeout) is set)
+            Log.d(TAG, "Starting online request for long polling after message $newestMessage")
+            val outcome = try {
+                // a failed request is not retried while the chat is paused or the device is offline, the loop waits
+                // for the resume or the network instead
+                syncer.pullAndPersistMessages(syncTarget, fieldMap, syncEvents) {
+                    !isPaused.value && networkMonitor.isOnline.value
+                }
+            } catch (e: CancellationException) {
+                // a cancellation of the polling itself is rethrown, any other CancellationException is a failed
+                // request that must not stop the polling
+                currentCoroutineContext().ensureActive()
+                Log.e(TAG, "Long polling request failed", e)
+                ChatMessageSyncer.SYNC_FAILED
+            }
+            if (outcome.syncFailed) {
                 // A failed request returns right away, e.g. with rejected credentials, which the server counts as a
                 // failed login. Without waiting, the next requests would follow at once until the server throttles.
-                failureDelayMillis = if (outcome.syncFailed) {
-                    waitAfterFailedRequest(failureDelayMillis)
-                } else {
-                    LONG_POLLING_FAILURE_INITIAL_DELAY
-                }
-
-                val newestMessage = chatBlocksDao.getNewestMessageIdFromChatBlocks(
-                    internalConversationId,
-                    threadId
-                ).toInt()
-
-                // update field map vars for next cycle
-                fieldMap = getFieldMap(
-                    lookIntoFuture = true,
-                    timeout = 30,
-                    includeLastKnown = false,
-                    lastKnown = newestMessage
-                )
+                // It is repeated as it was, so a failed first long poll keeps its timeout of 0.
+                failureDelayMillis = waitAfterFailedRequest(failureDelayMillis)
+            } else {
+                timeout = LONG_POLLING_TIMEOUT_SECONDS
+                failureDelayMillis = LONG_POLLING_FAILURE_INITIAL_DELAY
             }
         }
     }
@@ -367,7 +391,7 @@ class OfflineFirstChatRepository @Inject constructor(
 
         while (true) {
             delay(INSURANCE_REQUEST_DELAY)
-            if (itIsPaused) {
+            if (isPaused.value) {
                 // ChatViewModel.onResume fetches right away when the chat comes back to the foreground
                 Log.d(TAG, "skip insurance request while paused")
                 continue
@@ -420,7 +444,7 @@ class OfflineFirstChatRepository @Inject constructor(
             fromMessageId = lastHttpSyncedMessageId,
             limit = 200,
             lastCommonRead = newXChatLastCommonRead,
-            markNotificationsAsRead = !itIsPaused,
+            markNotificationsAsRead = !isPaused.value,
             events = syncEvents
         )
         return outcome.persistedNewMessages
@@ -428,10 +452,6 @@ class OfflineFirstChatRepository @Inject constructor(
 
     override suspend fun updateLocalReadState(lastReadMessage: Int) {
         conversationListUpdater.updateLocalReadState(syncTarget, lastReadMessage)
-    }
-
-    override suspend fun updateLocalUnreadCountOnly(lastReadMessage: Int) {
-        conversationListUpdater.updateLocalUnreadCountOnly(syncTarget, lastReadMessage)
     }
 
     override suspend fun updateLocalUnreadState(lastReadMessage: Int) {
@@ -489,8 +509,12 @@ class OfflineFirstChatRepository @Inject constructor(
             lastCommonRead = newXChatLastCommonRead
         )
 
-    override suspend fun getNumberOfThreadReplies(threadId: Long): Int =
-        chatDao.getNumberOfThreadReplies(internalConversationId, threadId)
+    override suspend fun updateThreadReplies(threadReplies: Map<Long, Int>) =
+        chatDao.updateThreadRepliesOfThreads(internalConversationId, threadReplies)
+
+    override fun observeThreadReplies(internalConversationId: String, threadId: Long): Flow<Int?> =
+        chatDao.observeThreadReplies(internalConversationId, threadId)
+            .distinctUntilChanged()
 
     override fun getMessage(messageId: Long, bundle: Bundle): Flow<ChatMessage> =
         flow {
@@ -600,7 +624,7 @@ class OfflineFirstChatRepository @Inject constructor(
                 )
 
                 val message = messages.firstOrNull { it.id == id } ?: continue
-                chatDao.upsertChatMessage(message.asEntity(currentUser.id!!))
+                chatDao.upsertChatMessageKeepingThreadData(message.asEntity(currentUser.id!!))
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to fetch parent message $id", e)
             }
@@ -611,11 +635,11 @@ class OfflineFirstChatRepository @Inject constructor(
         syncer.isUntranslatedSystemMessage(messagesJson)
 
     override fun handleOnPause() {
-        itIsPaused = true
+        isPaused.value = true
     }
 
     override fun handleOnResume() {
-        itIsPaused = false
+        isPaused.value = false
     }
 
     override fun handleOnStop() {
@@ -796,7 +820,7 @@ class OfflineFirstChatRepository @Inject constructor(
                     // "{file}" is the sentinel the server (and rest of this app) uses for "no caption"
                     message = caption.ifEmpty { "{file}" },
                     deleted = false,
-                    token = conversationModel.token,
+                    token = roomToken,
                     actorId = currentUser.userId!!,
                     actorType = EnumActorTypeConverter().convertToString(ParticipantDto.ActorType.USERS),
                     accountId = currentUser.id!!,
@@ -854,11 +878,12 @@ class OfflineFirstChatRepository @Inject constructor(
     }
 
     /**
-     * A status code other than 200 means the server refused the edit, for instance because the
-     * message is too old, and the optimistic edit has to be taken back.
+     * The server answers 200, or 202 when a bot or Matterbridge is configured for the conversation. Any
+     * other status code means the server refused the edit, for instance because the message is too old,
+     * and the optimistic edit has to be taken back.
      */
     private fun editAccepted(response: ChatOverallSingleMessage): Boolean =
-        response.ocs?.meta?.statusCode.let { it == null || it == HTTP_OK }
+        response.ocs?.meta?.statusCode.let { it == null || it == HTTP_OK || it == HTTP_ACCEPTED }
 
     /**
      * Writes [text] into the cached message together with the edit metadata the bubble shows, and
@@ -991,30 +1016,33 @@ class OfflineFirstChatRepository @Inject constructor(
             }
         }
 
-    override suspend fun sendUnsentChatMessages(credentials: String, url: String) {
+    override suspend fun markUnsentMessagesForResend(): List<String> {
         val tempMessages = chatDao.getTempUnsentMessagesForConversation(internalConversationId, threadId).first()
         // File-upload placeholders are also temporary messages, but they must never be resent as plain
         // text here: their "message" field is just the "{file}" sentinel, and a failed/interrupted upload
         // needs a real re-upload, not a bogus text message reusing its referenceId.
-        val unsentTextMessages = tempMessages.filterNot { it.messageParameters?.containsKey("file") == true }
-        unsentTextMessages.sortedBy { it.internalId }.onEach {
-            sendChatMessage(
-                credentials,
-                url,
-                it.message,
-                it.actorDisplayName,
-                it.parentMessageId?.toIntOrZero() ?: 0,
-                it.silent,
-                it.referenceId.orEmpty(),
-                null
-            ).collect { result ->
-                if (result.isSuccess) {
-                    Log.d(TAG, "Sent temp message")
-                } else {
-                    Log.e(TAG, "Failed to send temp message")
+        val unsentTextMessages = tempMessages
+            .filterNot { it.messageParameters?.containsKey("file") == true }
+            .filterNot { it.referenceId.isNullOrEmpty() }
+            // A later temporary message gets a larger id, so messages of the same second keep their order.
+            .sortedWith(compareBy({ it.timestamp }, { it.id }))
+
+        return unsentTextMessages.filter { message ->
+            when (message.sendStatus) {
+                SendStatus.PENDING -> true
+                SendStatus.FAILED -> {
+                    val reset = chatDao.resetFailedTempMessageToPending(
+                        internalConversationId,
+                        message.referenceId!!
+                    ) > 0
+                    if (reset) {
+                        _updateMessageFlow.emit(message.copy(sendStatus = SendStatus.PENDING).toDomainModel())
+                    }
+                    reset
                 }
+                else -> false
             }
-        }
+        }.map { it.referenceId!! }
     }
 
     override suspend fun deleteTempMessage(chatMessage: ChatMessage) {
@@ -1086,13 +1114,22 @@ class OfflineFirstChatRepository @Inject constructor(
             return
         }
 
+        // Without any chat block (e.g. the first message of an empty conversation) there is nothing
+        // the signaling messages could extend, and messages outside of a chat block are not shown.
+        // Fetch them via HTTP instead, which creates the chat block.
+        val latestChatBlock = chatBlocksDao.getLatestChatBlock(internalConversationId, threadId).first()
+        if (latestChatBlock == null) {
+            Log.d(TAG, "onSignalingChatMessageReceived without chat block, fetching new messages")
+            fetchNewMessages()
+            return
+        }
+
         persistChatMessagesAndHandleSystemMessages(chatMessages, emitOnIncoming = true)
 
         // we assume that the signaling messages are on top of the latest chatblock and include them inside it.
         // If for whatever reason the assumption was not correct and there would be messages in between, the
         // insurance request should fix this by adding the missing messages and updating the chatblocks.
-        val latestChatBlock = chatBlocksDao.getLatestChatBlock(internalConversationId, threadId)
-        latestChatBlock.first()?.apply {
+        latestChatBlock.apply {
             newestMessageId = chatMessages.maxOf { it.id }
             chatBlocksDao.upsertChatBlock(this)
         }
@@ -1238,10 +1275,11 @@ class OfflineFirstChatRepository @Inject constructor(
         val currentTimeMillis = System.currentTimeMillis()
 
         // only use the time of a day so it can fit into an integer
-        val timeOfDayMillis = SendMessageUtils().timeOfDayMillis(currentTimeMillis)
+        val timeOfDayMillis = nextTemporaryTimeOfDayMillis(SendMessageUtils().timeOfDayMillis(currentTimeMillis))
 
-        // make it negative -> sending the lastReadMessage to server checks "-1 < messageId" to avoid temporary messages
-        val negativeTimeOfDayMillis = timeOfDayMillis * MINUS_ONE
+        // negative -> sending the lastReadMessage to server checks "-1 < messageId" to avoid temporary messages; a
+        // later message gets a larger id, so messages of the same second keep their order
+        val temporaryId = timeOfDayMillis - TEMPORARY_ID_OFFSET
 
         val parentMessageId = if (replyTo != 0) {
             replyTo.toLong()
@@ -1250,13 +1288,13 @@ class OfflineFirstChatRepository @Inject constructor(
         }
 
         val entity = ChatMessageEntity(
-            internalId = "$internalConversationId@_temp_$currentTimeMillis",
+            internalId = "$internalConversationId@_temp_$referenceId",
             internalConversationId = internalConversationId,
-            id = negativeTimeOfDayMillis,
+            id = temporaryId,
             threadId = threadId,
             message = message,
             deleted = false,
-            token = conversationModel.token,
+            token = roomToken,
             actorId = currentUser.userId!!,
             actorType = EnumActorTypeConverter().convertToString(ParticipantDto.ActorType.USERS),
             accountId = currentUser.id!!,
@@ -1278,17 +1316,20 @@ class OfflineFirstChatRepository @Inject constructor(
 
     companion object {
         val TAG: String = OfflineFirstChatRepository::class.java.simpleName
-        private const val HALF_SECOND = 500L
+        private const val LONG_POLLING_TIMEOUT_SECONDS = 30
         private const val LONG_POLLING_FAILURE_INITIAL_DELAY = 1_000L
         private const val LONG_POLLING_FAILURE_MAX_DELAY = 60_000L
         private const val DEFAULT_MESSAGES_LIMIT = 100
         private const val MILLIES = 1000L
         private const val INSURANCE_REQUEST_DELAY = 2 * 60 * MILLIES
 
-        private const val MINUS_ONE = -1L
+        // two days, so the id stays negative also for a time of day counted up past midnight
+        private const val TEMPORARY_ID_OFFSET = 2 * 24 * 60 * 60 * MILLIES
+        private const val TEMPORARY_ID_CLASH_WINDOW_MILLIS = 60_000
 
         private const val MESSAGE_TYPE_DELETED = "comment_deleted"
         private const val HTTP_OK = 200
+        private const val HTTP_ACCEPTED = 202
         private const val HTTP_NOT_FOUND = 404
     }
 }

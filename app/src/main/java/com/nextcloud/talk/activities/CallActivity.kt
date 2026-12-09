@@ -37,6 +37,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
 import android.text.format.DateUtils
@@ -53,12 +54,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.net.toUri
@@ -85,12 +89,21 @@ import com.nextcloud.talk.call.MediaConstraintsHelper
 import com.nextcloud.talk.call.MessageSender
 import com.nextcloud.talk.call.MessageSenderMcu
 import com.nextcloud.talk.call.MessageSenderNoMcu
+import com.nextcloud.talk.call.PhoneCallMediaPause
 import com.nextcloud.talk.call.e2ee.CallEncryption
 import com.nextcloud.talk.call.e2ee.FrameKeyRing
 import com.nextcloud.talk.call.MutableLocalCallParticipantModel
 import com.nextcloud.talk.call.ReactionAnimator
 import com.nextcloud.talk.call.ScreenCapture
+import com.nextcloud.talk.call.TelecomAudioDevices
+import com.nextcloud.talk.call.TelecomAudioRoute
+import com.nextcloud.talk.call.TelecomManager
+import com.nextcloud.talk.call.TelecomMuteSync
+import com.nextcloud.talk.call.components.CALL_VIEW_MODE_BUTTON_SIZE
+import com.nextcloud.talk.call.components.CallViewMode
+import com.nextcloud.talk.call.components.CallViewModeButton
 import com.nextcloud.talk.call.components.ParticipantGrid
+import com.nextcloud.talk.call.components.ParticipantSpeakerView
 import com.nextcloud.talk.call.components.SelfVideoView
 import com.nextcloud.talk.call.components.screenshare.ScreenShareComponent
 import com.nextcloud.talk.camera.BackgroundBlurFrameProcessor
@@ -117,6 +130,7 @@ import com.nextcloud.talk.models.json.signaling.DataChannelMessageDto
 import com.nextcloud.talk.models.json.signaling.NCSignalingMessageDto
 import com.nextcloud.talk.models.json.signaling.SignalingDto
 import com.nextcloud.talk.models.json.signaling.SignalingOverall
+import com.nextcloud.talk.models.json.signaling.settings.SignalingSettingsDto
 import com.nextcloud.talk.models.json.signaling.settings.SignalingSettingsOverall
 import com.nextcloud.talk.raisehand.viewmodel.RaiseHandViewModel
 import com.nextcloud.talk.raisehand.viewmodel.RaiseHandViewModel.LoweredHandState
@@ -128,6 +142,7 @@ import com.nextcloud.talk.signaling.SignalingMessageReceiver.CallParticipantMess
 import com.nextcloud.talk.signaling.SignalingMessageReceiver.LocalParticipantMessageListener
 import com.nextcloud.talk.signaling.SignalingMessageReceiver.OfferMessageListener
 import com.nextcloud.talk.signaling.SignalingMessageSender
+import com.nextcloud.talk.ui.LocalImageAuthHeader
 import com.nextcloud.talk.ui.dialog.AudioOutputDialog
 import com.nextcloud.talk.ui.dialog.MoreCallActionsDialog
 import com.nextcloud.talk.utils.ApiUtils
@@ -164,6 +179,7 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SWITCH_TO_ROOM
 import com.nextcloud.talk.utils.finishAndRemoveTaskIfPresent
 import com.nextcloud.talk.utils.isShareTask
 import com.nextcloud.talk.utils.moveToFrontIfPresent
+import com.nextcloud.talk.utils.permissions.LocalNetworkPermission
 import com.nextcloud.talk.utils.permissions.PlatformPermissionUtil
 import com.nextcloud.talk.utils.power.PowerManagerUtils
 import com.nextcloud.talk.utils.registerPermissionHandlerBroadcastReceiver
@@ -190,6 +206,7 @@ import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.Cache
 import org.apache.commons.lang3.StringEscapeUtils
 import org.greenrobot.eventbus.Subscribe
@@ -241,6 +258,9 @@ class CallActivity : CallBaseActivity() {
     var permissionUtil: PlatformPermissionUtil? = null
 
     @Inject
+    lateinit var telecomManager: TelecomManager
+
+    @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
     lateinit var callViewModel: CallViewModel
 
@@ -274,6 +294,8 @@ class CallActivity : CallBaseActivity() {
     private val peerConnectionWrapperList: MutableList<PeerConnectionWrapper> = CopyOnWriteArrayList()
     private var videoOn = false
     private var microphoneOn = false
+    private val phoneCallMediaPause = PhoneCallMediaPause()
+    private var isProximityNear = false
     var isVoiceOnlyCall = false
     private var isCallWithoutNotification = false
     private var isIncomingCallFromNotification = false
@@ -371,6 +393,16 @@ class CallActivity : CallBaseActivity() {
     private var roomJoinRefreshes = 0
     private var hasMCU = false
     private var hasExternalSignalingServer = false
+
+    // set while the call waits for the local network permission before connecting to its servers; a call activity
+    // recreated meanwhile starts its call anew and ignores the result
+    private var isAwaitingLocalNetwork = false
+    private val localNetworkPermission = LocalNetworkPermission(this, { viewThemeUtils }) {
+        if (isAwaitingLocalNetwork) {
+            isAwaitingLocalNetwork = false
+            checkCapabilities()
+        }
+    }
     private var isCallEndToEndEncryptionEnabled = false
     private var conversationPassword: String? = null
     private var powerManagerUtils: PowerManagerUtils? = null
@@ -507,6 +539,29 @@ class CallActivity : CallBaseActivity() {
     private var isFrontCamera by mutableStateOf(true)
     private var isSelfVideoEnabled by mutableStateOf(false)
 
+    private fun setUpCallViewModeButton() {
+        val colorScheme = viewThemeUtils.getColorScheme(this)
+        binding!!.callViewModeButton.setContent {
+            MaterialTheme(colorScheme = colorScheme) {
+                val participantUiStates by callViewModel.participants.collectAsState()
+                val viewMode by callViewModel.viewMode.collectAsState()
+
+                // A single participant is shown fullscreen in all view modes
+                if (participantUiStates.size > 1) {
+                    CallViewModeButton(viewMode = viewMode) { selectedViewMode ->
+                        callViewModel.setViewMode(selectedViewMode)
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            appPreferences.callViewMode = selectedViewMode.preferenceValue
+                        }
+                    }
+                } else {
+                    // Keeps the height of the header, so the participants do not move when the button is shown
+                    Spacer(modifier = Modifier.height(CALL_VIEW_MODE_BUTTON_SIZE))
+                }
+            }
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility", "Detekt.LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
         Log.d(TAG, "onCreate")
@@ -515,6 +570,14 @@ class CallActivity : CallBaseActivity() {
         conversationUser = setUpBoundUserOrFinish() ?: return
 
         callViewModel = ViewModelProvider(this, viewModelFactory)[CallViewModel::class.java]
+        if (!callViewModel.hasViewMode) {
+            lifecycleScope.launch {
+                val viewMode = withContext(Dispatchers.IO) {
+                    CallViewMode.fromPreferenceValue(appPreferences.callViewMode)
+                }
+                callViewModel.restoreViewMode(viewMode)
+            }
+        }
 
         rootEglBase = EglBase.create()
         binding = CallActivityBinding.inflate(layoutInflater)
@@ -557,28 +620,45 @@ class CallActivity : CallBaseActivity() {
 
         binding!!.composeParticipantGrid.setContent {
             MaterialTheme {
-                val screenShareParticipantUiState by callViewModel.activeScreenShareSession.collectAsState()
-                val participantUiStates by callViewModel.participants.collectAsState(initial = emptyList())
+                CompositionLocalProvider(LocalImageAuthHeader provides conversationUser.getCredentials()) {
+                    val screenShareParticipantUiState by callViewModel.activeScreenShareSession.collectAsState()
+                    val participantUiStates by callViewModel.participants.collectAsState(initial = emptyList())
+                    val speakers by callViewModel.speakers.collectAsState()
+                    val viewMode by callViewModel.viewMode.collectAsState()
+                    val speakerViewOrder by callViewModel.speakerViewOrder.collectAsState()
 
-                LaunchedEffect(participantUiStates) {
-                    participantUiStates.forEach {
-                        Log.d(TAG, "Participant: ${it.nick} (${it.sessionKey})")
-                    }
-                }
-
-                if (screenShareParticipantUiState == null) {
-                    ParticipantGrid(
-                        participantUiStates = participantUiStates,
-                        eglBase = rootEglBase!!,
-                        isVoiceOnlyCall = isVoiceOnlyCall,
-                        onClick = {},
-                        onScreenShareIconClick = {
-                            callViewModel.setActiveScreenShareSession(it)
+                    if (screenShareParticipantUiState == null) {
+                        if (viewMode.isSpeakerView) {
+                            ParticipantSpeakerView(
+                                eglBase = rootEglBase!!,
+                                participantUiStates = participantUiStates,
+                                speakerViewOrder = speakerViewOrder,
+                                isParticipantBarVisible = viewMode == CallViewMode.SPEAKER_WITH_PARTICIPANT_BAR,
+                                isVoiceOnlyCall = isVoiceOnlyCall,
+                                onVisibleSessionKeysChanged = callViewModel::setVisibleSessionKeys,
+                                onScreenShareIconClick = {
+                                    callViewModel.setActiveScreenShareSession(it)
+                                }
+                            )
+                        } else {
+                            ParticipantGrid(
+                                participantUiStates = participantUiStates,
+                                eglBase = rootEglBase!!,
+                                isVoiceOnlyCall = isVoiceOnlyCall,
+                                speakers = speakers,
+                                onVisibleSessionKeysChanged = callViewModel::setVisibleSessionKeys,
+                                onClick = {},
+                                onScreenShareIconClick = {
+                                    callViewModel.setActiveScreenShareSession(it)
+                                }
+                            )
                         }
-                    )
+                    }
                 }
             }
         }
+
+        setUpCallViewModeButton()
 
         hideNavigationIfNoPipAvailable()
         val extras = intent.extras
@@ -612,6 +692,7 @@ class CallActivity : CallBaseActivity() {
         )
 
         isCallSetUp = true
+        observeTelecomAudioRoute()
 
         if (!conversationUser.current) {
             // Taking part in a call uses its account, so it becomes the last used one.
@@ -821,6 +902,10 @@ class CallActivity : CallBaseActivity() {
 
         if (extras.containsKey(KEY_FROM_NOTIFICATION_START_CALL)) {
             isIncomingCallFromNotification = extras.getBoolean(KEY_FROM_NOTIFICATION_START_CALL)
+            if (isIncomingCallFromNotification) {
+                // before cancelling the notification below, which would otherwise read as the ring being withdrawn
+                telecomManager.markIncomingCallAnswered(extras.getString(KEY_ROOM_TOKEN, ""))
+            }
             val notificationId = extras.getInt(KEY_NOTIFICATION_TIMESTAMP, 0)
             if (notificationId != 0) {
                 // cancel the notification to stop the call ringing
@@ -1169,6 +1254,7 @@ class CallActivity : CallBaseActivity() {
         // Create and audio manager that will take care of audio routing,
         // audio modes, audio device enumeration etc.
         audioManager = WebRtcAudioManager.create(applicationContext, isVoiceOnlyCall)
+        audioManager!!.setPhoneCallListener(::onPhoneCallStateChanged)
         // Store existing audio settings and change audio mode to
         // MODE_IN_COMMUNICATION for best possible VoIP performance.
         Log.d(TAG, "Starting the audio manager...")
@@ -1183,6 +1269,7 @@ class CallActivity : CallBaseActivity() {
         } else {
             setDefaultAudioOutputChannel(AudioDevice.SPEAKER_PHONE)
         }
+        applyTelecomAudioRoute(telecomManager.audioRoute.value)
         iceServers = ArrayList()
 
         // create sdpConstraints
@@ -1206,6 +1293,67 @@ class CallActivity : CallBaseActivity() {
             cameraInitialization()
         }
         microphoneInitialization()
+    }
+
+    private val telecomAudioRouter = WebRtcAudioManager.ExternalAudioRouter { device ->
+        val endpointType = TelecomAudioDevices.toEndpointType(device)
+        if (endpointType == null) {
+            audioManager?.onExternalAudioDeviceRequestFinished(device, false)
+        } else {
+            telecomManager.requestAudioEndpoint(endpointType) { accepted ->
+                runOnUiThread { audioManager?.onExternalAudioDeviceRequestFinished(device, accepted) }
+            }
+        }
+    }
+
+    private val telecomMuteSync = TelecomMuteSync()
+
+    // While a Telecom call exists, Telecom owns the audio route; WebRtcAudioManager then switches through it.
+    // Mute changes made via Telecom (headset, car, watch) are applied to the microphone.
+    private fun observeTelecomAudioRoute() {
+        lifecycleScope.launch {
+            telecomManager.audioRoute.collect { route -> applyTelecomAudioRoute(route) }
+        }
+        lifecycleScope.launch {
+            telecomManager.isMuted.collect { muted ->
+                val muteToApply = telecomMuteSync.onTelecomMuteReported(muted, SystemClock.elapsedRealtime())
+                muteToApply?.let { applyTelecomMute(it) }
+            }
+        }
+    }
+
+    // A mute change from Telecom during push to talk, applied once push to talk ends
+    private var pendingTelecomMute: Boolean? = null
+
+    private fun applyTelecomMute(muted: Boolean) {
+        if (isPushToTalkActive) {
+            pendingTelecomMute = muted
+            return
+        }
+        val canApply = canPublishAudioStream && permissionUtil?.isMicrophonePermissionGranted() == true
+        // microphoneOn == muted means the microphone state differs from Telecom's
+        if (canApply && microphoneOn == muted) {
+            Log.d(TAG, "Applying mute state from Telecom: muted=$muted")
+            // not saved as default for later calls: the user didn't mute in the app
+            onMicrophoneClick(saveAsDefault = false)
+        }
+    }
+
+    private fun applyTelecomAudioRoute(route: TelecomAudioRoute?) {
+        val activeAudioManager = audioManager ?: return
+        // Only the route of this call's Telecom call counts
+        val callRoute = route?.takeIf { it.roomToken == roomToken }
+        val currentDevice = callRoute?.currentEndpoint?.let { TelecomAudioDevices.toAudioDevice(it.type) }
+            ?: AudioDevice.NONE
+        if (callRoute == null || currentDevice == AudioDevice.NONE) {
+            activeAudioManager.setExternalAudioRoute(null, AudioDevice.NONE, emptySet())
+            return
+        }
+        activeAudioManager.setExternalAudioRoute(
+            telecomAudioRouter,
+            currentDevice,
+            TelecomAudioDevices.availableDevices(callRoute)
+        )
     }
 
     fun setDefaultAudioOutputChannel(selectedAudioDevice: AudioDevice?) {
@@ -1360,6 +1508,8 @@ class CallActivity : CallBaseActivity() {
             }
         }
 
+        addLocalNetworkPermissionOnFirstCall(permissionsToRequest)
+
         if (permissionsToRequest.isNotEmpty()) {
             if (rationaleList.isNotEmpty()) {
                 showRationaleDialog(permissionsToRequest, rationaleList)
@@ -1368,6 +1518,18 @@ class CallActivity : CallBaseActivity() {
             }
         } else if (!isConnectionEstablished) {
             prepareCall()
+        }
+    }
+
+    // Peers on the same local network only connect directly with the local network permission. Without it the call
+    // still works through the TURN server, so don't ask again after a denial. After a second denial, here or on the
+    // conversation list, the request is still added, but the system answers it without showing a prompt.
+    private fun addLocalNetworkPermissionOnFirstCall(permissionsToRequest: MutableList<String>) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+            !permissionUtil!!.isLocalNetworkPermissionGranted() &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        ) {
+            permissionsToRequest.add(Manifest.permission.ACCESS_LOCAL_NETWORK)
         }
     }
 
@@ -1398,7 +1560,7 @@ class CallActivity : CallBaseActivity() {
                 )
             }
 
-            if (!microphoneOn && !appPreferences.callMicrophoneMuted) {
+            if (!microphoneOn && !appPreferences.callMicrophoneMuted && !phoneCallMediaPause.holdBackMicrophone()) {
                 onMicrophoneClick()
             }
         } else {
@@ -1410,7 +1572,7 @@ class CallActivity : CallBaseActivity() {
         } else if (permissionUtil!!.isCameraPermissionGranted()) {
             binding!!.selfVideoViewWrapper.visibility = View.VISIBLE
             // don't enable the camera if call was answered via notification
-            if (!isIncomingCallFromNotification) {
+            if (!isIncomingCallFromNotification && !phoneCallMediaPause.holdBackCamera()) {
                 onCameraClick()
             }
             if (cameraEnumerator!!.deviceNames.isEmpty()) {
@@ -1484,10 +1646,12 @@ class CallActivity : CallBaseActivity() {
         } else {
             releaseCallingSound()
         }
-        val shouldDisableProximityLock =
-            currentDevice == AudioDevice.WIRED_HEADSET ||
-                currentDevice == AudioDevice.SPEAKER_PHONE ||
-                currentDevice == AudioDevice.BLUETOOTH
+        val shouldDisableProximityLock = isVoiceOnlyCall &&
+            (
+                currentDevice == AudioDevice.WIRED_HEADSET ||
+                    currentDevice == AudioDevice.SPEAKER_PHONE ||
+                    currentDevice == AudioDevice.BLUETOOTH
+                )
         if (shouldDisableProximityLock) {
             powerManagerUtils!!.updatePhoneState(PowerManagerUtils.PhoneState.WITHOUT_PROXIMITY_SENSOR_LOCK)
         } else {
@@ -1595,7 +1759,8 @@ class CallActivity : CallBaseActivity() {
         return null
     }
 
-    fun onMicrophoneClick() {
+    /** @param saveAsDefault whether the new state becomes the microphone default for later calls */
+    fun onMicrophoneClick(saveAsDefault: Boolean = true) {
         if (!canPublishAudioStream) {
             microphoneOn = false
             binding!!.microphoneButton.setImageResource(R.drawable.ic_mic_off_white_24px)
@@ -1607,24 +1772,11 @@ class CallActivity : CallBaseActivity() {
         }
         if (permissionUtil!!.isMicrophonePermissionGranted()) {
             if (!isPushToTalkActive) {
-                microphoneOn = !microphoneOn
-                if (microphoneOn) {
-                    binding!!.microphoneButton.setImageResource(R.drawable.ic_mic_white_24px)
-                    updatePictureInPictureActions(
-                        R.drawable.ic_mic_white_24px,
-                        resources.getString(R.string.nc_pip_microphone_mute),
-                        MICROPHONE_PIP_REQUEST_MUTE
-                    )
-                } else {
-                    binding!!.microphoneButton.setImageResource(R.drawable.ic_mic_off_white_24px)
-                    updatePictureInPictureActions(
-                        R.drawable.ic_mic_off_white_24px,
-                        resources.getString(R.string.nc_pip_microphone_unmute),
-                        MICROPHONE_PIP_REQUEST_UNMUTE
-                    )
+                phoneCallMediaPause.onMicrophoneChangedByUser()
+                setMicrophoneOn(!microphoneOn)
+                if (saveAsDefault) {
+                    appPreferences.callMicrophoneMuted = !microphoneOn
                 }
-                toggleMedia(microphoneOn, false)
-                appPreferences.callMicrophoneMuted = !microphoneOn
             } else {
                 binding!!.microphoneButton.setImageResource(R.drawable.ic_mic_white_24px)
                 pulseAnimation!!.start()
@@ -1647,14 +1799,11 @@ class CallActivity : CallBaseActivity() {
             return
         }
         if (permissionUtil!!.isCameraPermissionGranted()) {
-            videoOn = !videoOn
+            phoneCallMediaPause.onCameraChangedByUser()
             if (videoOn) {
-                binding!!.cameraButton.setImageResource(R.drawable.ic_videocam_white_24px)
-            } else {
-                binding!!.cameraButton.setImageResource(R.drawable.ic_videocam_off_white_24px)
                 blurBackgroundViewModel.turnOffBlur()
             }
-            toggleMedia(videoOn, true)
+            setCameraOn(!videoOn)
         } else if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
             showRationaleDialog(
                 Manifest.permission.CAMERA,
@@ -1662,6 +1811,64 @@ class CallActivity : CallBaseActivity() {
             )
         } else {
             requestPermissionLauncher.launch(PERMISSIONS_CAMERA)
+        }
+    }
+
+    private fun setMicrophoneOn(on: Boolean) {
+        microphoneOn = on
+        if (microphoneOn) {
+            binding!!.microphoneButton.setImageResource(R.drawable.ic_mic_white_24px)
+            updatePictureInPictureActions(
+                R.drawable.ic_mic_white_24px,
+                resources.getString(R.string.nc_pip_microphone_mute),
+                MICROPHONE_PIP_REQUEST_MUTE
+            )
+        } else {
+            binding!!.microphoneButton.setImageResource(R.drawable.ic_mic_off_white_24px)
+            updatePictureInPictureActions(
+                R.drawable.ic_mic_off_white_24px,
+                resources.getString(R.string.nc_pip_microphone_unmute),
+                MICROPHONE_PIP_REQUEST_UNMUTE
+            )
+        }
+        toggleMedia(microphoneOn, false)
+    }
+
+    private fun setCameraOn(on: Boolean) {
+        videoOn = on
+        if (videoOn) {
+            binding!!.cameraButton.setImageResource(R.drawable.ic_videocam_white_24px)
+        } else {
+            binding!!.cameraButton.setImageResource(R.drawable.ic_videocam_off_white_24px)
+        }
+        toggleMedia(videoOn && !isProximityNear, true)
+    }
+
+    /**
+     * Turns the microphone and camera off while a cellular phone call is active, so the other participants do not
+     * receive them, and turns them on again when the phone call ends, see [PhoneCallMediaPause].
+     */
+    private fun onPhoneCallStateChanged(isActive: Boolean) {
+        stopPushToTalk()
+        val current = PhoneCallMediaPause.Media(microphone = microphoneOn, camera = videoOn)
+        if (isActive) {
+            val paused = phoneCallMediaPause.onPhoneCallStarted(current)
+            Log.i(TAG, "Phone call active, pausing microphone=${paused.microphone} camera=${paused.camera}")
+            if (paused.microphone) {
+                setMicrophoneOn(false)
+            }
+            if (paused.camera) {
+                setCameraOn(false)
+            }
+        } else {
+            val restored = phoneCallMediaPause.onPhoneCallEnded(current)
+            Log.i(TAG, "Phone call ended, restoring microphone=${restored.microphone} camera=${restored.camera}")
+            if (restored.microphone) {
+                setMicrophoneOn(true)
+            }
+            if (restored.camera) {
+                setCameraOn(true)
+            }
         }
     }
 
@@ -1712,7 +1919,10 @@ class CallActivity : CallBaseActivity() {
                 localCallParticipantModel.isVideoEnabled = enable
             }
             isSelfVideoEnabled = enable
-            if (enable) {
+            if (enable && isInPipMode) {
+                pipUiInitialized = false
+                updateUiForPipMode()
+            } else if (enable) {
                 binding!!.selfVideoViewWrapper.visibility = View.VISIBLE
                 binding!!.pipSelfVideoRenderer.visibility = View.VISIBLE
 
@@ -1727,6 +1937,11 @@ class CallActivity : CallBaseActivity() {
         } else {
             if (enable) {
                 binding!!.microphoneButton.alpha = OPACITY_ENABLED
+                if (telecomManager.isMuted.value == true) {
+                    // muted via Telecom (e.g. headset button): the microphone would stay silent otherwise
+                    telecomMuteSync.onSystemMicrophoneUnmutedByApp(SystemClock.elapsedRealtime())
+                    audioManager?.unmuteSystemMicrophone()
+                }
             } else {
                 binding!!.microphoneButton.alpha = OPACITY_DISABLED
             }
@@ -1785,6 +2000,7 @@ class CallActivity : CallBaseActivity() {
             // The screen that started the call marked it as dialing, which hangup() would reset. Without resetting
             // it here, chats would keep treating the app as being in a call.
             ApplicationWideCurrentRoomHolder.getInstance().isDialing = false
+            telecomManager.endCurrentCall(roomToken)
         }
 
         super.onDestroy()
@@ -1840,7 +2056,10 @@ class CallActivity : CallBaseActivity() {
 
                         addIceServers(signalingSettingsOverall, apiVersion)
                     }
-                    checkCapabilities()
+                    // The signaling, STUN and TURN servers can be on the local network even when the server isn't.
+                    // Without the permission the call still starts, and fails to reach them.
+                    isAwaitingLocalNetwork = true
+                    localNetworkPermission.ensure(callServerUrls(signalingSettingsOverall.ocs?.settings))
                 }
 
                 override fun onError(e: Throwable) {
@@ -1851,6 +2070,12 @@ class CallActivity : CallBaseActivity() {
                     // unused atm
                 }
             })
+    }
+
+    private fun callServerUrls(settings: SignalingSettingsDto?): List<String?> {
+        val iceServers = settings?.stunServers.orEmpty() + settings?.turnServers.orEmpty()
+        val iceServerUrls = iceServers.flatMap { it.urls.orEmpty() + it.url }
+        return iceServerUrls + settings?.externalSignalingServer
     }
 
     private fun addIceServers(signalingSettingsOverall: SignalingSettingsOverall, apiVersion: Int) {
@@ -2394,6 +2619,7 @@ class CallActivity : CallBaseActivity() {
     private fun hangup(shutDownView: Boolean, endCallForAll: Boolean) {
         Log.d(TAG, "hangup! shutDownView=$shutDownView, endCallForAll=$endCallForAll")
         stopOrSuspendScreenSharing(shutDownView)
+
         joinRoomInitiated = false
         if (shutDownView) {
             setCallState(CallStatus.LEAVING)
@@ -2436,6 +2662,9 @@ class CallActivity : CallBaseActivity() {
         }
 
         hangupNetworkCalls(shutDownView, endCallForAll)
+        if (shutDownView) {
+            telecomManager.endCurrentCall(roomToken)
+        }
     }
 
     private fun terminateAudioVideo() {
@@ -2466,6 +2695,7 @@ class CallActivity : CallBaseActivity() {
                 audioManager!!.stop()
                 audioManager = null
             }
+            phoneCallMediaPause.reset()
         }
         if (videoSource != null) {
             videoSource = null
@@ -2528,7 +2758,7 @@ class CallActivity : CallBaseActivity() {
             startActivity(intent)
             finish()
         } else if (shutDownView) {
-            finish()
+            finishAndRemoveTask()
         } else if (currentCallStatus === CallStatus.RECONNECTING ||
             currentCallStatus === CallStatus.PUBLISHER_FAILED
         ) {
@@ -3055,6 +3285,8 @@ class CallActivity : CallBaseActivity() {
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onMessageEvent(proximitySensorEvent: ProximitySensorEvent) {
+        isProximityNear =
+            proximitySensorEvent.proximitySensorEventType == ProximitySensorEvent.ProximitySensorEventType.SENSOR_NEAR
         if (!isVoiceOnlyCall) {
             val enableVideo = proximitySensorEvent.proximitySensorEventType ==
                 ProximitySensorEvent.ProximitySensorEventType.SENSOR_FAR &&
@@ -3062,6 +3294,7 @@ class CallActivity : CallBaseActivity() {
             if (permissionUtil!!.isCameraPermissionGranted() &&
                 isConnectingOrEstablished() &&
                 videoOn &&
+                localVideoTrack != null &&
                 enableVideo != localVideoTrack!!.enabled()
             ) {
                 toggleMedia(enableVideo, true)
@@ -3164,7 +3397,35 @@ class CallActivity : CallBaseActivity() {
         }
     }
 
+    private fun activateTelecomCall() {
+        val disconnectHandler: () -> Unit = {
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && currentCallStatus != CallStatus.LEAVING) {
+                    hangup(shutDownView = true, endCallForAll = false)
+                }
+            }
+        }
+
+        if (!telecomManager.hasActiveCall(roomToken)) {
+            telecomManager.addOutgoingCall(
+                displayName = conversationName.takeIf {
+                    !it.isNullOrBlank()
+                } ?: getString(R.string.nc_app_product_name),
+                roomToken = roomToken ?: "",
+                isVideo = !isVoiceOnlyCall,
+                onDisconnectCall = disconnectHandler
+            )
+        } else {
+            telecomManager.setCallActive(
+                roomToken,
+                isVideo = !isVoiceOnlyCall,
+                onDisconnectCall = disconnectHandler
+            )
+        }
+    }
+
     private fun handleCallStateInConversation() {
+        activateTelecomCall()
         stopCallingSound()
         if (binding!!.callStates.callStateRelativeLayout.visibility != View.INVISIBLE) {
             binding!!.callStates.callStateRelativeLayout.visibility = View.INVISIBLE
@@ -3181,6 +3442,7 @@ class CallActivity : CallBaseActivity() {
     }
 
     private fun handleCallStateJoined() {
+        activateTelecomCall()
         if (isIncomingCallFromNotification) {
             binding!!.callStates.callStateTextView.setText(R.string.nc_call_incoming)
         } else {
@@ -3237,6 +3499,9 @@ class CallActivity : CallBaseActivity() {
 
     private fun handleCallStateCallingTimeout() {
         hangup(shutDownView = false, endCallForAll = false)
+        // Nobody answered: the call is over for Telecom, also while the timeout screen stays open. Retrying
+        // registers a new Telecom call once the call is joined again.
+        telecomManager.endCurrentCall(roomToken)
         binding!!.callStates.callStateTextView.setText(R.string.nc_call_timeout)
         if (binding!!.callStates.callStateRelativeLayout.visibility != View.VISIBLE) {
             binding!!.callStates.callStateRelativeLayout.visibility = View.VISIBLE
@@ -3609,6 +3874,10 @@ class CallActivity : CallBaseActivity() {
         binding!!.microphoneButton.setImageResource(R.drawable.ic_mic_off_white_24px)
         pulseAnimation!!.stop()
         toggleMedia(false, false)
+        pendingTelecomMute?.let {
+            pendingTelecomMute = null
+            applyTelecomMute(it)
+        }
     }
 
     @Subscribe(threadMode = ThreadMode.BACKGROUND)

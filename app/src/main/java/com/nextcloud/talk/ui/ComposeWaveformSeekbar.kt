@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -49,9 +50,11 @@ fun ComposeWaveformSeekBar(
     val thumbSize = WAVEFORM_THUMB_SIZE.dp
     val inversePrimary = MaterialTheme.colorScheme.inversePrimary
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
+    val sliderState = remember { SliderState(value) }
+    sliderState.value = value
 
     Slider(
-        value = value,
+        state = sliderState,
         enabled = enabled,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,

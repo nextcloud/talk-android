@@ -16,6 +16,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -23,6 +25,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyBlocking
 import org.mockito.kotlin.wheneverBlocking
 
@@ -57,6 +60,43 @@ class BrowserLoginActivityViewModelTest {
             BrowserLoginActivityViewModel.InitialLoginViewState.InitialLoginRequestSuccess(URL),
             viewModel.initialLoginRequestState.value
         )
+    }
+
+    @Test
+    fun `polling starts only once, however often the login page is reported as opened`() {
+        wheneverBlocking { repository.startLoginFlow(any(), any(), anyOrNull()) }.thenReturn(loginResponse)
+        wheneverBlocking { repository.pollLogin(any()) }.thenReturn(null)
+
+        viewModel.startWebBrowserLogin(BASE_URL)
+        viewModel.onLoginPageOpened()
+        viewModel.onLoginPageOpened()
+
+        verifyBlocking(repository, times(1)) { pollLogin(loginResponse) }
+        assertTrue(viewModel.isLoginPageOpened)
+    }
+
+    @Test
+    fun `nothing is polled before the login page is opened`() {
+        wheneverBlocking { repository.startLoginFlow(any(), any(), anyOrNull()) }.thenReturn(loginResponse)
+
+        viewModel.startWebBrowserLogin(BASE_URL)
+
+        verifyBlocking(repository, never()) { pollLogin(any()) }
+        assertFalse(viewModel.isLoginPageOpened)
+    }
+
+    @Test
+    fun `returning to the app polls right away once the login page is opened`() {
+        wheneverBlocking { repository.startLoginFlow(any(), any(), anyOrNull()) }.thenReturn(loginResponse)
+        wheneverBlocking { repository.pollLogin(any()) }.thenReturn(null)
+
+        viewModel.startWebBrowserLogin(BASE_URL)
+        viewModel.pollNow()
+        verify(repository, never()).pollNow()
+
+        viewModel.onLoginPageOpened()
+        viewModel.pollNow()
+        verify(repository, times(1)).pollNow()
     }
 
     @Test
