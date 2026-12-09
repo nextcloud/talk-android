@@ -8,51 +8,73 @@
 
 package com.nextcloud.talk.contacts.components
 
-import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import com.nextcloud.talk.contacts.CompanionClass
-import com.nextcloud.talk.contacts.ContactsViewModel
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.nextcloud.talk.R
+import com.nextcloud.talk.contacts.ContactsViewModel.ContactsUiState
+import com.nextcloud.talk.contacts.ParticipantKey
+import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
+
+/**
+ * The search results. Results already shown stay visible while a new search runs, with a progress bar above them.
+ */
+@Suppress("LongParameterList")
+@Composable
+fun ContactsList(
+    contactsUiState: ContactsUiState,
+    isLoading: Boolean,
+    selectedKeys: Set<ParticipantKey>?,
+    avatarUrl: (String) -> String,
+    onContactClick: (AutocompleteUserDto) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        when (contactsUiState) {
+            is ContactsUiState.None -> if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+
+            is ContactsUiState.Success -> if (contactsUiState.contacts.isEmpty()) {
+                if (!isLoading) {
+                    CenteredMessage(stringResource(R.string.nc_no_search_results_headline))
+                }
+            } else {
+                ContactsItem(
+                    contacts = contactsUiState.contacts,
+                    selectedKeys = selectedKeys,
+                    avatarUrl = avatarUrl,
+                    onContactClick = onContactClick
+                )
+            }
+
+            is ContactsUiState.Error -> CenteredMessage(stringResource(R.string.nc_common_error_sorry))
+        }
+        if (isLoading && contactsUiState !is ContactsUiState.None) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        }
+    }
+}
 
 @Composable
-fun ContactsList(contactsUiState: ContactsViewModel.ContactsUiState, contactsViewModel: ContactsViewModel) {
-    val context = LocalContext.current
-    when (contactsUiState) {
-        is ContactsViewModel.ContactsUiState.None -> {
-        }
-
-        is ContactsViewModel.ContactsUiState.Loading -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        }
-
-        is ContactsViewModel.ContactsUiState.Success -> {
-            val contacts = contactsUiState.contacts
-            Log.d(CompanionClass.TAG, "Contacts:$contacts")
-            if (contacts != null) {
-                ContactsItem(contacts, contactsViewModel, context)
-            }
-        }
-
-        is ContactsViewModel.ContactsUiState.Error -> {
-            val errorMessage = contactsUiState.message
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "Error: $errorMessage", color = Color.Red)
-            }
-        }
+private fun CenteredMessage(text: String) {
+    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }

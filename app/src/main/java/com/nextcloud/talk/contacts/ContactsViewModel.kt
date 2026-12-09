@@ -17,12 +17,15 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Suppress("TooManyFunctions")
 class ContactsViewModel @AssistedInject constructor(
@@ -32,143 +35,109 @@ class ContactsViewModel @AssistedInject constructor(
 ) : ViewModel() {
 
     private val _contactsViewState = MutableStateFlow<ContactsUiState>(ContactsUiState.None)
-    val contactsViewState: StateFlow<ContactsUiState> = _contactsViewState
+    val contactsViewState: StateFlow<ContactsUiState> = _contactsViewState.asStateFlow()
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
     private val _roomViewState = MutableStateFlow<RoomUiState>(RoomUiState.None)
     val roomViewState: StateFlow<RoomUiState> = _roomViewState
     private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery
-    private val shareTypes: MutableList<String> = mutableListOf(ShareType.User.shareType)
-    val shareTypeList: List<String> = shareTypes
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
     private val _isSearchActive = MutableStateFlow(false)
-    val isSearchActive: StateFlow<Boolean> = _isSearchActive
-    private val selectedParticipants = MutableStateFlow<List<AutocompleteUserDto>>(emptyList())
-    val selectedParticipantsList: StateFlow<List<AutocompleteUserDto>> = selectedParticipants.asStateFlow()
+    val isSearchActive: StateFlow<Boolean> = _isSearchActive.asStateFlow()
     private val _isAddParticipantsView = MutableStateFlow(false)
-    val isAddParticipantsView: StateFlow<Boolean> = _isAddParticipantsView
+    val isAddParticipantsView: StateFlow<Boolean> = _isAddParticipantsView.asStateFlow()
+    private val _selectedParticipants = MutableStateFlow<List<AutocompleteUserDto>>(emptyList())
+    val selectedParticipants: StateFlow<List<AutocompleteUserDto>> = _selectedParticipants.asStateFlow()
 
-    private val _enableAddButton = MutableStateFlow(false)
-    val enableAddButton: StateFlow<Boolean> = _enableAddButton
-
-    @Suppress("PropertyName")
-    private val _selectedContacts = MutableStateFlow<List<AutocompleteUserDto>>(emptyList())
-
-    @Suppress("PropertyName")
-    private val _clickAddButton = MutableStateFlow(false)
-
-    private var hideAlreadyAddedParticipants: Boolean = false
+    private var shareTypes: List<String> = listOf(ShareType.User.shareType)
+    private var existingParticipants: List<AutocompleteUserDto> = emptyList()
+    private var initialSelection: Set<ParticipantKey> = emptySet()
+    private var searchJob: Job? = null
 
     @AssistedFactory
     interface Factory {
         fun build(user: User): ContactsViewModel
     }
 
-    companion object {
-        private val TAG = ContactsViewModel::class.java.simpleName
+    /**
+     * Configures the screen and starts searching. Later calls are ignored, so the selection survives a recreated
+     * activity.
+     */
+    @OptIn(FlowPreview::class)
+    fun start(config: ContactsConfig) {
+        if (searchJob != null) {
+            return
+        }
+        _isAddParticipantsView.value = config.isAddParticipants
+        if (config.isAddParticipants) {
+            shareTypes = buildList {
+                add(ShareType.User.shareType)
+                add(ShareType.Group.shareType)
+                add(ShareType.Circle.shareType)
+                if (!config.onlyLocal) {
+                    add(ShareType.Email.shareType)
+                }
+            }
+        }
+        val distinctParticipants = config.participants.distinctBy { it.key() }
+        if (config.hideParticipants) {
+            existingParticipants = distinctParticipants
+        } else {
+            _selectedParticipants.value = distinctParticipants
+            initialSelection = distinctParticipants.map { it.key() }.toSet()
+        }
+        searchJob = viewModelScope.launch {
+            _searchQuery
+                .debounce { query -> if (query.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }
+                .collectLatest { query -> loadContacts(query) }
+        }
     }
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
     }
 
-    fun modifyClickAddButton(value: Boolean) {
-        _clickAddButton.value = value
-    }
-
-    fun selectContact(contact: AutocompleteUserDto) {
-        val updatedParticipants = selectedParticipants.value + contact
-        selectedParticipants.value = updatedParticipants
-        _selectedContacts.value = _selectedContacts.value + contact
-    }
-
-    fun updateAddButtonState() {
-        _enableAddButton.value = _selectedContacts.value.isNotEmpty()
-    }
-
-    fun deselectContact(contact: AutocompleteUserDto) {
-        val updatedParticipants = selectedParticipants.value - contact
-        selectedParticipants.value = updatedParticipants
-        _selectedContacts.value = _selectedContacts.value - contact
-    }
-
-    fun updateSelectedParticipants(participants: List<AutocompleteUserDto>) {
-        selectedParticipants.value = participants
-    }
     fun setSearchActive(searchState: Boolean) {
         _isSearchActive.value = searchState
     }
 
-    fun updateShareTypes(value: List<String>) {
-        shareTypes.addAll(value)
-    }
-
-    fun updateIsAddParticipants(value: Boolean) {
-        _isAddParticipantsView.value = value
-    }
-
-    fun hideAlreadyAddedParticipants(value: Boolean) {
-        hideAlreadyAddedParticipants = value
-    }
-
-    @Suppress("Detekt.TooGenericExceptionCaught")
-    fun getContactsFromSearchParams(query: String = "") {
-        val user = currentUser
-        _contactsViewState.value = ContactsUiState.Loading
-        viewModelScope.launch {
-            try {
-                val contacts = repository.getContacts(
-                    user,
-                    if (query != "") query else searchQuery.value,
-                    shareTypeList
-                )
-                val contactsList: MutableList<AutocompleteUserDto>? = contacts.ocs!!.data?.toMutableList()
-
-                if (hideAlreadyAddedParticipants && !_clickAddButton.value) {
-                    contactsList?.removeAll(selectedParticipants.value)
-                }
-                if (_clickAddButton.value) {
-                    contactsList?.removeAll(selectedParticipants.value)
-                    contactsList?.addAll(_selectedContacts.value)
-                }
-                _contactsViewState.value = ContactsUiState.Success(contactsList)
-            } catch (exception: Exception) {
-                logger.e(TAG, "Failed to fetch contacts for search", exception)
-                _contactsViewState.value = ContactsUiState.Error(exception.message ?: "")
-                if (exception is CancellationException) {
-                    throw exception
-                }
+    fun toggleSelection(contact: AutocompleteUserDto) {
+        val key = contact.key()
+        _selectedParticipants.update { selected ->
+            if (selected.any { it.key() == key }) {
+                selected.filterNot { it.key() == key }
+            } else {
+                selected + contact
             }
         }
     }
 
-    @Suppress("Detekt.TooGenericExceptionCaught")
-    suspend fun getBlockingContactsFromSearchParams(query: String = "") =
-        withContext(Dispatchers.IO) {
-            val user = currentUser
-            _contactsViewState.value = ContactsUiState.Loading
-            try {
-                val contacts = repository.getContacts(
-                    user,
-                    if (query != "") query else searchQuery.value,
-                    shareTypeList
-                )
-                val contactsList: MutableList<AutocompleteUserDto>? = contacts.ocs!!.data?.toMutableList()
+    fun hasSelectionChanged(selected: List<AutocompleteUserDto>): Boolean =
+        selected.map { it.key() }.toSet() != initialSelection
 
-                if (hideAlreadyAddedParticipants && !_clickAddButton.value) {
-                    contactsList?.removeAll(selectedParticipants.value)
-                }
-                if (_clickAddButton.value) {
-                    contactsList?.removeAll(selectedParticipants.value)
-                    contactsList?.addAll(_selectedContacts.value)
-                }
-                _contactsViewState.value = ContactsUiState.Success(contactsList)
-            } catch (exception: Exception) {
-                logger.e(TAG, "Failed to fetch contacts for search", exception)
-                _contactsViewState.value = ContactsUiState.Error(exception.message ?: "")
-                if (exception is CancellationException) {
-                    throw exception
-                }
-            }
+    /**
+     * The participants to hand back to the caller: the hidden existing participants followed by the selection.
+     */
+    fun participantsResult(): List<AutocompleteUserDto> = existingParticipants + _selectedParticipants.value
+
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private suspend fun loadContacts(query: String) {
+        _isLoading.value = true
+        try {
+            val contacts = repository.getContacts(currentUser, query, shareTypes).ocs?.data.orEmpty()
+            val existingKeys = existingParticipants.map { it.key() }.toSet()
+            _contactsViewState.value = ContactsUiState.Success(
+                contacts.filterNot { it.key() in existingKeys }.distinctBy { it.key() }
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            logger.e(TAG, "Failed to fetch contacts for search", exception)
+            _contactsViewState.value = ContactsUiState.Error(exception.message.orEmpty())
+        } finally {
+            _isLoading.value = false
         }
+    }
 
     /**
      * Resets [roomViewState] once its result was handled, so a recreated screen doesn't handle it again.
@@ -207,10 +176,16 @@ class ContactsViewModel @AssistedInject constructor(
             isDarkMode
         )
 
+    data class ContactsConfig(
+        val isAddParticipants: Boolean,
+        val onlyLocal: Boolean = false,
+        val participants: List<AutocompleteUserDto> = emptyList(),
+        val hideParticipants: Boolean = false
+    )
+
     sealed class ContactsUiState {
         data object None : ContactsUiState()
-        data object Loading : ContactsUiState()
-        data class Success(val contacts: List<AutocompleteUserDto>?) : ContactsUiState()
+        data class Success(val contacts: List<AutocompleteUserDto>) : ContactsUiState()
         data class Error(val message: String) : ContactsUiState()
     }
 
@@ -218,5 +193,10 @@ class ContactsViewModel @AssistedInject constructor(
         data object None : RoomUiState()
         data class Success(val userId: Long, val conversation: ConversationDto?) : RoomUiState()
         data class Error(val message: String) : RoomUiState()
+    }
+
+    companion object {
+        private val TAG = ContactsViewModel::class.java.simpleName
+        const val SEARCH_DEBOUNCE_MILLIS = 300L
     }
 }

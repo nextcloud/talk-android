@@ -9,26 +9,25 @@
 package com.nextcloud.talk.contacts.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nextcloud.talk.R
 
 @Composable
-fun Header(header: String) {
+fun Header(header: String, modifier: Modifier = Modifier) {
     Text(
         text = header,
-        modifier = Modifier
-            .fillMaxSize()
+        modifier = modifier
+            .fillMaxWidth()
             .background(colorResource(id = R.color.bg_default))
-            .padding(start = 60.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold
+        style = MaterialTheme.typography.titleSmall
     )
 }

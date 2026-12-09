@@ -411,7 +411,6 @@ fun AddParticipants(
                                 participants as ArrayList<AutocompleteUserDto>
                             )
                             intent.putExtra(BundleKeys.KEY_ADD_PARTICIPANTS, true)
-                            intent.putExtra("isAddParticipantsEdit", true)
                             intent.putExtra(
                                 BundleKeys.KEY_ONLY_LOCAL_PARTICIPANTS,
                                 conversationCreationViewModel.isLockedDown
