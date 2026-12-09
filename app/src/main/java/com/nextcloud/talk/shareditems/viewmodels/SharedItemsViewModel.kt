@@ -231,7 +231,7 @@ class SharedItemsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.unpinMessage(repositoryParameters, item.id)
-                removeItem(item)
+                removeItem(item, SharedItemType.PINNED)
                 // Updates the stored conversation, so the chat no longer shows the message as pinned.
                 conversationsRepository.getRoom(user, repositoryParameters.roomToken)
             } catch (e: CancellationException) {
@@ -246,10 +246,12 @@ class SharedItemsViewModel @Inject constructor(
     }
 
     /**
-     * Removes [item] from the shown items. Without items left, its type is no longer offered.
+     * Removes [item] from the shown items of its [type], if they are still shown. Without items left, the type is no
+     * longer offered.
      */
-    private fun removeItem(item: SharedItem) {
+    private fun removeItem(item: SharedItem, type: SharedItemType) {
         val state = _viewState.value as? LoadedState ?: return
+        if (state.selectedType != type || item !in state.items.items) return
         val items = state.items
         val remaining = items.items - item
         if (remaining.isEmpty() && !items.moreItemsExisting) {

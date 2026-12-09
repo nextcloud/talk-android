@@ -145,6 +145,23 @@ class SharedItemsViewModelTest {
     }
 
     @Test
+    fun `unpinning that finishes after switching the type leaves the other type alone`() {
+        val viewModel = pinnedViewModel(pinnedPage(1..1, lastSeenId = 1, moreItemsExisting = false))
+        val response = CompletableDeferred<Unit>()
+        wheneverBlocking { repository.unpinMessage(any(), any()) }.doSuspendableAnswer { response.await() }
+        wheneverBlocking { repository.media(any(), eq(SharedItemType.FILE), isNull()) }
+            .thenReturn(page(SharedItemType.FILE, 1..0, lastSeenId = 1, moreItemsExisting = false))
+
+        viewModel.unpinMessage(pinnedItem(1))
+        viewModel.initialLoadItems(SharedItemType.FILE)
+        response.complete(Unit)
+
+        val state = viewModel.viewState.value as SharedItemsViewModel.LoadedState
+        assertEquals(setOf(SharedItemType.FILE, SharedItemType.PINNED), state.types)
+        assertEquals(SharedItemType.FILE, state.selectedType)
+    }
+
+    @Test
     fun `unpinning the last message selects another type`() {
         val viewModel = pinnedViewModel(pinnedPage(1..1, lastSeenId = 1, moreItemsExisting = false))
 
