@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -109,7 +108,8 @@ import com.nextcloud.talk.ui.withAuthHeader
 import com.nextcloud.talk.utils.DrawableUtils
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-private const val GRID_COLUMNS = 4
+private const val MIN_GRID_COLUMNS = 3
+private const val MIN_GRID_CELL_SIZE_DP = 120
 
 /** One page ahead, so the next page is usually loaded before a fling reaches the end of the list. */
 private const val LOAD_MORE_THRESHOLD = SharedItemsRepositoryImpl.BATCH_SIZE
@@ -233,7 +233,7 @@ private fun SharedItemsContent(
         val gridState = rememberLazyGridState()
         LoadMoreEffect(gridState, callbacks.onLoadMore)
         LazyVerticalGrid(
-            columns = GridCells.Fixed(GRID_COLUMNS),
+            columns = MediaGridCells(MIN_GRID_COLUMNS, MIN_GRID_CELL_SIZE_DP.dp),
             state = gridState,
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize()
