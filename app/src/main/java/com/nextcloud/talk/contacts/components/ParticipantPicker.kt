@@ -27,13 +27,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ElevatedSuggestionChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -132,8 +132,8 @@ fun ParticipantSearchField(query: String, onQueryChange: (String) -> Unit, modif
 /**
  * The selected participants as chips over at most [MAX_CHIP_LINES] lines. Clicking a chip removes the participant.
  * Participants that don't fit are summed up in a chip showing all of them, in an area that scrolls when it gets
- * taller than [expandedMaxHeight], cutting the last visible line in half to hint at the hidden ones. A chip below
- * folds them again.
+ * taller than [expandedMaxHeight], cutting the last visible line in half to hint at the hidden ones. A chip over
+ * its bottom end folds them again, with room left below the last line to scroll it clear of that chip.
  */
 @Composable
 fun SelectedParticipantsChips(
@@ -145,22 +145,17 @@ fun SelectedParticipantsChips(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var isOverflowing by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
-    var previousCount by remember { mutableIntStateOf(participants.size) }
-    LaunchedEffect(participants.size) {
-        if (expanded && participants.size > previousCount) {
-            scrollState.animateScrollTo(scrollState.maxValue)
-        }
-        previousCount = participants.size
-    }
+    ScrollToAddedChip(scrollState, participants.size, enabled = expanded)
 
-    Column(modifier.fillMaxWidth().animateContentSize()) {
+    val showLess = expanded && isOverflowing
+    Box(modifier.fillMaxWidth().animateContentSize()) {
         SubcomposeLayout(
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = expandedMaxHeight)
                 .fadingEdges(scrollState)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = if (showLess) chipLineHeight else 0.dp)
         ) { constraints ->
             val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
             val maxWidth = constraints.maxWidth
@@ -193,14 +188,28 @@ fun SelectedParticipantsChips(
 
             placeInLines(chips.take(visibleCount) + listOfNotNull(indicator), maxWidth, spacing)
         }
-        if (expanded && isOverflowing) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                ToggleChip(stringResource(R.string.nc_show_less)) { expanded = false }
-            }
+        if (showLess) {
+            ToggleChip(
+                label = stringResource(R.string.nc_show_less),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp)
+            ) { expanded = false }
         }
+    }
+}
+
+/**
+ * Scrolls to the end once a chip is added to [count].
+ */
+@Composable
+private fun ScrollToAddedChip(scrollState: ScrollState, count: Int, enabled: Boolean) {
+    var previousCount by remember { mutableIntStateOf(count) }
+    LaunchedEffect(count) {
+        if (enabled && count > previousCount) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+        previousCount = count
     }
 }
 
@@ -287,8 +296,8 @@ private fun moreLabel(hiddenCount: Int): String =
     pluralStringResource(R.plurals.nc_selected_participants_more, hiddenCount, hiddenCount)
 
 @Composable
-private fun ToggleChip(label: String, onClick: () -> Unit) {
-    SuggestionChip(onClick = onClick, label = { Text(label) })
+private fun ToggleChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    ElevatedSuggestionChip(onClick = onClick, label = { Text(label) }, modifier = modifier)
 }
 
 /**
