@@ -1078,8 +1078,7 @@ class OfflineFirstChatRepository @Inject constructor(
         pinned: Boolean,
         request: suspend () -> ChatOverallSingleMessage
     ): Result<ChatMessage?> {
-        // the shared items screen pins and unpins without ever opening the chat, so there is no local
-        // conversation to update from here
+        // without the chat data there is no local conversation to update
         val restore = if (isChatDataInitialized()) {
             conversationListUpdater.updateLocalPinnedMessage(syncTarget, messageId, pinned)
         } else {
@@ -1100,7 +1099,7 @@ class OfflineFirstChatRepository @Inject constructor(
         this::currentUser.isInitialized && this::roomToken.isInitialized && this::credentials.isInitialized
 
     override suspend fun hidePinnedMessage(credentials: String, url: String, messageId: Long): Result<Boolean> {
-        // the shared items screen has no chat data, the same way pinning handles it
+        // without the chat data there is no local conversation to update, the same way pinning handles it
         val restore = if (isChatDataInitialized()) {
             conversationListUpdater.updateLocalHiddenPinnedMessage(syncTarget, messageId)
         } else {
