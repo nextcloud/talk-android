@@ -187,8 +187,10 @@ class SharedItemsActivity : BaseActivity() {
     }
 
     private fun openMessageInChat(messageId: Long) {
+        // replaces the chat below this screen, which only shows the message when it is created
         val intent = ChatActivity.createIntent(this, conversationUser.id!!, roomToken).apply {
             putExtra(BundleKeys.KEY_MESSAGE_ID, messageId)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         startActivity(intent)
     }
