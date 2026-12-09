@@ -52,6 +52,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +63,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -74,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -144,6 +147,7 @@ class SharedItemsScreenCallbacks(
  * @param downloadingFileIds ids of the files that are being downloaded, to show a progress indicator on them
  * @param canUnpin whether pinned messages show a button to unpin them
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharedItemsScreen(
     title: String,
@@ -152,11 +156,26 @@ fun SharedItemsScreen(
     canUnpin: Boolean,
     callbacks: SharedItemsScreenCallbacks
 ) {
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val selectedType = (viewState as? SharedItemsViewModel.TypesLoadedState)?.selectedType
+    // Another type may not fill the screen, and then the hidden app bar could not be scrolled back.
+    LaunchedEffect(selectedType) {
+        scrollBehavior.state.heightOffset = 0f
+    }
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
         topBar = {
             Column {
-                StandardAppBar(title = title, menuItems = null)
+                StandardAppBar(
+                    title = title,
+                    menuItems = null,
+                    // The same color while scrolled, so the app bar keeps matching the tabs below it.
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        scrolledContainerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    scrollBehavior = scrollBehavior
+                )
                 if (viewState is SharedItemsViewModel.TypesLoadedState) {
                     SharedItemsTabs(
                         types = viewState.types,

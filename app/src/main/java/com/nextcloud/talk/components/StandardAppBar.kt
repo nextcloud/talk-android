@@ -23,6 +23,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +45,8 @@ fun StandardAppBar(
     title: String,
     menuItems: List<Pair<String, () -> Unit>>?,
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
-    subtitle: String? = null
+    subtitle: String? = null,
+    scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -53,6 +55,7 @@ fun StandardAppBar(
     TopAppBar(
         title = { StandardAppBarTitle(title = title, subtitle = subtitle) },
         colors = colors,
+        scrollBehavior = scrollBehavior,
         navigationIcon = {
             IconButton(
                 onClick = { backDispatcher?.onBackPressed() }
