@@ -241,6 +241,7 @@
     <string name="nc_manual">Ni nastavljeno</string>
     <string name="nc_mark_as_read">Označi kot prebrano</string>
     <string name="nc_mark_as_unread">Označi kot neprebrano</string>
+    <string name="nc_mention_everyone">Vsi</string>
     <string name="nc_message_failed_to_send">Pošiljanje sporočila je spodletelo:</string>
     <string name="nc_message_quote_cancel_reply">Prekliči odgovor</string>
     <string name="nc_message_read">Sporočilo je prebrano</string>
@@ -423,6 +424,7 @@
     <string name="nc_voice_message_hold_to_record_info">Zadržite za snemanje in sprostite za pošiljanje.</string>
     <string name="nc_voice_message_missing_audio_permission">Zahtevano je dovoljenje za zvočno snemanje.</string>
     <string name="nc_voice_message_slide_to_cancel">« Potegnite za preklic</string>
+    <string name="nc_voice_message_stop_recording">Ustavi snemanje</string>
     <string name="nc_webinar">Spletinar</string>
     <string name="nc_yes">Da</string>
     <string name="nc_zoom_in">Približaj</string>

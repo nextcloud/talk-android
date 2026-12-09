@@ -274,6 +274,7 @@
     <string name="nc_manual">Ikke satt</string>
     <string name="nc_mark_as_read">Merk som lest</string>
     <string name="nc_mark_as_unread">Merk som ulest</string>
+    <string name="nc_mention_everyone">Alle</string>
     <string name="nc_message_failed_to_send">Sending av melding feilet:</string>
     <string name="nc_message_quote_cancel_reply">Avbryt svar</string>
     <string name="nc_message_read">Melding lest</string>
@@ -469,6 +470,7 @@
     <string name="nc_voice_message_hold_to_record_info">Hold for å spille inn, slipp for å sende.</string>
     <string name="nc_voice_message_missing_audio_permission">Tillatelse til lydopptak kreves</string>
     <string name="nc_voice_message_slide_to_cancel">« Skyv for å avbryte</string>
+    <string name="nc_voice_message_stop_recording">Stopp opptak</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_yes">Ja</string>
     <string name="nc_zoom_in">Zoom inn</string>

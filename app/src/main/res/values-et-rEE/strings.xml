@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Proovi uuesti taasesitust</string>
     <string name="nc_audio_seek">Taasesituse järg</string>
     <string name="nc_biometric_unlock">Ava lukustus: %1$s </string>
+    <string name="nc_bluetooth_permission_hint">Et saaksid pruukida Bluetoothi abil ühendatud kõlareid, palun luba rakendusel kasutada õigust „Seadmes lähikonnas“.</string>
     <string name="nc_call_button_content_description_answer_video_call">Vasta videokõnena</string>
     <string name="nc_call_button_content_description_answer_voice_only">Vasta vaid häälkõnena</string>
     <string name="nc_call_button_content_description_audio_output">Muuda heliväljundit</string>
@@ -406,6 +407,7 @@
     <string name="nc_media_quality_original_hint">Algse kvaliteediga saatmisel kulub rohkem ribalaiust.</string>
     <string name="nc_media_quality_reduced">Vähendatud kvaliteet</string>
     <string name="nc_meeting_ended">Kohtumine on lõppenud</string>
+    <string name="nc_mention_everyone">Igaüks</string>
     <string name="nc_message_failed">Sõnumi saatmine ei õnnestu</string>
     <string name="nc_message_failed_to_send">Sõnumi saatmine ei õnnestunud:</string>
     <string name="nc_message_not_added_to_notes">Sõnumi lisamine märkmetesse ei õnnestunud</string>
@@ -685,6 +687,7 @@
     <string name="nc_voice_message_missing_audio_permission">Vajalikud on õigused heli salvestamiseks</string>
     <string name="nc_voice_message_recording_interrupted">Salvestamine lõppes</string>
     <string name="nc_voice_message_slide_to_cancel">« Katkestamiseks viipa</string>
+    <string name="nc_voice_message_stop_recording">Lõpeta salvestamine</string>
     <string name="nc_webinar">Veebiseminar</string>
     <string name="nc_webinar_description">Piiratud vestlus, mis kasutab ooteruumi. Sobib hästi avalike veebiseminaride jaoks</string>
     <string name="nc_yes">Jah</string>

@@ -131,12 +131,10 @@
 
     </RelativeLayout>
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/fragment_container_activity_chat"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/message_input_compose_view"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="0dp"
-        />
+        android:layout_height="wrap_content" />
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/generic_compose_view"

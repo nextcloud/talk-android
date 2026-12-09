@@ -406,6 +406,7 @@
     <string name="nc_media_quality_original_hint">Özgün kalitede gönderim daha fazla mobil veri kullanır.</string>
     <string name="nc_media_quality_reduced">Azaltılmış kalite</string>
     <string name="nc_meeting_ended">Toplantı sona erdi</string>
+    <string name="nc_mention_everyone">Herkes</string>
     <string name="nc_message_failed">İleti gönderilemedi</string>
     <string name="nc_message_failed_to_send">İleti gönderilemedi.</string>
     <string name="nc_message_not_added_to_notes">İleti notlara eklenemedi</string>
@@ -685,6 +686,7 @@
     <string name="nc_voice_message_missing_audio_permission">Ses kaydetme izninin verilmesi gereklidir</string>
     <string name="nc_voice_message_recording_interrupted">Kayıt durduruldu</string>
     <string name="nc_voice_message_slide_to_cancel">« İptal etmek için kaydırın</string>
+    <string name="nc_voice_message_stop_recording">Kaydı durdur</string>
     <string name="nc_webinar">İnternet sunumu</string>
     <string name="nc_webinar_description">Bekleme odası ile görüşme, herkese açık internet toplantıları için ideal</string>
     <string name="nc_yes">Evet</string>

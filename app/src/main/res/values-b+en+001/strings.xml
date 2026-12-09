@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Retry playback</string>
     <string name="nc_audio_seek">Playback position</string>
     <string name="nc_biometric_unlock">Unlock %1$s</string>
+    <string name="nc_bluetooth_permission_hint">To enable Bluetooth speakers please grant \"Nearby devices\" permission.</string>
     <string name="nc_call_button_content_description_answer_video_call">Answer as video call</string>
     <string name="nc_call_button_content_description_answer_voice_only">Answer as voice call only</string>
     <string name="nc_call_button_content_description_audio_output">Change audio output</string>
@@ -685,6 +686,7 @@
     <string name="nc_voice_message_missing_audio_permission">Permission for audio recording is required</string>
     <string name="nc_voice_message_recording_interrupted">Recording stopped</string>
     <string name="nc_voice_message_slide_to_cancel">« Slide to cancel</string>
+    <string name="nc_voice_message_stop_recording">Stop recording</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_webinar_description">Restricted conversation with lobby enabled, ideal for public webinars</string>
     <string name="nc_yes">Yes</string>

@@ -298,6 +298,7 @@
     <string name="nc_mark_as_read">Означи као прочитано</string>
     <string name="nc_mark_as_unread">Означи као непрочитано</string>
     <string name="nc_meeting_ended">Састанак је завршен</string>
+    <string name="nc_mention_everyone">Сви</string>
     <string name="nc_message_failed_to_send">Није успело слање поруке:</string>
     <string name="nc_message_quote_cancel_reply">Откажи одговор</string>
     <string name="nc_message_read">Порука је прочитана</string>
@@ -518,6 +519,7 @@
     <string name="nc_voice_message_hold_to_record_info">Задржите за снимање, отпустите да пошаљете.</string>
     <string name="nc_voice_message_missing_audio_permission">Потребна је дозвола за аудио снимање</string>
     <string name="nc_voice_message_slide_to_cancel">« Превуците да откажете</string>
+    <string name="nc_voice_message_stop_recording">Заустави снимање</string>
     <string name="nc_webinar">Вебинар</string>
     <string name="nc_yes">Да</string>
     <string name="nc_zoom_in">Увеличај</string>

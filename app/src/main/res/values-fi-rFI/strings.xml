@@ -240,6 +240,7 @@
     <string name="nc_manual">Ei asetettu</string>
     <string name="nc_mark_as_read">Merkitse luetuksi</string>
     <string name="nc_mark_as_unread">Merkitse lukemattomaksi</string>
+    <string name="nc_mention_everyone">Kaikki</string>
     <string name="nc_message_failed_to_send">Viestin lähettäminen epäonnistui:</string>
     <string name="nc_message_quote_cancel_reply">Peruuta vastaus</string>
     <string name="nc_message_read">Viesti luettu</string>
@@ -399,6 +400,7 @@
     <string name="nc_voice_message_hold_to_record_info">Pidä pohjassa tallentaaksesi, päästä irti lähettääksesi.</string>
     <string name="nc_voice_message_missing_audio_permission">Oikeus äänen tallentamiseen vaaditaan</string>
     <string name="nc_voice_message_slide_to_cancel">« Liu\'uta peruuttaaksesi</string>
+    <string name="nc_voice_message_stop_recording">Lopeta tallennus</string>
     <string name="nc_webinar">Webinaari</string>
     <string name="nc_yes">Kyllä</string>
     <string name="nc_zoom_in">Lähennä</string>

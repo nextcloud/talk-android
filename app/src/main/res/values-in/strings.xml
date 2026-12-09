@@ -397,6 +397,7 @@
     <string name="nc_media_quality_original_hint">Mengirim dengan kualitas asli menggunakan lebih banyak data seluler.</string>
     <string name="nc_media_quality_reduced">Kualitas lebih rendah</string>
     <string name="nc_meeting_ended">Rapat berakhir</string>
+    <string name="nc_mention_everyone">Semua</string>
     <string name="nc_message_failed">Gagal mengirim pesan</string>
     <string name="nc_message_failed_to_send">Gagal mengirim pesan:</string>
     <string name="nc_message_not_added_to_notes">Tidak dapat menambahkan pesan ke catatan</string>
@@ -674,6 +675,7 @@
     <string name="nc_voice_message_missing_audio_permission">Izin perekaman audio diperlukan</string>
     <string name="nc_voice_message_recording_interrupted">Perekaman dihentikan</string>
     <string name="nc_voice_message_slide_to_cancel">« Geser untuk membatalkan</string>
+    <string name="nc_voice_message_stop_recording">Hentikan perekaman</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_webinar_description">Percakapan terbatas dengan lobi diaktifkan, ideal untuk webinar publik</string>
     <string name="nc_yes">Ya</string>

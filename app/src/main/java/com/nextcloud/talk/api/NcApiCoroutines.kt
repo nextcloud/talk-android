@@ -27,6 +27,7 @@ import com.nextcloud.talk.models.json.conversations.RoomsOverall
 import com.nextcloud.talk.models.json.generic.GenericOverall
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
+import com.nextcloud.talk.models.json.mention.MentionOverall
 import com.nextcloud.talk.models.json.opengraph.OpenGraphOverall
 import com.nextcloud.talk.models.json.participants.AddParticipantOverall
 import com.nextcloud.talk.models.json.participants.TalkBanDto
@@ -596,6 +597,15 @@ interface NcApiCoroutines {
         @Header("Authorization") authorization: String?,
         @Url url: String
     ): SignalingSettingsOverall
+
+    @GET
+    suspend fun getMentionAutocompleteSuggestions(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Query("search") query: String,
+        @Query("limit") limit: Int?,
+        @Query("includeStatus") includeStatus: Boolean
+    ): MentionOverall
 
     @GET
     suspend fun getOpenGraph(

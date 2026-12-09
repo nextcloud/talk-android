@@ -406,6 +406,7 @@
     <string name="nc_media_quality_original_hint">Úsáideann seoltaí de cháilíocht bhunaidh níos mó sonraí soghluaiste.</string>
     <string name="nc_media_quality_reduced">Cáilíocht laghdaithe</string>
     <string name="nc_meeting_ended">Deireadh leis an gcruinniú</string>
+    <string name="nc_mention_everyone">Gach duine</string>
     <string name="nc_message_failed">Theip ar an teachtaireacht a sheoladh</string>
     <string name="nc_message_failed_to_send">Theip ar an teachtaireacht a sheoladh:</string>
     <string name="nc_message_not_added_to_notes">Níorbh fhéidir an teachtaireacht a chur leis na nótaí</string>
@@ -685,6 +686,7 @@
     <string name="nc_voice_message_missing_audio_permission">Tá cead taifeadta fuaime ag teastáil</string>
     <string name="nc_voice_message_recording_interrupted">Tá deireadh leis an taifeadadh</string>
     <string name="nc_voice_message_slide_to_cancel">« Sleamhnán le cur ar ceal</string>
+    <string name="nc_voice_message_stop_recording">Stop taifeadadh</string>
     <string name="nc_webinar">webinar</string>
     <string name="nc_webinar_description">Comhrá srianta le seomra feithimh curtha i ngníomh; oiriúnach do sheimineáir ghréasáin phoiblí.</string>
     <string name="nc_yes">Tá</string>

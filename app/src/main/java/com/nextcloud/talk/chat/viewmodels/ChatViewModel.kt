@@ -540,9 +540,11 @@ class ChatViewModel @AssistedInject constructor(
         showUnreadMessagesMarker = shouldShow
     }
 
-    private val _recordTouchObserver: MutableLiveData<Float> = MutableLiveData()
-    val recordTouchObserver: LiveData<Float>
-        get() = _recordTouchObserver
+    private val _voiceRecordingLockOffset: MutableLiveData<Float> = MutableLiveData()
+
+    /** How far the lock of a held voice recording is moved up, in pixels. */
+    val voiceRecordingLockOffset: LiveData<Float>
+        get() = _voiceRecordingLockOffset
 
     private val _getVoiceRecordingInProgress: MutableLiveData<Boolean> = MutableLiveData()
     val getVoiceRecordingInProgress: LiveData<Boolean>
@@ -2606,8 +2608,8 @@ class ChatViewModel @AssistedInject constructor(
             .launchIn(viewModelScope)
     }
 
-    fun postToRecordTouchObserver(float: Float) {
-        _recordTouchObserver.postValue(float)
+    fun setVoiceRecordingLockOffset(offset: Float) {
+        _voiceRecordingLockOffset.postValue(offset)
     }
 
     fun setVoiceRecordingLocked(boolean: Boolean) {
