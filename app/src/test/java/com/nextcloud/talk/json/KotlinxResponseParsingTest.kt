@@ -7,6 +7,7 @@
 
 package com.nextcloud.talk.json
 
+import com.nextcloud.talk.models.json.conversations.ConversationPresetsOverall
 import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
@@ -275,5 +276,23 @@ class KotlinxResponseParsingTest {
         assertEquals("BKey", vapid.ocs!!.data!!.vapid)
         assertEquals("dev", registration.ocs!!.data!!.deviceIdentifier)
         assertEquals("sig", registration.ocs!!.data!!.signature)
+    }
+
+    @Test
+    fun parsesConversationPresetsWithEmptyParameters() {
+        val overall = parse<ConversationPresetsOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"identifier":"webinar","name":"Webinar","description":"Large audience",
+               "parameters":{"lobbyState":1,"listable":2}},
+              {"identifier":"forced","name":"forced","description":"forced","parameters":[]}
+            ]}}
+            """
+        )
+
+        val presets = overall.ocs!!.data!!
+        assertEquals("webinar", presets[0].identifier)
+        assertEquals(hashMapOf("lobbyState" to 1, "listable" to 2), presets[0].parameters)
+        assertEquals(hashMapOf<String, Int>(), presets[1].parameters)
     }
 }
