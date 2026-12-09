@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -235,17 +236,25 @@ private fun SharedItemsTabs(
 ) {
     val tabs = tabTypes.filter { (type, _) -> type in types }
     val selectedIndex = tabs.indexOfFirst { (type, _) -> type == selectedType }.coerceAtLeast(0)
-    PrimaryScrollableTabRow(
-        selectedTabIndex = selectedIndex,
-        containerColor = MaterialTheme.colorScheme.surface,
-        edgePadding = 0.dp
+    val containerColor = MaterialTheme.colorScheme.surface
+    // Keeps the tabs clear of a display cutout in landscape.
+    Box(
+        modifier = Modifier
+            .background(containerColor)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
     ) {
-        tabs.forEach { (type, labelRes) ->
-            Tab(
-                selected = type == selectedType,
-                onClick = { if (type != selectedType) onTypeSelected(type) },
-                text = { Text(stringResource(labelRes)) }
-            )
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selectedIndex,
+            containerColor = containerColor,
+            edgePadding = 0.dp
+        ) {
+            tabs.forEach { (type, labelRes) ->
+                Tab(
+                    selected = type == selectedType,
+                    onClick = { if (type != selectedType) onTypeSelected(type) },
+                    text = { Text(stringResource(labelRes)) }
+                )
+            }
         }
     }
 }
