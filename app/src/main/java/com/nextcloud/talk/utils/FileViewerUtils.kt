@@ -286,8 +286,6 @@ class FileViewerUtils(private val context: Context, private val user: User) {
         openWhenDownloadState: MutableState<Boolean>,
         downloadState: MutableState<List<String>>?
     ) {
-        downloadState?.value = downloadState.value + fileInfo.fileId
-
         // check if download worker is already running
         val workers = WorkManager.getInstance(context).getWorkInfosByTag(fileInfo.fileId)
         try {
@@ -326,6 +324,8 @@ class FileViewerUtils(private val context: Context, private val user: User) {
             .addTag(fileInfo.fileId)
             .setExpeditedIfSupported()
             .build()
+        // only now, as the observer below removes it once, when this download finished
+        downloadState?.value = downloadState.value + fileInfo.fileId
         WorkManager.getInstance().enqueue(downloadWorker)
         val liveData = WorkManager.getInstance(context).getWorkInfoByIdLiveData(downloadWorker.id)
         val observer = object : Observer<WorkInfo?> {
