@@ -197,6 +197,9 @@ class ConversationInfoViewModel @Inject constructor(
                 val conversationModel = chatNetworkDataSource.getRoom(user, token)
                 _uiState.update { it.copy(conversation = conversationModel) }
                 getCapabilities(user, token, conversationModel)
+                if (conversationModel.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL) {
+                    getProfileData(user, conversationModel.name)
+                }
             } catch (e: Exception) {
                 logger.e(TAG, "Error when fetching room", e)
                 _uiState.update { it.copy(isLoading = false) }
@@ -557,7 +560,7 @@ class ConversationInfoViewModel @Inject constructor(
         val localTime = ZonedDateTime.ofInstant(Instant.now().plusSeconds(secondsToAdd), ZoneOffset.ofTotalSeconds(0))
         val localTimeString =
             localTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
-        val concat2 = if (profile.address != null) " : " else ""
+        val concat2 = if (profile.address != null) " · " else ""
         val localTimeLocation = "$localTimeString$concat2${profile.address ?: ""}"
         _uiState.update {
             it.copy(
