@@ -12,6 +12,7 @@ import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
+import com.nextcloud.talk.models.json.reminder.ReminderOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
@@ -148,5 +149,19 @@ class KotlinxResponseParsingTest {
     fun parsesWipeCheck() {
         assertTrue(parse<WipeCheckResponseDto>("""{"wipe":true}""").wipe)
         assertFalse(parse<WipeCheckResponseDto>("""{}""").wipe)
+    }
+
+    @Test
+    fun parsesReminder() {
+        val overall = parse<ReminderOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":201},
+              "data":{"userId":"alice","token":"abc","messageId":42,"timestamp":1700000000}}}
+            """
+        )
+
+        assertEquals("abc", overall.ocs!!.data!!.token)
+        assertEquals(42, overall.ocs!!.data!!.messageId)
+        assertEquals(1700000000, overall.ocs!!.data!!.timestamp)
     }
 }
