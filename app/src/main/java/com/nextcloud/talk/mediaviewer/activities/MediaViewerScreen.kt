@@ -114,6 +114,8 @@ fun MediaViewerScreen(
     viewModel: MediaViewerViewModel,
     onShare: (MediaViewerItem, String) -> Unit,
     onSave: (MediaViewerItem, String) -> Unit,
+    /** Null to show no menu item that opens the chat at the message of the shown item. */
+    onGoToMessage: ((MediaViewerItem) -> Unit)? = null,
     onControlsVisibilityChanged: (Boolean) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -233,6 +235,9 @@ fun MediaViewerScreen(
                 if (currentItem != null && currentLocalPath != null) {
                     add(stringResource(R.string.share) to { onShare(currentItem, currentLocalPath) })
                     add(stringResource(R.string.nc_save_message) to { onSave(currentItem, currentLocalPath) })
+                }
+                if (currentItem != null && onGoToMessage != null) {
+                    add(stringResource(R.string.pinned_go_to_message) to { onGoToMessage(currentItem) })
                 }
             }
             val sentDateTime = currentItem?.let {

@@ -13,11 +13,13 @@ import android.content.res.Configuration
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +48,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -153,6 +157,8 @@ class SharedItemsScreenCallbacks(
     val onRetry: () -> Unit,
     val onLoadMore: () -> Unit,
     val onItemClick: (SharedItem) -> Unit,
+    /** Opens the chat at the message that shared the item. */
+    val onGoToMessage: (SharedItem) -> Unit,
     /** Null when the user may not unpin messages, which then show no button to unpin them. */
     val onUnpinClick: ((SharedPinnedItem) -> Unit)?
 )
@@ -305,9 +311,7 @@ private fun SharedMediaGrid(
             }
             items(section.items, key = { it.stableKey() }) { item ->
                 if (item is SharedFileItem) {
-                    SharedMediaGridItem(item, item.collectIsDownloading(isDownloading)) {
-                        callbacks.onItemClick(item)
-                    }
+                    SharedMediaGridItem(item, item.collectIsDownloading(isDownloading), callbacks)
                 }
             }
         }
@@ -423,16 +427,55 @@ private fun LoadMoreEffect(
     }
 }
 
+/**
+ * Opens [item] on a tap, and on a long press shows a menu to go to the message that shared it.
+ *
+ * @param modifier applied to the area that reacts to taps and long presses
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SharedMediaGridItem(item: SharedFileItem, isDownloading: Boolean, onClick: () -> Unit) {
-    Box(
+private fun SharedItemContainer(
+    item: SharedItem,
+    callbacks: SharedItemsScreenCallbacks,
+    modifier: Modifier,
+    contentAlignment: Alignment = Alignment.TopStart,
+    content: @Composable BoxScope.() -> Unit
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    val goToMessage = stringResource(R.string.pinned_go_to_message)
+    Box {
+        Box(
+            modifier = modifier.combinedClickable(
+                onLongClickLabel = goToMessage,
+                onLongClick = { showMenu = true },
+                onClick = { callbacks.onItemClick(item) }
+            ),
+            contentAlignment = contentAlignment,
+            content = content
+        )
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            DropdownMenuItem(
+                text = { Text(goToMessage) },
+                onClick = {
+                    showMenu = false
+                    callbacks.onGoToMessage(item)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SharedMediaGridItem(item: SharedFileItem, isDownloading: Boolean, callbacks: SharedItemsScreenCallbacks) {
+    SharedItemContainer(
+        item = item,
+        callbacks = callbacks,
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .padding(2.dp)
             .clip(RoundedCornerShape(PREVIEW_CORNER_RADIUS_DP.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
         FilePreview(item, GRID_FILE_ICON_SIZE_DP.dp, Modifier.fillMaxSize())
@@ -502,10 +545,16 @@ private fun FilePreview(item: SharedFileItem, iconSize: Dp?, modifier: Modifier)
 
 @Composable
 private fun SharedListItem(item: SharedItem, isDownloading: Boolean, callbacks: SharedItemsScreenCallbacks) {
+    SharedItemContainer(item = item, callbacks = callbacks, modifier = Modifier.fillMaxWidth()) {
+        SharedListItemRow(item, isDownloading, callbacks)
+    }
+}
+
+@Composable
+private fun SharedListItemRow(item: SharedItem, isDownloading: Boolean, callbacks: SharedItemsScreenCallbacks) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = item !is SharedOtherItem) { callbacks.onItemClick(item) }
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -645,6 +694,7 @@ private val previewCallbacks = SharedItemsScreenCallbacks(
     onRetry = {},
     onLoadMore = {},
     onItemClick = {},
+    onGoToMessage = {},
     onUnpinClick = {}
 )
 

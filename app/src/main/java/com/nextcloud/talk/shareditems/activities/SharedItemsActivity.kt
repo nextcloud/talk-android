@@ -51,7 +51,6 @@ import com.nextcloud.talk.shareditems.viewmodels.SharedItemsViewModel
 import com.nextcloud.talk.ui.LocalImageAuthHeader
 import com.nextcloud.talk.utils.FileViewerUtils
 import com.nextcloud.talk.utils.Mimetype
-import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
 import kotlinx.coroutines.flow.Flow
@@ -101,6 +100,7 @@ class SharedItemsActivity : BaseActivity() {
             onRetry = viewModel::retry,
             onLoadMore = viewModel::loadNextItems,
             onItemClick = ::openItem,
+            onGoToMessage = { item -> openMessageInChat(item.messageId) },
             onUnpinClick = if (canUnpin) viewModel::unpinMessage else null
         )
 
@@ -137,7 +137,7 @@ class SharedItemsActivity : BaseActivity() {
             is SharedLocationItem -> openUri(item.geoUri)
             is SharedDeckCardItem -> openUri(item.link)
             is SharedPinnedItem -> item.id.toLongOrNull()?.let(::openMessageInChat)
-            is SharedOtherItem -> Unit
+            is SharedOtherItem -> openMessageInChat(item.messageId)
         }
     }
 
@@ -182,17 +182,19 @@ class SharedItemsActivity : BaseActivity() {
             .map { it.toMediaViewerItem() }
             .capSeedAroundMessage(item.messageId)
         startActivity(
-            MediaViewerActivity.newIntent(this, conversationUser.id!!, roomToken, seedItems, item.messageId)
+            MediaViewerActivity.newIntent(
+                this,
+                conversationUser.id!!,
+                roomToken,
+                seedItems,
+                item.messageId,
+                showGoToMessage = true
+            )
         )
     }
 
     private fun openMessageInChat(messageId: Long) {
-        // replaces the chat below this screen, which only shows the message when it is created
-        val intent = ChatActivity.createIntent(this, conversationUser.id!!, roomToken).apply {
-            putExtra(BundleKeys.KEY_MESSAGE_ID, messageId)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        startActivity(intent)
+        startActivity(ChatActivity.createGoToMessageIntent(this, conversationUser.id!!, roomToken, messageId))
     }
 
     private fun openUri(uri: Uri) {

@@ -4342,6 +4342,17 @@ class ChatActivity :
                 putExtra(KEY_ROOM_TOKEN, roomToken)
                 putExtra(KEY_INTERNAL_USER_ID, userId)
             }
+
+        /**
+         * Opens the chat at the message with [messageId], replacing the chat below the calling screen, which only
+         * jumps to a message when it is created.
+         */
+        fun createGoToMessageIntent(context: Context, userId: Long, roomToken: String, messageId: Long): Intent =
+            createIntent(context, userId, roomToken).apply {
+                putExtra(BundleKeys.KEY_MESSAGE_ID, messageId)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+
         private const val MAX_RECENT_THREADS_IN_MENU = 5
         private const val CONTENT_TYPE_CALL_STARTED: Byte = 1
         private const val CONTENT_TYPE_SYSTEM_MESSAGE: Byte = 2
