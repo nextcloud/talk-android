@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Попробовать воспроизвести снова</string>
     <string name="nc_audio_seek">Позиция воспроизведения</string>
     <string name="nc_biometric_unlock">Разблокировать %1$s</string>
+    <string name="nc_bluetooth_permission_hint">Для подключения Bluetooth-динамиков предоставьте разрешение «Устройства поблизости».</string>
     <string name="nc_call_button_content_description_answer_video_call">Ответить с видео</string>
     <string name="nc_call_button_content_description_answer_voice_only">Ответить только голосом</string>
     <string name="nc_call_button_content_description_audio_output">Изменить аудиовыход</string>
@@ -655,6 +656,7 @@
     <string name="nc_shortcut_created">Ярлык создан</string>
     <string name="nc_show_ecosystem_description">Предложения приложений Nextcloud в диалоговом окне выбора учётной записи</string>
     <string name="nc_show_ecosystem_title">Показать переключатель приложений</string>
+    <string name="nc_show_keyboard">Показать клавиатуру</string>
     <string name="nc_show_notification_warning_description">Периодически предупреждать о некорректной настройке уведомлений</string>
     <string name="nc_show_notification_warning_title">Периодически выводить предупреждение об уведомлениях</string>
     <string name="nc_sort_by">Сортировать по</string>
@@ -684,6 +686,7 @@
     <string name="nc_voice_message">Голосовое сообщение</string>
     <string name="nc_voice_message_hold_to_record_info">Удерживайте для записи, отпустите для отправки.</string>
     <string name="nc_voice_message_missing_audio_permission">Требуется разрешение на аудиозапись</string>
+    <string name="nc_voice_message_record_again">Записать снова</string>
     <string name="nc_voice_message_recording_interrupted">Запись остановлена</string>
     <string name="nc_voice_message_slide_to_cancel">« Сдвиньте для отмены</string>
     <string name="nc_voice_message_stop_recording">Остановить запись</string>
