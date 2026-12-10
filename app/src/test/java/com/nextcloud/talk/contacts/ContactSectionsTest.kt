@@ -11,6 +11,7 @@ import com.nextcloud.talk.R
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.Locale
 
 class ContactSectionsTest {
 
@@ -54,5 +55,27 @@ class ContactSectionsTest {
 
         assertEquals(listOf(ContactSectionTitle.Initial("#")), sections.map { it.title })
         assertEquals(3, sections.single().contacts.size)
+    }
+
+    @Test
+    fun `accented names are sorted and grouped with their base letter`() {
+        val sections = groupContacts(
+            listOf(
+                AutocompleteUserDto("zoe", "Zoe", "users"),
+                AutocompleteUserDto("oezturk", "Öztürk", "users"),
+                AutocompleteUserDto("oscar", "oscar", "users"),
+                AutocompleteUserDto("emile", "Émile", "users"),
+                AutocompleteUserDto("olaf", "Olaf", "users"),
+                AutocompleteUserDto("eva", "Eva", "users")
+            ),
+            Locale.GERMAN
+        )
+
+        assertEquals(
+            listOf("E", "O", "Z").map { ContactSectionTitle.Initial(it) },
+            sections.map { it.title }
+        )
+        assertEquals(listOf("emile", "eva"), sections[0].contacts.map { it.id })
+        assertEquals(listOf("olaf", "oscar", "oezturk"), sections[1].contacts.map { it.id })
     }
 }

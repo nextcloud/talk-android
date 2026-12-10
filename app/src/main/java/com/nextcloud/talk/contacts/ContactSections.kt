@@ -11,6 +11,9 @@ import androidx.annotation.StringRes
 import com.nextcloud.talk.R
 import com.nextcloud.talk.conversationcreation.ParticipantSource
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
+import java.text.Collator
+import java.text.Normalizer
+import java.util.Locale
 
 /**
  * Identifies a participant independent of its display name, as one search result and a participant handed in by the
@@ -36,11 +39,12 @@ private val sourceSections = listOf(
 private const val OTHER_INITIAL = "#"
 
 /**
- * Sorts [contacts] by name into sections: people grouped by their initial, followed by groups, teams and email
- * addresses.
+ * Sorts [contacts] by name in the order of [locale] into sections: people grouped by their initial without accents,
+ * followed by groups, teams and email addresses.
  */
-fun groupContacts(contacts: List<AutocompleteUserDto>): List<ContactSection> {
-    val byName = contacts.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label.orEmpty() })
+fun groupContacts(contacts: List<AutocompleteUserDto>, locale: Locale = Locale.getDefault()): List<ContactSection> {
+    val collator = Collator.getInstance(locale)
+    val byName = contacts.sortedWith(compareBy(collator) { it.label.orEmpty() })
     val sourceKeys = sourceSections.map { it.first }.toSet()
     val people = byName
         .filterNot { it.source in sourceKeys }
@@ -55,4 +59,7 @@ fun groupContacts(contacts: List<AutocompleteUserDto>): List<ContactSection> {
 }
 
 private fun initialOf(label: String?): String =
-    label?.firstOrNull()?.takeIf { it.isLetter() }?.uppercase() ?: OTHER_INITIAL
+    label?.firstOrNull()
+        ?.takeIf { it.isLetter() }
+        ?.let { Normalizer.normalize(it.toString(), Normalizer.Form.NFD).first().uppercase() }
+        ?: OTHER_INITIAL
