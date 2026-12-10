@@ -251,7 +251,7 @@ private fun ToolbarActions(state: ChatToolbarState, callbacks: ChatToolbarCallba
             )
         }
         if (state.overflowItems.isNotEmpty()) {
-            OverflowMenuButton(items = state.overflowItems)
+            OverflowMenuButton(state = state, callbacks = callbacks)
         }
     }
 }
@@ -293,17 +293,24 @@ private fun CallButton(iconRes: Int, contentDescription: String, onClick: () -> 
 }
 
 @Composable
-private fun OverflowMenuButton(items: List<MenuItemData>) {
+private fun OverflowMenuButton(state: ChatToolbarState, callbacks: ChatToolbarCallbacks) {
     var expanded by remember { mutableStateOf(false) }
+    // the recent threads as they were when the menu opened, so the menu doesn't change while it is shown
+    var threadsAtOpen by remember { mutableStateOf<List<RecentThreadMenuItem>>(emptyList()) }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(
+            onClick = {
+                threadsAtOpen = state.recentThreads
+                expanded = true
+            }
+        ) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.ic_more_vert_24px),
                 contentDescription = stringResource(R.string.nc_common_more)
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            items.forEach { item ->
+            state.overflowItems.forEach { item ->
                 DropdownMenuItem(
                     text = { Text(item.title) },
                     onClick = {
@@ -312,6 +319,19 @@ private fun OverflowMenuButton(items: List<MenuItemData>) {
                     },
                     leadingIcon = item.icon?.let { iconRes ->
                         { Icon(painterResource(iconRes), contentDescription = null) }
+                    }
+                )
+            }
+            if (state.showRecentThreads) {
+                RecentThreadsMenuSection(
+                    threads = threadsAtOpen,
+                    onThreadClick = { threadId ->
+                        callbacks.onRecentThreadClick(threadId)
+                        expanded = false
+                    },
+                    onShowAll = {
+                        callbacks.onShowAllThreads()
+                        expanded = false
                     }
                 )
             }
@@ -533,6 +553,11 @@ private fun NormalModePreview() {
                         MenuItemData(title = "Conversation info", onClick = {}),
                         MenuItemData(title = "Shared items", onClick = {})
                     ),
+                    recentThreads = listOf(
+                        RecentThreadMenuItem(threadId = 1, title = "Release planning", subtitle = "Mia: Sounds good"),
+                        RecentThreadMenuItem(threadId = 2, title = "Bug triage", subtitle = "Leo: Fixed it")
+                    ),
+                    showRecentThreads = true,
                     titleClickable = true
                 ),
                 callbacks = ChatToolbarCallbacks()

@@ -300,6 +300,7 @@
     <string name="nc_mark_as_read">Пазначыць як прачытанае</string>
     <string name="nc_mark_as_unread">Пазначыць як непрачытанае</string>
     <string name="nc_meeting_ended">Сустрэча завершана</string>
+    <string name="nc_mention_everyone">Усе</string>
     <string name="nc_message_failed">Не ўдалося адправіць паведамленне</string>
     <string name="nc_message_failed_to_send">Не атрымалася адправіць паведамленне:</string>
     <string name="nc_message_quote_cancel_reply">Скасаваць адказ</string>
@@ -528,6 +529,7 @@
     <string name="nc_voice_message_hold_to_record_info">Утрымлівайце для запісу, адпусціце для адпраўкі.</string>
     <string name="nc_voice_message_missing_audio_permission">Патрабуецца дазвол на аўдыязапіс</string>
     <string name="nc_voice_message_slide_to_cancel">« Правядзіце пальцам, каб скасаваць</string>
+    <string name="nc_voice_message_stop_recording">Спыніць запіс</string>
     <string name="nc_webinar">Вэбінар</string>
     <string name="nc_yes">Так</string>
     <string name="nc_zoom_in">Павялічыць</string>

@@ -1,0 +1,152 @@
+/*
+ * Nextcloud Talk - Android Client
+ *
+ * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.nextcloud.talk.json
+
+import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
+import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
+import com.nextcloud.talk.models.json.invitation.InvitationOverall
+import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
+import com.nextcloud.talk.models.json.profile.ProfileOverall
+import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
+import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
+import com.nextcloud.talk.translate.repositories.model.LanguageDto
+import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
+import com.nextcloud.talk.translate.repositories.model.TranslationsOverall
+import com.nextcloud.talk.utils.serialization.KotlinxSerializationConverterFactory
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import retrofit2.Retrofit
+
+class KotlinxResponseParsingTest {
+
+    private val factory = KotlinxSerializationConverterFactory.create()
+
+    // See ConversationTagsParsingTest: a throwing call factory keeps Retrofit from initialising OkHttp's
+    // Android platform, which would break later MockWebServer tests in the same JVM.
+    private val retrofit = Retrofit.Builder()
+        .callFactory { throw UnsupportedOperationException("No calls in converter tests") }
+        .baseUrl("https://nextcloud.com")
+        .addConverterFactory(factory)
+        .build()
+
+    private inline fun <reified T> parse(json: String): T {
+        val converter = factory.responseBodyConverter(T::class.java, emptyArray(), retrofit)
+        assertNotNull("${T::class.java.simpleName} is not handled by kotlinx serialization", converter)
+        return converter!!.convert(json.trimIndent().toResponseBody()) as T
+    }
+
+    @Test
+    fun parsesTranslation() {
+        val overall = parse<TranslationsOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"text":"Hallo","from":"en"}}}"""
+        )
+
+        assertEquals("Hallo", overall.ocs!!.data!!.text)
+        assertEquals("en", overall.ocs!!.data!!.fromLanguage)
+    }
+
+    @Test
+    fun parsesLanguages() {
+        val overall = parse<LanguagesOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"languageDetection":true,"languages":[
+              {"from":"en","fromLabel":"English","to":"de","toLabel":"German","extra":1}
+            ]}}}
+            """
+        )
+
+        assertEquals(true, overall.ocs!!.data!!.languageDetection)
+        assertEquals(listOf(LanguageDto("en", "English", "de", "German")), overall.ocs!!.data!!.languages)
+    }
+
+    @Test
+    fun parsesTestNotification() {
+        val overall = parse<TestNotificationOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"message":"sent"}}}"""
+        )
+
+        assertEquals("sent", overall.ocs!!.data!!.message)
+    }
+
+    @Test
+    fun parsesPasswordResult() {
+        val overall = parse<PasswordResultOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"passed":false,"reason":"too short"}}}"""
+        )
+
+        assertEquals(false, overall.ocs!!.data!!.passed)
+        assertEquals("too short", overall.ocs!!.data!!.reason)
+        assertNull(overall.ocs!!.data!!.password)
+    }
+
+    @Test
+    fun parsesInvitations() {
+        val overall = parse<InvitationOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":3,"state":0,"localCloudId":"alice@local","localToken":"abc","remoteAttendeeId":7,
+               "remoteServerUrl":"https://remote","remoteToken":"xyz","roomName":"Room","userId":"alice",
+               "inviterCloudId":"bob@remote","inviterDisplayName":"Bob"}
+            ]}}
+            """
+        )
+
+        val invitation = overall.ocs!!.data!!.single()
+        assertEquals(3, invitation.id)
+        assertEquals(7, invitation.remoteAttendeeId)
+        assertEquals("Room", invitation.roomName)
+        assertEquals("Bob", invitation.inviterDisplayName)
+    }
+
+    @Test
+    fun parsesHoverCard() {
+        val overall = parse<HoverCardOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"userId":"alice","displayName":"Alice",
+              "actions":[{"title":"Talk to Alice","icon":"https://icon","hyperlink":"https://link","appId":"spreed"}]}}}
+            """
+        )
+
+        assertEquals("Alice", overall.ocs!!.data!!.displayName)
+        assertEquals(
+            listOf(HoverCardActionDto("Talk to Alice", "https://icon", "https://link", "spreed")),
+            overall.ocs!!.data!!.actions
+        )
+    }
+
+    @Test
+    fun parsesProfile() {
+        val overall = parse<ProfileOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"userId":"alice","address":"Berlin",
+              "biography":"Hello","displayname":"Alice","headline":null,"organisation":"Nextcloud",
+              "pronouns":"she/her","role":"Developer","isUserAvatarVisible":true,"timezone":"Europe/Berlin",
+              "timezoneOffset":3600,"actions":[{"id":"spreed","icon":"https://icon","title":"Talk","target":"https://t"}]}}}
+            """
+        )
+
+        val profile = overall.ocs!!.data!!
+        assertEquals("Hello", profile.biography)
+        assertEquals("Alice", profile.displayName)
+        assertEquals("Nextcloud", profile.company)
+        assertNull(profile.headline)
+        assertEquals(3600, profile.timezoneOffset)
+        assertEquals("spreed", profile.actions!!.single().id)
+    }
+
+    @Test
+    fun parsesWipeCheck() {
+        assertTrue(parse<WipeCheckResponseDto>("""{"wipe":true}""").wipe)
+        assertFalse(parse<WipeCheckResponseDto>("""{}""").wipe)
+    }
+}

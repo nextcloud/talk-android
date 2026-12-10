@@ -75,6 +75,7 @@ import com.nextcloud.talk.models.json.userAbsence.UserAbsenceDataDto
 import com.nextcloud.talk.repositories.reactions.ReactionsRepository
 import com.nextcloud.talk.repositories.unifiedsearch.UnifiedSearchRepository
 import com.nextcloud.talk.threadsoverview.data.ThreadsRepository
+import com.nextcloud.talk.threadsoverview.withIncomingMessages
 import com.nextcloud.talk.users.UserManager
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
@@ -345,6 +346,15 @@ class ChatViewModel @AssistedInject constructor(
      */
     val currentUser: User
         get() = currentUserFlow.value ?: initialUser
+
+    private val _recentThreads = MutableStateFlow<List<ThreadInfoDto>>(emptyList())
+
+    /** The recently active threads of the main chat, the most recent first. */
+    val recentThreads: StateFlow<List<ThreadInfoDto>> = _recentThreads
+    private var recentThreadsJob: Job? = null
+
+    // thread messages received while the recent threads are fetched, to apply them to the fetched list as well
+    private var threadMessagesDuringRefresh: MutableList<ChatMessageDto>? = null
 
     private var messageSearchHelper: MessageSearchHelper? = null
     private var searchRequestJob: Job? = null
@@ -879,6 +889,7 @@ class ChatViewModel @AssistedInject constructor(
         observePinnedMessage()
         observeRoomRefresh()
         observeIncomingMessages()
+        observeIncomingThreadMessages()
     }
 
     fun enterSearchMode() {
@@ -1227,6 +1238,16 @@ class ChatViewModel @AssistedInject constructor(
             .launchIn(viewModelScope)
     }
 
+    private fun observeIncomingThreadMessages() {
+        if (conversationThreadId != null) return
+        chatRepository.incomingThreadMessageFlow
+            .onEach { messages ->
+                _recentThreads.update { it.withIncomingMessages(messages, RECENT_THREADS_LIMIT) }
+                threadMessagesDuringRefresh?.addAll(messages)
+            }
+            .launchIn(viewModelScope)
+    }
+
     private fun observeIncomingMessages() {
         chatRepository.incomingMessageFlow
             .onEach {
@@ -1545,31 +1566,41 @@ class ChatViewModel @AssistedInject constructor(
                 )
 
                 getCapabilities(user, chatRoomToken, conversation)
-                refreshThreadReplies(credentials, user)
+                refreshRecentThreads()
             }
             .launchIn(viewModelScope)
     }
 
     /**
-     * Updates the reply counts of the cached thread roots of the main chat with the counts of the recently
-     * active threads on the server. Does nothing inside a thread or when the server has no threads.
+     * Loads the recently active threads of the main chat into [recentThreads] and updates the reply counts of
+     * their cached thread roots. Does nothing inside a thread or when the server has no threads.
      */
     @Suppress("Detekt.TooGenericExceptionCaught")
-    private fun refreshThreadReplies(credentials: String, user: User) {
+    fun refreshRecentThreads() {
         if (conversationThreadId != null) return
-        viewModelScope.launch {
+        recentThreadsJob?.cancel()
+        recentThreadsJob = viewModelScope.launch {
             val capabilities = spreedCapabilities.filterNotNull().first()
             if (!hasSpreedFeatureCapability(capabilities, SpreedFeatures.THREADS)) return@launch
+            val receivedMessages = mutableListOf<ChatMessageDto>()
+            threadMessagesDuringRefresh = receivedMessages
             try {
+                val user = currentUser
+                val credentials = ApiUtils.getCredentials(user.username, user.token) ?: return@launch
                 val url = ApiUtils.getUrlForRecentThreads(version = 1, baseUrl = user.baseUrl, token = chatRoomToken)
                 val threads = threadsRepository.getThreads(credentials, url, RECENT_THREADS_LIMIT).ocs?.data.orEmpty()
+                _recentThreads.value = threads.withIncomingMessages(receivedMessages, RECENT_THREADS_LIMIT)
                 chatRepository.updateThreadReplies(
                     threads.mapNotNull { it.thread }.associate { it.id.toLong() to it.numReplies }
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logger.e(TAG, "Failed to refresh the reply counts of the recent threads", e)
+                logger.e(TAG, "Failed to refresh the recent threads", e)
+            } finally {
+                if (threadMessagesDuringRefresh === receivedMessages) {
+                    threadMessagesDuringRefresh = null
+                }
             }
         }
     }

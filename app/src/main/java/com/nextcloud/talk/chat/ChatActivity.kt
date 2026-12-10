@@ -115,6 +115,7 @@ import com.nextcloud.talk.chat.ui.ChatToolbarState
 import com.nextcloud.talk.chat.ui.MessageActionsBottomSheet
 import com.nextcloud.talk.chat.ui.MessageActionsState
 import com.nextcloud.talk.chat.ui.ProfileModalBottomSheet
+import com.nextcloud.talk.chat.ui.RecentThreadMenuItem
 import com.nextcloud.talk.chat.ui.ShowReactionsModalBottomSheet
 import com.nextcloud.talk.chat.ui.TempMessageActionsBottomSheet
 import com.nextcloud.talk.chat.ui.TypingIndicatorBanner
@@ -156,6 +157,7 @@ import com.nextcloud.talk.shareditems.activities.SharedItemsActivity
 import com.nextcloud.talk.signaling.SignalingMessageReceiver
 import com.nextcloud.talk.signaling.SignalingMessageSender
 import com.nextcloud.talk.threadsoverview.ThreadsOverviewActivity
+import com.nextcloud.talk.threadsoverview.messagePreview
 import com.nextcloud.talk.translate.ui.TranslateActivity
 import com.nextcloud.talk.ui.ConversationDeleteNoticeView
 import com.nextcloud.talk.ui.ConversationDeleteNoticeViewData
@@ -417,6 +419,7 @@ class ChatActivity :
     private var pendingHighlightedMessageId: Long? = null
     private var lastNoMoreResultsToastTime: Long = 0L
     private var pendingHighlightRetryJob: Job? = null
+    private var recentThreadsRefreshJob: Job? = null
     private var centerSelectedMessageJob: Job? = null
     private var chatListComposeScope: CoroutineScope? = null
     private var pendingScrollToNewestMessage: Boolean = false
@@ -2018,6 +2021,9 @@ class ChatActivity :
         cancelNotificationsForCurrentConversation()
 
         chatViewModel.getRoom(roomToken)
+        if (hasBeenPaused) {
+            refreshRecentThreadsWhenOnline()
+        }
 
         binding.let { viewThemeUtils.material.themeFAB(it.voiceRecordingLock) }
 
@@ -2083,6 +2089,10 @@ class ChatActivity :
                     val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle()
                     // set together with the capabilities, which decide on the forward as well
                     val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
+                    val recentThreads by chatViewModel.recentThreads.collectAsStateWithLifecycle()
+                    val recentThreadItems = remember(recentThreads) {
+                        recentThreads.mapNotNull { it.toMenuItem() }.take(MAX_RECENT_THREADS_IN_MENU)
+                    }
                     val canForwardSelection by produceState(
                         false,
                         selectedMessageIds,
@@ -2103,7 +2113,8 @@ class ChatActivity :
                         state = chatToolbarState.copy(
                             selectedCount = selectedMessageIds.size,
                             canForwardSelection = canForwardSelection,
-                            canDeleteSelection = canDeleteSelection
+                            canDeleteSelection = canDeleteSelection,
+                            recentThreads = recentThreadItems
                         ),
                         callbacks = ChatToolbarCallbacks(
                             onSelectionClose = { chatViewModel.messageSelection.clear() },
@@ -2130,7 +2141,9 @@ class ChatActivity :
                             onSearchPrevious = { chatViewModel.selectNextSearchResult() },
                             onSearchNext = { chatViewModel.selectPreviousSearchResult() },
                             onThreadNotificationLevelChange = { level -> setThreadNotificationLevel(level) },
-                            onEventMenu = { showConversationEventMenu(binding.chatToolbarComposeView) }
+                            onEventMenu = { showConversationEventMenu(binding.chatToolbarComposeView) },
+                            onRecentThreadClick = { threadId -> openThread(threadId) },
+                            onShowAllThreads = { openThreadsOverview() }
                         )
                     )
                 }
@@ -2169,6 +2182,9 @@ class ChatActivity :
             overflowItems = buildOverflowItems(),
             threadNotificationIcon = buildThreadNotificationIcon(capabilitiesReady),
             showEventMenu = conversation?.objectType == ConversationEnums.ObjectType.EVENT,
+            showRecentThreads = capabilitiesReady &&
+                hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.THREADS) &&
+                !isChatThread(),
             supportsSilentCall = capabilitiesReady &&
                 hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.SILENT_CALL) &&
                 !isChatThread(),
@@ -2292,12 +2308,6 @@ class ChatActivity :
                 title = getString(R.string.nc_shared_items),
                 onClick = { showSharedItems() }
             )
-            if (capabilitiesReady && hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.THREADS)) {
-                items += MenuItemData(
-                    title = getString(R.string.recent_threads),
-                    onClick = { openThreadsOverview() }
-                )
-            }
             if (networkMonitor.isOnline.value && hasScheduledMessages) {
                 items += MenuItemData(
                     title = getString(R.string.nc_scheduled_messages),
@@ -4190,6 +4200,28 @@ class ChatActivity :
         messageInputViewModel.startThreadCreation()
     }
 
+    private fun refreshRecentThreadsWhenOnline() {
+        recentThreadsRefreshJob?.cancel()
+        recentThreadsRefreshJob = lifecycleScope.launch {
+            networkMonitor.isOnline.first { it }
+            chatViewModel.refreshRecentThreads()
+        }
+    }
+
+    private fun ThreadInfoDto.toMenuItem(): RecentThreadMenuItem? {
+        val thread = thread ?: return null
+        val preview = messagePreview()
+        return RecentThreadMenuItem(
+            threadId = thread.id.toLong(),
+            title = thread.title,
+            subtitle = if (preview.author.isEmpty() || preview.text.isEmpty()) {
+                preview.text
+            } else {
+                "${preview.author}: ${preview.text}"
+            }
+        )
+    }
+
     private fun isChatThread(): Boolean = conversationThreadId != null && conversationThreadId!! > 0
 
     fun openThread(messageId: Long) {
@@ -4310,6 +4342,7 @@ class ChatActivity :
                 putExtra(KEY_ROOM_TOKEN, roomToken)
                 putExtra(KEY_INTERNAL_USER_ID, userId)
             }
+        private const val MAX_RECENT_THREADS_IN_MENU = 5
         private const val CONTENT_TYPE_CALL_STARTED: Byte = 1
         private const val CONTENT_TYPE_SYSTEM_MESSAGE: Byte = 2
         private const val CONTENT_TYPE_UNREAD_NOTICE_MESSAGE: Byte = 3

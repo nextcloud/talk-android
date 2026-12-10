@@ -6,14 +6,7 @@
  */
 package com.nextcloud.talk.models.json.hovercard
 
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import kotlinx.serialization.Serializable
 
-@JsonObject
-data class HoverCardOverall(
-    @JsonField(name = ["ocs"])
-    var ocs: HoverCardOCS?
-) {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null)
-}
+@Serializable
+data class HoverCardOverall(var ocs: HoverCardOCS? = null)

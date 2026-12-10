@@ -656,6 +656,7 @@
     <string name="nc_shortcut_created">已建立捷徑</string>
     <string name="nc_show_ecosystem_description">在帳戶選擇對話框中顯示 Nextcloud 應用程式建議</string>
     <string name="nc_show_ecosystem_title">顯示應用程式切換器</string>
+    <string name="nc_show_keyboard">顯示鍵盤</string>
     <string name="nc_show_notification_warning_description">當通知未正確設置時，顯示常規警告。</string>
     <string name="nc_show_notification_warning_title">顯示常規警告。</string>
     <string name="nc_sort_by">排序方式</string>
@@ -685,6 +686,7 @@
     <string name="nc_voice_message">音頻留言</string>
     <string name="nc_voice_message_hold_to_record_info">按住錄音，鬆開傳送。</string>
     <string name="nc_voice_message_missing_audio_permission">需要錄音許可</string>
+    <string name="nc_voice_message_record_again">重新錄製</string>
     <string name="nc_voice_message_recording_interrupted">錄製已停止</string>
     <string name="nc_voice_message_slide_to_cancel">« 滑動取消</string>
     <string name="nc_voice_message_stop_recording">停止錄音</string>

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nextcloud.talk.R
 import com.nextcloud.talk.utils.ColorGenerator
@@ -115,12 +116,12 @@ fun ThreadRow(
 }
 
 @Composable
-fun ThreadsIcon(title: String) {
+fun ThreadsIcon(title: String, size: Dp = 48.dp) {
     val baseColorInt = ColorGenerator.usernameToColor(title)
 
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(size)
             .clip(CircleShape)
             .background(Color(baseColorInt).copy(alpha = 0.1f)),
         contentAlignment = Alignment.Center
@@ -129,10 +130,12 @@ fun ThreadsIcon(title: String) {
             imageVector = ImageVector.vectorResource(R.drawable.outline_forum_24),
             contentDescription = null,
             tint = Color(baseColorInt).copy(alpha = 0.9f),
-            modifier = Modifier.size(32.dp)
+            modifier = Modifier.size(size * ICON_TO_CONTAINER_RATIO)
         )
     }
 }
+
+private const val ICON_TO_CONTAINER_RATIO = 2f / 3f
 
 @Preview
 @Composable

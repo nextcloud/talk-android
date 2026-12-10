@@ -538,6 +538,60 @@ class ChatMessageSyncerTest {
         }
 
     @Test
+    fun `incoming thread messages are reported`() =
+        runTest {
+            val events = CountingEvents()
+            val threadReply = message(43).apply {
+                hasThread = true
+                threadId = 40
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(message(42), threadReply),
+                emitOnIncoming = true,
+                events = events
+            )
+
+            assertEquals(1, events.incomingThreadMessages)
+            assertEquals(listOf(43L), events.lastThreadMessages.map { it.id })
+        }
+
+    @Test
+    fun `incoming messages outside of threads are not reported as thread messages`() =
+        runTest {
+            val events = CountingEvents()
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(message(42), message(43)),
+                emitOnIncoming = true,
+                events = events
+            )
+
+            assertEquals(0, events.incomingThreadMessages)
+        }
+
+    @Test
+    fun `older thread messages are not reported as incoming`() =
+        runTest {
+            val events = CountingEvents()
+            val threadReply = message(43).apply {
+                hasThread = true
+                threadId = 40
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(threadReply),
+                emitOnIncoming = false,
+                events = events
+            )
+
+            assertEquals(0, events.incomingThreadMessages)
+        }
+
+    @Test
     fun `pullAndPersistMessages treats not modified as no new messages`() =
         runTest {
             val rawResponse = okhttp3.Response.Builder()
@@ -1015,6 +1069,16 @@ class ChatMessageSyncerTest {
                 }
             }
         )
+    }
+
+    private class CountingEvents : ChatMessageSyncer.Events {
+        var incomingThreadMessages = 0
+        var lastThreadMessages: List<ChatMessageDto> = emptyList()
+
+        override suspend fun onIncomingThreadMessages(messages: List<ChatMessageDto>) {
+            incomingThreadMessages++
+            lastThreadMessages = messages
+        }
     }
 
     private fun target(user: User = user(), threadId: Long? = null): ChatMessageSyncer.SyncTarget =
