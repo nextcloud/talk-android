@@ -11,6 +11,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@color/bg_call_screen_dialog"
+    tools:ignore="Overdraw"
     android:orientation="vertical"
     android:paddingBottom="@dimen/standard_half_padding">
 
