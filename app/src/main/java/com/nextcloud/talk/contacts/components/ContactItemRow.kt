@@ -8,104 +8,124 @@
 
 package com.nextcloud.talk.contacts.components
 
-import android.content.Context
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import coil.compose.AsyncImage
 import com.nextcloud.talk.R
-import com.nextcloud.talk.contacts.CompanionClass
-import com.nextcloud.talk.contacts.ContactsViewModel
+import com.nextcloud.talk.chat.ui.PlaceholderAvatar
 import com.nextcloud.talk.contacts.loadImage
+import com.nextcloud.talk.conversationcreation.ParticipantSource
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
-import com.nextcloud.talk.utils.DisplayUtils
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 
-@Suppress("LongMethod")
+private val contactAvatarSize = 40.dp
+
+/**
+ * A search result. With [isSelected] set the row toggles a checkbox, otherwise it reacts to a plain click.
+ */
 @Composable
-fun ContactItemRow(contact: AutocompleteUserDto, contactsViewModel: ContactsViewModel, context: Context) {
-    var isSelected by remember { mutableStateOf(contactsViewModel.selectedParticipantsList.value.contains(contact)) }
-    val roomUiState by contactsViewModel.roomViewState.collectAsState()
-    val isAddParticipants = contactsViewModel.isAddParticipantsView.collectAsState()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                onClick = {
-                    if (!isAddParticipants.value) {
-                        contactsViewModel.createRoom(
-                            CompanionClass.ROOM_TYPE_ONE_ONE,
-                            contact.source!!,
-                            contact.id!!,
-                            null
-                        )
-                    } else {
-                        isSelected = !isSelected
-                        if (isSelected) {
-                            contactsViewModel.selectContact(contact)
-                            contactsViewModel.updateAddButtonState()
-                        } else {
-                            contactsViewModel.deselectContact(contact)
-                            contactsViewModel.updateAddButtonState()
-                        }
-                    }
-                }
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val imageUri = contact.id?.let { contactsViewModel.getImageUri(it, true, DisplayUtils.isDarkModeOn(context)) }
-        val errorPlaceholderImage: Int = R.drawable.account_circle_96dp
-        val loadedImage = loadImage(imageUri, context, errorPlaceholderImage)
-        AsyncImage(
-            model = loadedImage,
-            contentDescription = stringResource(R.string.user_avatar),
-            modifier = Modifier.size(width = 45.dp, height = 45.dp)
-        )
-        Text(modifier = Modifier.padding(16.dp), text = contact.label!!)
-        if (isAddParticipants.value) {
-            if (isSelected) {
-                Spacer(modifier = Modifier.weight(1f))
-                Icon(
-                    imageVector = ImageVector.vectorResource(id = R.drawable.ic_check_circle),
-                    contentDescription = stringResource(R.string.selected_list_item),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(end = 8.dp)
+fun ContactItemRow(
+    contact: AutocompleteUserDto,
+    avatarUrl: (String) -> String,
+    isSelected: Boolean?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val clickModifier = if (isSelected == null) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier.toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onClick() })
+    }
+    ListItem(
+        modifier = modifier.then(clickModifier),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = { ContactAvatar(contact, avatarUrl, contactAvatarSize) },
+        headlineContent = {
+            Text(text = contact.label.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        supportingContent = contactDetails(contact)?.let { details ->
+            { Text(text = details, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        },
+        trailingContent = isSelected?.let { checked ->
+            { Checkbox(checked = checked, onCheckedChange = null) }
+        }
+    )
+}
+
+/**
+ * The detail telling apart contacts of the same name, such as their email address, if it adds to the label.
+ */
+private fun contactDetails(contact: AutocompleteUserDto): String? =
+    contact.shareWithDisplayNameUnique
+        ?.takeIf { it.isNotBlank() && it != contact.id && contact.label?.contains(it) != true }
+
+@Composable
+fun ContactAvatar(contact: AutocompleteUserDto, avatarUrl: (String) -> String, size: Dp) {
+    val avatarModifier = Modifier.size(size)
+    when (contact.source) {
+        ParticipantSource.GROUPS -> PlaceholderAvatar(R.drawable.ic_avatar_group_small, avatarModifier)
+        ParticipantSource.CIRCLES -> PlaceholderAvatar(R.drawable.ic_avatar_team_small, avatarModifier)
+        ParticipantSource.EMAILS -> PlaceholderAvatar(R.drawable.ic_avatar_mail, avatarModifier)
+        else -> {
+            val context = LocalContext.current
+            AsyncImage(
+                model = loadImage(contact.id?.let(avatarUrl), context, R.drawable.account_circle_96dp),
+                contentDescription = stringResource(R.string.user_avatar),
+                modifier = avatarModifier
+            )
+        }
+    }
+}
+
+@Preview(name = "Light Mode")
+@Preview(name = "Dark Mode", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "RTL / Arabic", locale = "ar")
+@Composable
+private fun ContactItemRowPreview() {
+    val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    MaterialTheme(colorScheme = colorScheme) {
+        Surface {
+            Column {
+                ContactItemRow(
+                    contact = AutocompleteUserDto("alice", "Alice", "users", "alice@example.com"),
+                    avatarUrl = { "" },
+                    isSelected = true,
+                    onClick = {}
+                )
+                ContactItemRow(
+                    contact = AutocompleteUserDto("admin", "Administrators", "groups"),
+                    avatarUrl = { "" },
+                    isSelected = false,
+                    onClick = {}
+                )
+                ContactItemRow(
+                    contact = AutocompleteUserDto("bob", "Bob", "users"),
+                    avatarUrl = { "" },
+                    isSelected = null,
+                    onClick = {}
                 )
             }
         }
-    }
-    when (roomUiState) {
-        // Opening the created conversation is handled once by ContactsActivity, not by every row.
-        is ContactsViewModel.RoomUiState.Success -> {}
-        is ContactsViewModel.RoomUiState.Error -> {
-            val errorMessage = (roomUiState as ContactsViewModel.RoomUiState.Error).message
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "Error: $errorMessage", color = Color.Red)
-            }
-        }
-        is ContactsViewModel.RoomUiState.None -> {}
     }
 }

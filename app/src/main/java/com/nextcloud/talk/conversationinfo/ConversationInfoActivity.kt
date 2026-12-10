@@ -52,6 +52,7 @@ import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.components.ColoredStatusBar
 import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS
+import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_SELECTED_PARTICIPANTS
 import com.nextcloud.talk.contacts.ContactsActivity
 import com.nextcloud.talk.conversationinfo.model.ParticipantModel
 import com.nextcloud.talk.conversationinfo.ui.ConversationInfoScreen
@@ -145,7 +146,7 @@ class ConversationInfoActivity : BaseActivity() {
     ) { result ->
         executeIfResultOk(result) { intent ->
             val selectedAutocompleteUsers =
-                intent?.getParcelableArrayListExtraProvider<AutocompleteUserDto>("selectedParticipants")
+                intent?.getParcelableArrayListExtraProvider<AutocompleteUserDto>(KEY_SELECTED_PARTICIPANTS)
                     ?: emptyList()
             if (startGroupChat) {
                 viewModel.createRoomFromOneToOne(
@@ -514,7 +515,7 @@ class ConversationInfoActivity : BaseActivity() {
             Intent(this, ContactsActivity::class.java).apply {
                 putExtra(BundleKeys.KEY_INTERNAL_USER_ID, conversationUser.id)
                 putExtra(BundleKeys.KEY_ADD_PARTICIPANTS, true)
-                putParcelableArrayListExtra("selectedParticipants", existingParticipants)
+                putParcelableArrayListExtra(KEY_SELECTED_PARTICIPANTS, existingParticipants)
                 putExtra(KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS, true)
                 putExtra(BundleKeys.KEY_TOKEN, conversationToken)
                 putExtra(BundleKeys.KEY_ONLY_LOCAL_PARTICIPANTS, viewModel.uiState.value.isClassified)
