@@ -228,6 +228,19 @@ class ContactsViewModelTest {
         }
 
     @Test
+    fun `only participants added in the picker are counted as added`() =
+        runTest {
+            viewModel.start(ContactsConfig(isAddParticipants = true, participants = listOf(alice)))
+            assertEquals(0, viewModel.addedCount(viewModel.selectedParticipants.value))
+            viewModel.toggleSelection(bob)
+            assertEquals(1, viewModel.addedCount(viewModel.selectedParticipants.value))
+            viewModel.toggleSelection(alice)
+            assertEquals(1, viewModel.addedCount(viewModel.selectedParticipants.value))
+            viewModel.toggleSelection(bob)
+            assertEquals(0, viewModel.addedCount(viewModel.selectedParticipants.value))
+        }
+
+    @Test
     fun `hidden participants are left out of the results but handed back`() =
         runTest {
             val existing = AutocompleteUserDto("android", "Android (renamed)", "users")

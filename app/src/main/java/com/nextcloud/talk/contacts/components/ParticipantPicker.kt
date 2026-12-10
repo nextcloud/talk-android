@@ -347,7 +347,7 @@ internal fun visibleChipCount(
  * Bottom bar confirming the selection. It stays above the soft keyboard.
  */
 @Composable
-fun ConfirmSelectionBar(selectedCount: Int, enabled: Boolean, onConfirm: () -> Unit) {
+fun ConfirmSelectionBar(addedCount: Int, enabled: Boolean, onConfirm: () -> Unit) {
     Surface(tonalElevation = 3.dp) {
         Box(
             modifier = Modifier
@@ -359,10 +359,10 @@ fun ConfirmSelectionBar(selectedCount: Int, enabled: Boolean, onConfirm: () -> U
         ) {
             Button(onClick = onConfirm, enabled = enabled) {
                 Text(
-                    text = if (selectedCount == 0) {
+                    text = if (addedCount == 0) {
                         stringResource(R.string.nc_contacts_done)
                     } else {
-                        pluralStringResource(R.plurals.nc_add_participants_count, selectedCount, selectedCount)
+                        pluralStringResource(R.plurals.nc_add_participants_count, addedCount, addedCount)
                     }
                 )
             }
@@ -388,7 +388,7 @@ private fun ParticipantPickerPreview() {
                     avatarUrl = { "" },
                     onRemove = {}
                 )
-                ConfirmSelectionBar(selectedCount = 3, enabled = true, onConfirm = {})
+                ConfirmSelectionBar(addedCount = 3, enabled = true, onConfirm = {})
             }
         }
     }

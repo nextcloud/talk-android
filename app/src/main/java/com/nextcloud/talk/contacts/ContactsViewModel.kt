@@ -127,6 +127,11 @@ class ContactsViewModel @AssistedInject constructor(
         selected.map { it.key() }.toSet() != initialSelection
 
     /**
+     * How many of [selected] were not yet selected when the picker opened.
+     */
+    fun addedCount(selected: List<AutocompleteUserDto>): Int = selected.count { it.key() !in initialSelection }
+
+    /**
      * The participants to hand back to the caller: the hidden existing participants followed by the selection.
      */
     fun participantsResult(): List<AutocompleteUserDto> = existingParticipants + _selectedParticipants.value

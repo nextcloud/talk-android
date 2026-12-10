@@ -77,7 +77,7 @@ fun ContactsScreen(contactsViewModel: ContactsViewModel, onConfirmSelection: () 
         bottomBar = {
             if (isAddParticipants) {
                 ConfirmSelectionBar(
-                    selectedCount = selectedParticipants.size,
+                    addedCount = contactsViewModel.addedCount(selectedParticipants),
                     enabled = contactsViewModel.hasSelectionChanged(selectedParticipants),
                     onConfirm = onConfirmSelection
                 )
