@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Prøv at afspille igen</string>
     <string name="nc_audio_seek">Afspilningsposition</string>
     <string name="nc_biometric_unlock">Lås %1$s op</string>
+    <string name="nc_bluetooth_permission_hint">Giv tilladelsen \"Enheder i nærheden\" for at aktivere Bluetooth-højttalere.</string>
     <string name="nc_call_button_content_description_answer_video_call">Svar som videoopkald</string>
     <string name="nc_call_button_content_description_answer_voice_only">Svar kun som stemmeopkald</string>
     <string name="nc_call_button_content_description_audio_output">Skift lydudgang</string>
@@ -406,6 +407,7 @@
     <string name="nc_media_quality_original_hint">Afsendelse i original kvalitet bruger mere mobildata.</string>
     <string name="nc_media_quality_reduced">Reduceret kvalitet</string>
     <string name="nc_meeting_ended">Mødet er slut</string>
+    <string name="nc_mention_everyone">Alle</string>
     <string name="nc_message_failed">Beskeden kunne ikke sendes</string>
     <string name="nc_message_failed_to_send">Kunne ikke sende besked:</string>
     <string name="nc_message_not_added_to_notes">Beskeden kunne ikke tilføjes til noter</string>
@@ -654,6 +656,7 @@
     <string name="nc_shortcut_created">Genvejen er oprettet</string>
     <string name="nc_show_ecosystem_description">Forslag til Nextcloud-apps i dialogen til valg af konto</string>
     <string name="nc_show_ecosystem_title">Vis appskifter</string>
+    <string name="nc_show_keyboard">Vis tastatur</string>
     <string name="nc_show_notification_warning_description">Vis en regelmæssig advarsel, når notifikationer ikke er opsat korrekt</string>
     <string name="nc_show_notification_warning_title">Vis regelmæssig notifikationsadvarsel</string>
     <string name="nc_sort_by">Sortér efter</string>
@@ -683,6 +686,7 @@
     <string name="nc_voice_message">Talebesked</string>
     <string name="nc_voice_message_hold_to_record_info">Hold for at optage, slip for at sende.</string>
     <string name="nc_voice_message_missing_audio_permission">Tilladelse til lydoptagelse kræves</string>
+    <string name="nc_voice_message_record_again">Optag igen</string>
     <string name="nc_voice_message_recording_interrupted">Optagelsen er stoppet</string>
     <string name="nc_voice_message_slide_to_cancel">« Stryg for at annullere</string>
     <string name="nc_voice_message_stop_recording">Stop optagelse</string>

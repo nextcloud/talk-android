@@ -656,6 +656,7 @@
     <string name="nc_shortcut_created">Snelkoppeling gemaakt</string>
     <string name="nc_show_ecosystem_description">Suggesties voor Nextcloud-apps in het venster voor het kiezen van een account</string>
     <string name="nc_show_ecosystem_title">Appwisselaar weergeven</string>
+    <string name="nc_show_keyboard">Toetsenbord tonen</string>
     <string name="nc_show_notification_warning_description">Als meldingen niet goed zijn ingesteld, regelmatig een waarschuwing weergeven</string>
     <string name="nc_show_notification_warning_title">Regelmatige meldingswaarschuwing weergeven</string>
     <string name="nc_sort_by">Sorteren op</string>
@@ -685,6 +686,7 @@
     <string name="nc_voice_message">Spraakbericht</string>
     <string name="nc_voice_message_hold_to_record_info">Ingedrukt houden om op te nemen, loslaten om te versturen.</string>
     <string name="nc_voice_message_missing_audio_permission">Het recht voor audio-opname is vereist</string>
+    <string name="nc_voice_message_record_again">Opnieuw opnemen</string>
     <string name="nc_voice_message_recording_interrupted">Opname gestopt</string>
     <string name="nc_voice_message_slide_to_cancel">« Schuiven om te annuleren</string>
     <string name="nc_voice_message_stop_recording">Opname stoppen</string>
