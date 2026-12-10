@@ -79,7 +79,7 @@ private val chipLabelMaxWidth = 160.dp
 private val chipSpacing = 8.dp
 private val fadeLength = 32.dp
 private val chipRowPadding = 16.dp
-private const val MAX_CHIP_ROWS = 3
+private const val MAX_CHIP_ROWS = 2
 
 /**
  * Search input of the participant picker, focused when it is first shown. It keeps the text itself, starting with
