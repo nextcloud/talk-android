@@ -84,6 +84,12 @@ class FakeConversationsRepository : ConversationsRepository {
     override suspend fun unbanActor(credentials: String, url: String): GenericOverall =
         throw UnsupportedOperationException()
 
+    override suspend fun removeAttendeeFromConversation(
+        credentials: String,
+        url: String,
+        attendeeId: Long
+    ): GenericOverall = throw UnsupportedOperationException()
+
     override suspend fun setPassword(user: User, url: String, password: String): GenericOverall = GenericOverall()
 
     override suspend fun setConversationReadOnly(user: User, url: String, state: Int): GenericOverall {

@@ -165,6 +165,12 @@ class ConversationsRepositoryImpl(private val api: NcApi, private val coroutineA
     override suspend fun unbanActor(credentials: String, url: String): GenericOverall =
         coroutineApi.unbanActor(credentials, url)
 
+    override suspend fun removeAttendeeFromConversation(
+        credentials: String,
+        url: String,
+        attendeeId: Long
+    ): GenericOverall = coroutineApi.removeAttendeeFromConversation(credentials, url, attendeeId)
+
     override suspend fun markConversationAsRead(credentials: String, url: String, messageId: Int?): GenericOverall {
         val response = coroutineApi.setChatReadMarker(credentials, url, messageId)
         if (!response.isSuccessful) {
