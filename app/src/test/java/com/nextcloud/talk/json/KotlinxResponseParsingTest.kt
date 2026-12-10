@@ -35,10 +35,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Retrofit
+import java.io.IOException
 
+@Suppress("TooManyFunctions")
 class KotlinxResponseParsingTest {
 
     private val factory = KotlinxSerializationConverterFactory.create()
@@ -329,5 +332,14 @@ class KotlinxResponseParsingTest {
         )
 
         assertEquals(listOf("displayname", "email"), overall.ocs!!.data)
+    }
+
+    @Test
+    fun reportsMismatchingResponseAsIOException() {
+        val exception = assertThrows(IOException::class.java) {
+            parse<MentionOverall>("""{"ocs":{"data":{"unexpected":"object"}}}""")
+        }
+
+        assertTrue(exception.message!!.contains("MentionOverall"))
     }
 }
