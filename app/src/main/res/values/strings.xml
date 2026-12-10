@@ -57,7 +57,6 @@ How to translate with transifex:
 
     <!-- Bottom Navigation -->
     <string name="nc_settings">Settings</string>
-    <string name="add_participants">Add</string>
 
     <!-- Server selection -->
     <string name="nc_server_connect">Test server connection</string>
@@ -860,7 +859,6 @@ How to translate with transifex:
     <string name="tooManyUnreadMessages" translatable="false">999+</string>
 
     <string name="failed_to_save">Failed to save %1$s</string>
-    <string name="selected_list_item">Selected</string>
     <string name="nc_dialog_invalid_password">Invalid password</string>
     <string name="nc_dialog_reauth_or_delete">Do you want to reauthorize or delete this account?</string>
     <string name="nc_deleted_user">User %1$s was removed</string>

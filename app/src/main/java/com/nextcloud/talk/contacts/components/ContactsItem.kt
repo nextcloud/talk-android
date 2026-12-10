@@ -15,7 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,7 +38,7 @@ fun ContactsItem(
     onContactClick: (AutocompleteUserDto) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val listState = remember(sections) { LazyListState() }
+    val listState = rememberSaveable(sections, saver = LazyListState.Saver) { LazyListState() }
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),

@@ -107,8 +107,11 @@ private fun RoomErrorSnackbar(contactsViewModel: ContactsViewModel, snackbarHost
     val context = LocalContext.current
     LaunchedEffect(roomUiState) {
         if (roomUiState is ContactsViewModel.RoomUiState.Error) {
-            contactsViewModel.clearRoomState()
-            snackbarHostState.showSnackbar(context.getString(R.string.nc_common_error_sorry))
+            try {
+                snackbarHostState.showSnackbar(context.getString(R.string.nc_common_error_sorry))
+            } finally {
+                contactsViewModel.clearRoomState()
+            }
         }
     }
 }
@@ -144,7 +147,7 @@ private fun ContactsContent(
     Column(modifier.background(colorResource(id = R.color.bg_default))) {
         if (isAddParticipants) {
             ParticipantSearchField(
-                query = searchQuery,
+                initialQuery = searchQuery,
                 onQueryChange = contactsViewModel::updateSearchQuery,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
@@ -162,6 +165,7 @@ private fun ContactsContent(
                 null
             },
             avatarUrl = avatarUrl,
+            onRetry = contactsViewModel::retrySearch,
             onContactClick = { contact ->
                 if (isAddParticipants) {
                     contactsViewModel.toggleSelection(contact)

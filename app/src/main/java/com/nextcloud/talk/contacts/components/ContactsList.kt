@@ -8,7 +8,9 @@
 
 package com.nextcloud.talk.contacts.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,6 +42,7 @@ fun ContactsList(
     isLoading: Boolean,
     selectedKeys: Set<ParticipantKey>?,
     avatarUrl: (String) -> String,
+    onRetry: () -> Unit,
     onContactClick: (AutocompleteUserDto) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -62,7 +66,11 @@ fun ContactsList(
                 )
             }
 
-            is ContactsUiState.Error -> CenteredMessage(stringResource(R.string.nc_common_error_sorry))
+            is ContactsUiState.Error -> CenteredMessage(stringResource(R.string.nc_common_error_sorry)) {
+                TextButton(onClick = onRetry) {
+                    Text(stringResource(R.string.nc_retry))
+                }
+            }
         }
         if (isLoading && contactsUiState !is ContactsUiState.None) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
@@ -71,13 +79,18 @@ fun ContactsList(
 }
 
 @Composable
-private fun CenteredMessage(text: String) {
-    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+private fun CenteredMessage(text: String, action: @Composable () -> Unit = {}) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        action()
     }
 }

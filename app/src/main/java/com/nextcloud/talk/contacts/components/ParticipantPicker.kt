@@ -86,10 +86,16 @@ private val expandedMaxHeight = chipLineHeight * EXPANDED_VISIBLE_LINES
 private val fadeLength = 32.dp
 
 /**
- * Search input of the participant picker, focused when it is first shown.
+ * Search input of the participant picker, focused when it is first shown. It keeps the text itself, starting with
+ * [initialQuery], so fast typing isn't overtaken by the query coming back through [onQueryChange].
  */
 @Composable
-fun ParticipantSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
+    val updateQuery: (String) -> Unit = {
+        query = it
+        onQueryChange(it)
+    }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -99,7 +105,7 @@ fun ParticipantSearchField(query: String, onQueryChange: (String) -> Unit, modif
 
     OutlinedTextField(
         value = query,
-        onValueChange = onQueryChange,
+        onValueChange = updateQuery,
         modifier = modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),
@@ -112,7 +118,7 @@ fun ParticipantSearchField(query: String, onQueryChange: (String) -> Unit, modif
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
+                IconButton(onClick = { updateQuery("") }) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_close_search),
                         contentDescription = stringResource(R.string.nc_search_clear)
@@ -373,7 +379,7 @@ private fun ParticipantPickerPreview() {
     MaterialTheme(colorScheme = colorScheme) {
         Surface {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ParticipantSearchField(query = "Ali", onQueryChange = {}, modifier = Modifier.padding(16.dp))
+                ParticipantSearchField(initialQuery = "Ali", onQueryChange = {}, modifier = Modifier.padding(16.dp))
                 SelectedParticipantsChips(
                     participants = listOf("Alice Anderson", "Bob", "Carol Christensen", "Dave", "Eve", "Frank")
                         .map { AutocompleteUserDto(it.lowercase(), it, "users") } +

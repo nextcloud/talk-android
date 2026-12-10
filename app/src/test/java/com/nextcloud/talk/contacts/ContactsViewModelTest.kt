@@ -244,6 +244,31 @@ class ContactsViewModelTest {
         }
 
     @Test
+    fun `a failed search can be retried`() =
+        runTest {
+            var isOffline = true
+            val repo = object : ContactsRepository by FakeRepositorySuccess() {
+                override suspend fun getContacts(
+                    user: User,
+                    searchQuery: String?,
+                    shareTypes: List<String>
+                ): AutocompleteOverall {
+                    check(!isOffline) { "offline" }
+                    return FakeItem.contactsOverall
+                }
+            }
+            viewModel = createViewModel(repo)
+            viewModel.start(ContactsConfig(isAddParticipants = true))
+            advanceUntilIdle()
+            assertTrue(viewModel.contactsViewState.value is ContactsUiState.Error)
+
+            isOffline = false
+            viewModel.retrySearch()
+            advanceUntilIdle()
+            assertTrue(viewModel.contactsViewState.value is ContactsUiState.Success)
+        }
+
+    @Test
     fun `initial room state is none`() =
         runTest {
             assertTrue(viewModel.roomViewState.value is ContactsViewModel.RoomUiState.None)

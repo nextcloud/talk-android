@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -53,6 +54,7 @@ class ContactsViewModel @AssistedInject constructor(
     private var existingParticipants: List<AutocompleteUserDto> = emptyList()
     private var initialSelection: Set<ParticipantKey> = emptySet()
     private var searchJob: Job? = null
+    private val retries = MutableStateFlow(0)
 
     @AssistedFactory
     interface Factory {
@@ -87,10 +89,19 @@ class ContactsViewModel @AssistedInject constructor(
             initialSelection = distinctParticipants.map { it.key() }.toSet()
         }
         searchJob = viewModelScope.launch {
-            _searchQuery
-                .debounce { query -> if (query.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }
+            val debouncedQuery = _searchQuery.debounce { query ->
+                if (query.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS
+            }
+            combine(debouncedQuery, retries) { query, _ -> query }
                 .collectLatest { query -> loadContacts(query) }
         }
+    }
+
+    /**
+     * Searches again for the current query, as after a failed search.
+     */
+    fun retrySearch() {
+        retries.update { it + 1 }
     }
 
     fun updateSearchQuery(query: String) {
