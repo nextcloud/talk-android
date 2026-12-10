@@ -8,28 +8,17 @@
 package com.nextcloud.talk.models.json.upcomingEvents
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class UpcomingEventDto(
-    @JsonField(name = ["uri"])
-    var uri: String,
-    @JsonField(name = ["recurrenceId"])
-    var recurrenceId: Long?,
-    @JsonField(name = ["calendarUri"])
-    var calendarUri: String,
-    @JsonField(name = ["start"])
-    var start: Long?,
-    @JsonField(name = ["summary"])
-    var summary: String?,
-    @JsonField(name = ["location"])
-    var location: String?,
-    @JsonField(name = ["calendarAppUrl"])
-    var calendarAppUrl: String?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this("", null, "", null, null, null, null)
-}
+    var uri: String = "",
+    var recurrenceId: Long? = null,
+    var calendarUri: String = "",
+    var start: Long? = null,
+    var summary: String? = null,
+    var location: String? = null,
+    var calendarAppUrl: String? = null
+) : Parcelable

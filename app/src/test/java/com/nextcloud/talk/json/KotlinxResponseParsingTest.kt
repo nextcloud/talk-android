@@ -7,12 +7,24 @@
 
 package com.nextcloud.talk.json
 
+import com.nextcloud.talk.models.json.conversations.ConversationPresetsOverall
 import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
+import com.nextcloud.talk.models.json.mention.MentionOverall
+import com.nextcloud.talk.models.json.participants.TalkBanOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
+import com.nextcloud.talk.models.json.push.PushRegistrationOverall
+import com.nextcloud.talk.models.json.push.VapidOverall
+import com.nextcloud.talk.models.json.reminder.ReminderOverall
+import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
+import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
+import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
+import com.nextcloud.talk.models.json.userprofile.Scope
+import com.nextcloud.talk.models.json.userprofile.UserProfileFieldsOverall
+import com.nextcloud.talk.models.json.userprofile.UserProfileOverall
 import com.nextcloud.talk.models.json.wipe.WipeCheckResponseDto
 import com.nextcloud.talk.translate.repositories.model.LanguageDto
 import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
@@ -23,10 +35,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Retrofit
+import java.io.IOException
 
+@Suppress("TooManyFunctions")
 class KotlinxResponseParsingTest {
 
     private val factory = KotlinxSerializationConverterFactory.create()
@@ -148,5 +163,183 @@ class KotlinxResponseParsingTest {
     fun parsesWipeCheck() {
         assertTrue(parse<WipeCheckResponseDto>("""{"wipe":true}""").wipe)
         assertFalse(parse<WipeCheckResponseDto>("""{}""").wipe)
+    }
+
+    @Test
+    fun parsesReminder() {
+        val overall = parse<ReminderOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":201},
+              "data":{"userId":"alice","token":"abc","messageId":42,"timestamp":1700000000}}}
+            """
+        )
+
+        assertEquals("abc", overall.ocs!!.data!!.token)
+        assertEquals(42, overall.ocs!!.data!!.messageId)
+        assertEquals(1700000000, overall.ocs!!.data!!.timestamp)
+    }
+
+    @Test
+    fun parsesUserAbsence() {
+        val overall = parse<UserAbsenceOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"id":"5","userId":"alice","startDate":1700000000,
+              "endDate":1700086400,"shortMessage":"Vacation","message":"Back soon","replacementUserId":null}}}
+            """
+        )
+
+        val absence = overall.ocs!!.data!!
+        assertEquals("Vacation", absence.shortMessage)
+        assertEquals(1700086400, absence.endDate)
+        assertNull(absence.replacementUserId)
+        assertNull(absence.replacementUserDisplayName)
+    }
+
+    @Test
+    fun parsesUpcomingEvents() {
+        val overall = parse<UpcomingEventsOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"events":[
+              {"uri":"event.ics","recurrenceId":null,"calendarUri":"personal","start":1700000000,
+               "summary":"Standup","location":null,"calendarAppUrl":"https://cal"}
+            ]}}}
+            """
+        )
+
+        val event = overall.ocs!!.data!!.events!!.single()
+        assertEquals("event.ics", event.uri)
+        assertEquals(1700000000L, event.start)
+        assertNull(event.recurrenceId)
+        assertEquals("Standup", event.summary)
+    }
+
+    @Test
+    fun parsesPredefinedStatusesWithNumericAndKeywordClearAt() {
+        val overall = parse<PredefinedStatusOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":"meeting","icon":"📅","message":"In a meeting","clearAt":{"type":"period","time":3600}},
+              {"id":"sick","icon":"🤒","message":"Out sick","clearAt":{"type":"end-of","time":"day"}},
+              {"id":"vacationing","icon":"🌴","message":"Vacationing","clearAt":null}
+            ]}}
+            """
+        )
+
+        val statuses = overall.ocs!!.data!!
+        assertEquals("3600", statuses[0].clearAt!!.time)
+        assertEquals("day", statuses[1].clearAt!!.time)
+        assertNull(statuses[2].clearAt)
+    }
+
+    @Test
+    fun parsesMentionsWithNumericId() {
+        val overall = parse<MentionOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":123,"mentionId":123,"label":"Bob","source":"users","status":"online"},
+              {"id":"all","mentionId":"all","label":"Room","source":"calls","details":"5 participants"}
+            ]}}
+            """
+        )
+
+        val mentions = overall.ocs!!.data!!
+        assertEquals("123", mentions[0].id)
+        assertEquals("123", mentions[0].mentionId)
+        assertNull(mentions[0].roomToken)
+        assertEquals("5 participants", mentions[1].details)
+    }
+
+    @Test
+    fun parsesBansWithNumericId() {
+        val overall = parse<TalkBanOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":7,"moderatorActorType":"users","moderatorActorId":"admin","moderatorDisplayName":"Admin",
+               "bannedActorType":"guests","bannedActorId":"abc","bannedDisplayName":"Guest","bannedTime":1700000000,
+               "internalNote":"spam"}
+            ]}}
+            """
+        )
+
+        val ban = overall.ocs!!.data!!.single()
+        assertEquals("7", ban.id)
+        assertEquals(1700000000, ban.bannedTime)
+        assertEquals("spam", ban.internalNote)
+    }
+
+    @Test
+    fun parsesPushModels() {
+        val vapid = parse<VapidOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"vapid":"BKey"}}}"""
+        )
+        val registration = parse<PushRegistrationOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":201},
+              "data":{"publicKey":"pk","deviceIdentifier":"dev","signature":"sig"}}}
+            """
+        )
+
+        assertEquals("BKey", vapid.ocs!!.data!!.vapid)
+        assertEquals("dev", registration.ocs!!.data!!.deviceIdentifier)
+        assertEquals("sig", registration.ocs!!.data!!.signature)
+    }
+
+    @Test
+    fun parsesConversationPresetsWithEmptyParameters() {
+        val overall = parse<ConversationPresetsOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"identifier":"webinar","name":"Webinar","description":"Large audience",
+               "parameters":{"lobbyState":1,"listable":2}},
+              {"identifier":"forced","name":"forced","description":"forced","parameters":[]}
+            ]}}
+            """
+        )
+
+        val presets = overall.ocs!!.data!!
+        assertEquals("webinar", presets[0].identifier)
+        assertEquals(hashMapOf("lobbyState" to 1, "listable" to 2), presets[0].parameters)
+        assertEquals(hashMapOf<String, Int>(), presets[1].parameters)
+    }
+
+    @Test
+    fun parsesUserProfile() {
+        val overall = parse<UserProfileOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"id":"alice","display-name":"Alice",
+              "displayname":"Alice A.","displaynameScope":"v2-federated","email":null,"emailScope":"v2-local",
+              "phoneScope":"unknown","profile_enabled":"1","profile_enabledScope":"v2-published",
+              "quota":{"used":1},"groups":["admin"]}}}
+            """
+        )
+
+        val profile = overall.ocs!!.data!!
+        assertEquals("alice", profile.userId)
+        assertEquals("Alice", profile.displayName)
+        assertEquals("Alice A.", profile.displayNameAlt)
+        assertEquals(Scope.FEDERATED, profile.displayNameScope)
+        assertNull(profile.email)
+        assertEquals(Scope.LOCAL, profile.emailScope)
+        assertEquals(Scope.PRIVATE, profile.phoneScope)
+        assertEquals("1", profile.profileEnabled)
+        assertEquals(Scope.PUBLISHED, profile.profileEnabledScope)
+    }
+
+    @Test
+    fun parsesUserProfileFields() {
+        val overall = parse<UserProfileFieldsOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":["displayname","email"]}}"""
+        )
+
+        assertEquals(listOf("displayname", "email"), overall.ocs!!.data)
+    }
+
+    @Test
+    fun reportsMismatchingResponseAsIOException() {
+        val exception = assertThrows(IOException::class.java) {
+            parse<MentionOverall>("""{"ocs":{"data":{"unexpected":"object"}}}""")
+        }
+
+        assertTrue(exception.message!!.contains("MentionOverall"))
     }
 }

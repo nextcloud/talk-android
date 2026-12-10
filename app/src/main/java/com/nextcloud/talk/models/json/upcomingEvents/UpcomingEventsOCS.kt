@@ -8,19 +8,10 @@
 package com.nextcloud.talk.models.json.upcomingEvents
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import com.nextcloud.talk.models.json.generic.GenericMetaDto
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
-data class UpcomingEventsOCS(
-    @JsonField(name = ["meta"])
-    var meta: GenericMetaDto?,
-    @JsonField(name = ["data"])
-    var data: UpcomingEventsDataDto?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null)
-}
+@Serializable
+data class UpcomingEventsOCS(var meta: GenericMetaDto? = null, var data: UpcomingEventsDataDto? = null) : Parcelable

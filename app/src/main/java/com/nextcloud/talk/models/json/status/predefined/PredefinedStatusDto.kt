@@ -7,23 +7,15 @@
 package com.nextcloud.talk.models.json.status.predefined
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import com.nextcloud.talk.models.json.status.ClearAtDto
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class PredefinedStatusDto(
-    @JsonField(name = ["id"])
-    var id: String,
-    @JsonField(name = ["icon"])
-    var icon: String?,
-    @JsonField(name = ["message"])
-    var message: String,
-    @JsonField(name = ["clearAt"])
-    var clearAt: ClearAtDto?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this("id", "icon", "message", null)
-}
+    var id: String = "",
+    var icon: String? = null,
+    var message: String = "",
+    var clearAt: ClearAtDto? = null
+) : Parcelable
