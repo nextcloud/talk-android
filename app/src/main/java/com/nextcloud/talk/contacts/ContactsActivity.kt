@@ -63,7 +63,8 @@ class ContactsActivity : BaseActivity() {
                 ColoredStatusBar()
                 ContactsScreen(
                     contactsViewModel = contactsViewModel,
-                    onConfirmSelection = ::finishWithSelection
+                    onConfirmSelection = ::finishWithSelection,
+                    onDiscardSelection = ::finish
                 )
             }
         }

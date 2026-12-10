@@ -8,21 +8,29 @@
 
 package com.nextcloud.talk.contacts
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextcloud.talk.R
@@ -38,7 +46,11 @@ import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.utils.DisplayUtils
 
 @Composable
-fun ContactsScreen(contactsViewModel: ContactsViewModel, onConfirmSelection: () -> Unit) {
+fun ContactsScreen(
+    contactsViewModel: ContactsViewModel,
+    onConfirmSelection: () -> Unit,
+    onDiscardSelection: () -> Unit
+) {
     val searchQuery by contactsViewModel.searchQuery.collectAsStateWithLifecycle()
     val isSearchActive by contactsViewModel.isSearchActive.collectAsStateWithLifecycle()
     val isAddParticipants by contactsViewModel.isAddParticipantsView.collectAsStateWithLifecycle()
@@ -52,26 +64,20 @@ fun ContactsScreen(contactsViewModel: ContactsViewModel, onConfirmSelection: () 
 
     val snackbarHostState = remember { SnackbarHostState() }
     RoomErrorSnackbar(contactsViewModel, snackbarHostState)
+    UnsavedSelectionDialog(
+        enabled = isAddParticipants && contactsViewModel.hasSelectionChanged(selectedParticipants),
+        onSave = onConfirmSelection,
+        onDiscard = onDiscardSelection
+    )
 
     Scaffold(
         modifier = Modifier
             .statusBarsPadding()
             .displayCutoutPadding(),
         topBar = {
-            ContactsAppBar(
-                state = ContactsAppBarState(
-                    isAddParticipants = isAddParticipants,
-                    isSearchActive = isSearchActive,
-                    searchQuery = searchQuery
-                ),
-                listenerInput = ContactsAppBarListenerInput(
-                    onStartSearch = { contactsViewModel.setSearchActive(true) },
-                    onSearchQueryChange = contactsViewModel::updateSearchQuery,
-                    onCloseSearch = {
-                        contactsViewModel.updateSearchQuery("")
-                        contactsViewModel.setSearchActive(false)
-                    }
-                )
+            ContactsTopBar(
+                contactsViewModel,
+                ContactsAppBarState(isAddParticipants, isSearchActive, searchQuery)
             )
         },
         bottomBar = {
@@ -94,6 +100,54 @@ fun ContactsScreen(contactsViewModel: ContactsViewModel, onConfirmSelection: () 
                 top = paddingValues.calculateTopPadding(),
                 bottom = paddingValues.calculateBottomPadding()
             )
+        )
+    }
+}
+
+@Composable
+private fun ContactsTopBar(contactsViewModel: ContactsViewModel, state: ContactsAppBarState) {
+    ContactsAppBar(
+        state = state,
+        listenerInput = ContactsAppBarListenerInput(
+            onStartSearch = { contactsViewModel.setSearchActive(true) },
+            onSearchQueryChange = contactsViewModel::updateSearchQuery,
+            onCloseSearch = {
+                contactsViewModel.updateSearchQuery("")
+                contactsViewModel.setSearchActive(false)
+            }
+        )
+    )
+}
+
+/**
+ * Asks on navigating back whether to save or discard the changed selection. Dismissing the dialog stays on the screen.
+ */
+@Composable
+private fun UnsavedSelectionDialog(enabled: Boolean, onSave: () -> Unit, onDiscard: () -> Unit) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = enabled) { showDialog = true }
+    if (showDialog) {
+        AlertDialog(
+            containerColor = colorResource(id = R.color.dialog_background),
+            onDismissRequest = { showDialog = false },
+            title = { Text(text = stringResource(R.string.nc_save_participant_changes_title)) },
+            text = { Text(text = stringResource(R.string.nc_save_participant_changes_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDialog = false
+                    onSave()
+                }) {
+                    Text(text = stringResource(R.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showDialog = false
+                    onDiscard()
+                }) {
+                    Text(text = stringResource(R.string.nc_discard))
+                }
+            }
         )
     }
 }

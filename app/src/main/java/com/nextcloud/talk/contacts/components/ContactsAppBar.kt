@@ -8,8 +8,8 @@
 
 package com.nextcloud.talk.contacts.components
 
-import android.app.Activity
 import android.content.res.Configuration
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +40,7 @@ fun ContactsAppBar(state: ContactsAppBarState, listenerInput: ContactsAppBarList
     TopAppBar(
         navigationIcon = {
             if (!state.isSearchActive) {
-                IconButton(onClick = { (context as? Activity)?.finish() }) {
+                IconButton(onClick = { (context as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() }) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_back_black_24dp),
                         contentDescription = stringResource(R.string.back_button)
