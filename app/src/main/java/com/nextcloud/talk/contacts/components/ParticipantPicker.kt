@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -73,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import com.nextcloud.talk.R
 import com.nextcloud.talk.contacts.key
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
+import kotlinx.coroutines.flow.first
 
 private val chipAvatarSize = InputChipDefaults.AvatarSize
 private val chipLabelMaxWidth = 160.dp
@@ -83,7 +85,8 @@ private const val MAX_CHIP_ROWS = 2
 
 /**
  * Search input of the participant picker, focused when it is first shown. It keeps the text itself, starting with
- * [initialQuery], so fast typing isn't overtaken by the query coming back through [onQueryChange].
+ * [initialQuery], so fast typing isn't overtaken by the query coming back through [onQueryChange]. Text restored
+ * after the app was stopped in the background is passed to [onQueryChange] again.
  */
 @Composable
 fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -96,6 +99,9 @@ fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit
     val keyboardController = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(Unit) {
+        if (query != initialQuery) {
+            onQueryChange(query)
+        }
         focusRequester.requestFocus()
     }
 
@@ -152,6 +158,7 @@ fun SelectedParticipantsChips(
         val padding = with(density) { chipRowPadding.roundToPx() }
         val margin = with(density) { fadeLength.roundToPx() }
         ScrollToAddedChip(participants.size) {
+            snapshotFlow { lastChip.measuredCount }.first { it == participants.size }
             val target = scrollTargetFor(lastChip, scrollState.value, viewportWidth, margin)
             scrollState.animateScrollTo(target.coerceIn(0, scrollState.maxValue))
         }
@@ -185,6 +192,7 @@ fun SelectedParticipantsChips(
                 lastChip.start = padding + it.x
                 lastChip.end = padding + it.x + placeables.last().width
             }
+            lastChip.measuredCount = placements.size
             val width = placements.indices.maxOfOrNull { placements[it].x + placeables[it].width } ?: 0
             layout(width, rowTops.last()) {
                 placeables.forEachIndexed { index, placeable ->
@@ -198,11 +206,13 @@ fun SelectedParticipantsChips(
 }
 
 /**
- * Where the last chip was placed, measured from the start of the scrolling content.
+ * Where the last chip was placed, measured from the start of the scrolling content, and how many chips were measured
+ * with it.
  */
 private class ChipBounds {
     var start = 0
     var end = 0
+    var measuredCount by mutableIntStateOf(0)
 }
 
 /**
