@@ -9,8 +9,10 @@
 package com.nextcloud.talk.contacts.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -29,6 +31,8 @@ import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
  * The contacts by section, a new list of sections shown from its top. With [selectedKeys] set, rows show whether
  * they are selected.
  */
+private const val LIST_HEADER_KEY = "list-header"
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ContactsItem(
@@ -36,14 +40,18 @@ fun ContactsItem(
     selectedKeys: Set<ParticipantKey>?,
     avatarUrl: (String) -> String,
     onContactClick: (AutocompleteUserDto) -> Unit,
-    modifier: Modifier = Modifier
+    header: @Composable () -> Unit
 ) {
     val listState = rememberSaveable(sections, saver = LazyListState.Saver) { LazyListState() }
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
+        item(key = LIST_HEADER_KEY) {
+            // Never empty, so the list stays at its top when the header grows from nothing.
+            Box(Modifier.heightIn(min = 1.dp)) { header() }
+        }
         sections.forEach { section ->
             stickyHeader(key = "header/${section.key}") {
                 Header(

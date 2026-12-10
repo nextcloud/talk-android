@@ -11,15 +11,21 @@ package com.nextcloud.talk.contacts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,13 +34,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextcloud.talk.R
+import com.nextcloud.talk.contacts.components.CompactPickerBar
 import com.nextcloud.talk.contacts.components.ConfirmSelectionBar
+import com.nextcloud.talk.contacts.components.ConfirmSelectionButton
 import com.nextcloud.talk.contacts.components.ContactsAppBar
 import com.nextcloud.talk.contacts.components.ContactsAppBarListenerInput
 import com.nextcloud.talk.contacts.components.ContactsAppBarState
@@ -45,6 +55,9 @@ import com.nextcloud.talk.contacts.components.SelectedParticipantsChips
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.utils.DisplayUtils
 
+private const val COMPACT_HEIGHT_DP = 480
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactsScreen(
     contactsViewModel: ContactsViewModel,
@@ -62,6 +75,8 @@ fun ContactsScreen(
         { id -> contactsViewModel.getImageUri(id, true, isDarkMode) }
     }
 
+    val isCompact = isAddParticipants && isCompactHeight()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
     RoomErrorSnackbar(contactsViewModel, snackbarHostState)
     UnsavedSelectionDialog(
@@ -73,15 +88,20 @@ fun ContactsScreen(
     Scaffold(
         modifier = Modifier
             .statusBarsPadding()
-            .displayCutoutPadding(),
+            .displayCutoutPadding()
+            .then(if (isCompact) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
         topBar = {
-            ContactsTopBar(
-                contactsViewModel,
-                ContactsAppBarState(isAddParticipants, isSearchActive, searchQuery)
-            )
+            if (isCompact) {
+                CompactTopBar(contactsViewModel, searchQuery, selectedParticipants, scrollBehavior, onConfirmSelection)
+            } else {
+                ContactsTopBar(
+                    contactsViewModel,
+                    ContactsAppBarState(isAddParticipants, isSearchActive, searchQuery)
+                )
+            }
         },
         bottomBar = {
-            if (isAddParticipants) {
+            if (isAddParticipants && !isCompact) {
                 ConfirmSelectionBar(
                     addedCount = contactsViewModel.addedCount(selectedParticipants),
                     enabled = contactsViewModel.hasSelectionChanged(selectedParticipants),
@@ -96,12 +116,38 @@ fun ContactsScreen(
             searchQuery = searchQuery,
             selectedParticipants = selectedParticipants,
             avatarUrl = avatarUrl,
-            modifier = Modifier.padding(
-                top = paddingValues.calculateTopPadding(),
-                bottom = paddingValues.calculateBottomPadding()
-            )
+            modifier = Modifier.contentPadding(paddingValues, isCompact)
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CompactTopBar(
+    contactsViewModel: ContactsViewModel,
+    searchQuery: String,
+    selectedParticipants: List<AutocompleteUserDto>,
+    scrollBehavior: TopAppBarScrollBehavior,
+    onConfirmSelection: () -> Unit
+) {
+    CompactPickerBar(
+        scrollBehavior = scrollBehavior,
+        searchField = {
+            ParticipantSearchField(
+                initialQuery = searchQuery,
+                onQueryChange = contactsViewModel::updateSearchQuery,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        },
+        confirmButton = {
+            ConfirmSelectionButton(
+                addedCount = contactsViewModel.addedCount(selectedParticipants),
+                enabled = contactsViewModel.hasSelectionChanged(selectedParticipants),
+                onConfirm = onConfirmSelection,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        }
+    )
 }
 
 @Composable
@@ -118,6 +164,26 @@ private fun ContactsTopBar(contactsViewModel: ContactsViewModel, state: Contacts
         )
     )
 }
+
+/**
+ * Pads the content below the top bar. Without a bottom bar, as on short screens, it keeps clear of the keyboard and
+ * the navigation bar itself.
+ */
+private fun Modifier.contentPadding(paddingValues: PaddingValues, isCompact: Boolean): Modifier =
+    padding(top = paddingValues.calculateTopPadding()).then(
+        if (isCompact) {
+            Modifier.navigationBarsPadding().imePadding()
+        } else {
+            Modifier.padding(bottom = paddingValues.calculateBottomPadding())
+        }
+    )
+
+/**
+ * Whether the screen is too short for the search field, the selection and the confirm bar to stay in place above
+ * the list, as on a phone in landscape.
+ */
+@Composable
+private fun isCompactHeight(): Boolean = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
 
 /**
  * Asks on navigating back whether to save or discard the changed selection. Dismissing the dialog stays on the screen.
@@ -197,16 +263,17 @@ private fun ContactsContent(
     val uiState by contactsViewModel.contactsViewState.collectAsStateWithLifecycle()
     val isLoading by contactsViewModel.isLoading.collectAsStateWithLifecycle()
     val isAddParticipants by contactsViewModel.isAddParticipantsView.collectAsStateWithLifecycle()
+    val isCompact = isAddParticipants && isCompactHeight()
 
     Column(modifier.background(colorResource(id = R.color.bg_default))) {
-        if (isAddParticipants) {
+        if (isAddParticipants && !isCompact) {
             ParticipantSearchField(
                 initialQuery = searchQuery,
                 onQueryChange = contactsViewModel::updateSearchQuery,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             SelectedParticipants(contactsViewModel, selectedParticipants, avatarUrl)
-        } else {
+        } else if (!isAddParticipants) {
             ConversationCreationOptions(contactsViewModel.currentUser.id!!)
         }
 
@@ -230,6 +297,11 @@ private fun ContactsContent(
                         contact.id!!,
                         null
                     )
+                }
+            },
+            header = {
+                if (isCompact) {
+                    SelectedParticipants(contactsViewModel, selectedParticipants, avatarUrl)
                 }
             }
         )

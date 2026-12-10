@@ -65,7 +65,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -90,10 +92,16 @@ private const val MAX_CHIP_ROWS = 2
  */
 @Composable
 fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    var query by rememberSaveable { mutableStateOf(initialQuery) }
-    val updateQuery: (String) -> Unit = {
-        query = it
-        onQueryChange(it)
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initialQuery, TextRange(initialQuery.length)))
+    }
+    val query = field.text
+    val updateField: (TextFieldValue) -> Unit = {
+        val changed = it.text != field.text
+        field = it
+        if (changed) {
+            onQueryChange(it.text)
+        }
     }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -106,8 +114,8 @@ fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit
     }
 
     OutlinedTextField(
-        value = query,
-        onValueChange = updateQuery,
+        value = field,
+        onValueChange = updateField,
         modifier = modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),
@@ -120,7 +128,7 @@ fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = { updateQuery("") }) {
+                IconButton(onClick = { updateField(TextFieldValue()) }) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_close_search),
                         contentDescription = stringResource(R.string.nc_search_clear)
@@ -339,16 +347,24 @@ fun ConfirmSelectionBar(addedCount: Int, enabled: Boolean, onConfirm: () -> Unit
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
-            Button(onClick = onConfirm, enabled = enabled) {
-                Text(
-                    text = if (addedCount == 0) {
-                        stringResource(R.string.nc_contacts_done)
-                    } else {
-                        pluralStringResource(R.plurals.nc_add_participants_count, addedCount, addedCount)
-                    }
-                )
-            }
+            ConfirmSelectionButton(addedCount, enabled, onConfirm)
         }
+    }
+}
+
+/**
+ * Confirms the selection, naming how many participants were added.
+ */
+@Composable
+fun ConfirmSelectionButton(addedCount: Int, enabled: Boolean, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onConfirm, enabled = enabled, modifier = modifier) {
+        Text(
+            text = if (addedCount == 0) {
+                stringResource(R.string.nc_contacts_done)
+            } else {
+                pluralStringResource(R.plurals.nc_add_participants_count, addedCount, addedCount)
+            }
+        )
     }
 }
 

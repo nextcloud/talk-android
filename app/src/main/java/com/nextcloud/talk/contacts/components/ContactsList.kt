@@ -11,6 +11,7 @@ package com.nextcloud.talk.contacts.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,9 +45,30 @@ fun ContactsList(
     avatarUrl: (String) -> String,
     onRetry: () -> Unit,
     onContactClick: (AutocompleteUserDto) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {}
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    val showsList = contactsUiState is ContactsUiState.Success && contactsUiState.contacts.isNotEmpty()
+    Column(modifier = modifier.fillMaxSize()) {
+        if (!showsList) {
+            header()
+        }
+        ContactsListBody(contactsUiState, isLoading, selectedKeys, avatarUrl, onRetry, onContactClick, header)
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ColumnScope.ContactsListBody(
+    contactsUiState: ContactsUiState,
+    isLoading: Boolean,
+    selectedKeys: Set<ParticipantKey>?,
+    avatarUrl: (String) -> String,
+    onRetry: () -> Unit,
+    onContactClick: (AutocompleteUserDto) -> Unit,
+    header: @Composable () -> Unit
+) {
+    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         when (contactsUiState) {
             is ContactsUiState.None -> if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -62,7 +84,8 @@ fun ContactsList(
                     sections = sections,
                     selectedKeys = selectedKeys,
                     avatarUrl = avatarUrl,
-                    onContactClick = onContactClick
+                    onContactClick = onContactClick,
+                    header = header
                 )
             }
 
