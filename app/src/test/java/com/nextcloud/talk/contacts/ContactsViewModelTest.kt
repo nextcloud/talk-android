@@ -9,6 +9,7 @@ package com.nextcloud.talk.contacts
 
 import androidx.lifecycle.ViewModelStore
 import com.nextcloud.talk.contacts.ContactsViewModel.ContactsConfig
+import com.nextcloud.talk.contacts.ContactsViewModel.SelectionChange
 import com.nextcloud.talk.contacts.ContactsViewModel.ContactsUiState
 import com.nextcloud.talk.contacts.apiService.FakeItem
 import com.nextcloud.talk.contacts.repository.FakeRepositoryError
@@ -228,17 +229,33 @@ class ContactsViewModelTest {
         }
 
     @Test
-    fun `only participants added in the picker are counted as added`() =
+    fun `the selection change counts participants added and removed in the picker`() =
         runTest {
             viewModel.start(ContactsConfig(isAddParticipants = true, participants = listOf(alice)))
-            assertEquals(0, viewModel.addedCount(viewModel.selectedParticipants.value))
+            assertEquals(SelectionChange(0, 0), viewModel.selectionChange(viewModel.selectedParticipants.value))
             viewModel.toggleSelection(bob)
-            assertEquals(1, viewModel.addedCount(viewModel.selectedParticipants.value))
+            assertEquals(SelectionChange(1, 0), viewModel.selectionChange(viewModel.selectedParticipants.value))
             viewModel.toggleSelection(alice)
-            assertEquals(1, viewModel.addedCount(viewModel.selectedParticipants.value))
+            assertEquals(SelectionChange(1, 1), viewModel.selectionChange(viewModel.selectedParticipants.value))
             viewModel.toggleSelection(bob)
-            assertEquals(0, viewModel.addedCount(viewModel.selectedParticipants.value))
+            assertEquals(SelectionChange(0, 1), viewModel.selectionChange(viewModel.selectedParticipants.value))
         }
+
+    @Test
+    fun `a restored selection replaces the one handed in but changes are still counted against it`() =
+        runTest {
+            viewModel.start(
+                ContactsConfig(isAddParticipants = true, participants = listOf(alice), restoredSelection = listOf(bob))
+            )
+            assertEquals(listOf(bob), viewModel.selectedParticipants.value)
+            assertEquals(SelectionChange(1, 1), viewModel.selectionChange(viewModel.selectedParticipants.value))
+        }
+
+    @Test
+    fun `the search field takes the focus only once`() {
+        assertTrue(viewModel.takeInitialSearchFocus())
+        assertFalse(viewModel.takeInitialSearchFocus())
+    }
 
     @Test
     fun `hidden participants are left out of the results but handed back`() =

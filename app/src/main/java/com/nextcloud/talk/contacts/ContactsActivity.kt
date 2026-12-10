@@ -12,6 +12,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -21,6 +22,7 @@ import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.components.ColoredStatusBar
 import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS
+import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_PICKED_PARTICIPANTS
 import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_SELECTED_PARTICIPANTS
 import com.nextcloud.talk.dagger.modules.assistedViewModels
 import com.nextcloud.talk.data.user.model.User
@@ -51,7 +53,10 @@ class ContactsActivity : BaseActivity() {
                 participants = intent.getParcelableArrayListExtraProvider<AutocompleteUserDto>(
                     KEY_SELECTED_PARTICIPANTS
                 ).orEmpty(),
-                hideParticipants = intent.getBooleanExtra(KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS, false)
+                hideParticipants = intent.getBooleanExtra(KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS, false),
+                restoredSelection = savedInstanceState?.let {
+                    BundleCompat.getParcelableArrayList(it, KEY_PICKED_PARTICIPANTS, AutocompleteUserDto::class.java)
+                }
             )
         )
         observeCreatedRoom()
@@ -68,6 +73,14 @@ class ContactsActivity : BaseActivity() {
                 )
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelableArrayList(
+            KEY_PICKED_PARTICIPANTS,
+            ArrayList(contactsViewModel.selectedParticipants.value)
+        )
     }
 
     private fun finishWithSelection() {
@@ -103,5 +116,6 @@ class CompanionClass {
         internal const val ROOM_TYPE_ONE_ONE = "1"
         const val KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS: String = "KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS"
         const val KEY_SELECTED_PARTICIPANTS: String = "selectedParticipants"
+        internal const val KEY_PICKED_PARTICIPANTS: String = "pickedParticipants"
     }
 }

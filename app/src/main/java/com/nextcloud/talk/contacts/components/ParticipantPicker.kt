@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nextcloud.talk.R
+import com.nextcloud.talk.contacts.ContactsViewModel.SelectionChange
 import com.nextcloud.talk.contacts.key
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import kotlinx.coroutines.flow.first
@@ -86,12 +87,17 @@ private val chipRowPadding = 16.dp
 private const val MAX_CHIP_ROWS = 2
 
 /**
- * Search input of the participant picker, focused when it is first shown. It keeps the text itself, starting with
- * [initialQuery], so fast typing isn't overtaken by the query coming back through [onQueryChange]. Text restored
- * after the app was stopped in the background is passed to [onQueryChange] again.
+ * Search input of the participant picker, focused if [takeInitialFocus] allows it. It keeps the text itself,
+ * starting with [initialQuery], so fast typing isn't overtaken by the query coming back through [onQueryChange].
+ * Text restored after the app was stopped in the background is passed to [onQueryChange] again.
  */
 @Composable
-fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ParticipantSearchField(
+    initialQuery: String,
+    onQueryChange: (String) -> Unit,
+    takeInitialFocus: () -> Boolean,
+    modifier: Modifier = Modifier
+) {
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(initialQuery, TextRange(initialQuery.length)))
     }
@@ -110,7 +116,9 @@ fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit
         if (query != initialQuery) {
             onQueryChange(query)
         }
-        focusRequester.requestFocus()
+        if (takeInitialFocus()) {
+            focusRequester.requestFocus()
+        }
     }
 
     OutlinedTextField(
@@ -337,7 +345,7 @@ private fun ParticipantChip(
  * Bottom bar confirming the selection. It stays above the soft keyboard.
  */
 @Composable
-fun ConfirmSelectionBar(addedCount: Int, enabled: Boolean, onConfirm: () -> Unit) {
+fun ConfirmSelectionBar(change: SelectionChange, enabled: Boolean, onConfirm: () -> Unit) {
     Surface(tonalElevation = 3.dp) {
         Box(
             modifier = Modifier
@@ -347,22 +355,27 @@ fun ConfirmSelectionBar(addedCount: Int, enabled: Boolean, onConfirm: () -> Unit
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
-            ConfirmSelectionButton(addedCount, enabled, onConfirm)
+            ConfirmSelectionButton(change, enabled, onConfirm)
         }
     }
 }
 
 /**
- * Confirms the selection, naming how many participants were added.
+ * Confirms the selection, naming how many participants were added. Once participants were removed, it just saves.
  */
 @Composable
-fun ConfirmSelectionButton(addedCount: Int, enabled: Boolean, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
+fun ConfirmSelectionButton(
+    change: SelectionChange,
+    enabled: Boolean,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Button(onClick = onConfirm, enabled = enabled, modifier = modifier) {
         Text(
-            text = if (addedCount == 0) {
-                stringResource(R.string.nc_contacts_done)
-            } else {
-                pluralStringResource(R.plurals.nc_add_participants_count, addedCount, addedCount)
+            text = when {
+                change.removed > 0 -> stringResource(R.string.save)
+                change.added == 0 -> stringResource(R.string.nc_contacts_done)
+                else -> pluralStringResource(R.plurals.nc_add_participants_count, change.added, change.added)
             }
         )
     }
@@ -377,7 +390,12 @@ private fun ParticipantPickerPreview() {
     MaterialTheme(colorScheme = colorScheme) {
         Surface {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ParticipantSearchField(initialQuery = "Ali", onQueryChange = {}, modifier = Modifier.padding(16.dp))
+                ParticipantSearchField(
+                    initialQuery = "Ali",
+                    onQueryChange = {},
+                    takeInitialFocus = { false },
+                    modifier = Modifier.padding(16.dp)
+                )
                 SelectedParticipantsChips(
                     participants = listOf("Alice Anderson", "Bob", "Carol Christensen", "Dave", "Eve", "Frank")
                         .map { AutocompleteUserDto(it.lowercase(), it, "users") } +
@@ -386,7 +404,7 @@ private fun ParticipantPickerPreview() {
                     avatarUrl = { "" },
                     onRemove = {}
                 )
-                ConfirmSelectionBar(addedCount = 3, enabled = true, onConfirm = {})
+                ConfirmSelectionBar(change = SelectionChange(added = 3, removed = 0), enabled = true, onConfirm = {})
             }
         }
     }

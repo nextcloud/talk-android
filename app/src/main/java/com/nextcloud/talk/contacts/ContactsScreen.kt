@@ -103,7 +103,7 @@ fun ContactsScreen(
         bottomBar = {
             if (isAddParticipants && !isCompact) {
                 ConfirmSelectionBar(
-                    addedCount = contactsViewModel.addedCount(selectedParticipants),
+                    change = contactsViewModel.selectionChange(selectedParticipants),
                     enabled = contactsViewModel.hasSelectionChanged(selectedParticipants),
                     onConfirm = onConfirmSelection
                 )
@@ -136,12 +136,13 @@ private fun CompactTopBar(
             ParticipantSearchField(
                 initialQuery = searchQuery,
                 onQueryChange = contactsViewModel::updateSearchQuery,
+                takeInitialFocus = contactsViewModel::takeInitialSearchFocus,
                 modifier = Modifier.padding(end = 8.dp)
             )
         },
         confirmButton = {
             ConfirmSelectionButton(
-                addedCount = contactsViewModel.addedCount(selectedParticipants),
+                change = contactsViewModel.selectionChange(selectedParticipants),
                 enabled = contactsViewModel.hasSelectionChanged(selectedParticipants),
                 onConfirm = onConfirmSelection,
                 modifier = Modifier.padding(end = 8.dp)
@@ -265,11 +266,12 @@ private fun ContactsContent(
     val isAddParticipants by contactsViewModel.isAddParticipantsView.collectAsStateWithLifecycle()
     val isCompact = isAddParticipants && isCompactHeight()
 
-    Column(modifier.background(colorResource(id = R.color.bg_default))) {
+    Column(Modifier.background(colorResource(id = R.color.bg_default)).then(modifier)) {
         if (isAddParticipants && !isCompact) {
             ParticipantSearchField(
                 initialQuery = searchQuery,
                 onQueryChange = contactsViewModel::updateSearchQuery,
+                takeInitialFocus = contactsViewModel::takeInitialSearchFocus,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             SelectedParticipants(contactsViewModel, selectedParticipants, avatarUrl)

@@ -53,6 +53,7 @@ class ContactsViewModel @AssistedInject constructor(
     private var shareTypes: List<String> = listOf(ShareType.User.shareType)
     private var existingParticipants: List<AutocompleteUserDto> = emptyList()
     private var initialSelection: Set<ParticipantKey> = emptySet()
+    private var searchFocused = false
     private var searchJob: Job? = null
     private val retries = MutableStateFlow(0)
 
@@ -87,6 +88,9 @@ class ContactsViewModel @AssistedInject constructor(
         } else {
             _selectedParticipants.value = distinctParticipants
             initialSelection = distinctParticipants.map { it.key() }.toSet()
+        }
+        config.restoredSelection?.let {
+            _selectedParticipants.value = it.distinctBy { participant -> participant.key() }
         }
         searchJob = viewModelScope.launch {
             val debouncedQuery = _searchQuery.debounce { query ->
@@ -127,9 +131,24 @@ class ContactsViewModel @AssistedInject constructor(
         selected.map { it.key() }.toSet() != initialSelection
 
     /**
-     * How many of [selected] were not yet selected when the picker opened.
+     * How [selected] differs from the selection the picker was opened with.
      */
-    fun addedCount(selected: List<AutocompleteUserDto>): Int = selected.count { it.key() !in initialSelection }
+    fun selectionChange(selected: List<AutocompleteUserDto>): SelectionChange {
+        val selectedKeys = selected.map { it.key() }.toSet()
+        return SelectionChange(
+            added = (selectedKeys - initialSelection).size,
+            removed = (initialSelection - selectedKeys).size
+        )
+    }
+
+    /**
+     * Whether the search field should take the focus, which it does only the first time the picker is shown.
+     */
+    fun takeInitialSearchFocus(): Boolean {
+        val isFirst = !searchFocused
+        searchFocused = true
+        return isFirst
+    }
 
     /**
      * The participants to hand back to the caller: the hidden existing participants followed by the selection.
@@ -192,11 +211,17 @@ class ContactsViewModel @AssistedInject constructor(
             isDarkMode
         )
 
+    /**
+     * How many participants were added to and removed from the selection the picker was opened with.
+     */
+    data class SelectionChange(val added: Int, val removed: Int)
+
     data class ContactsConfig(
         val isAddParticipants: Boolean,
         val onlyLocal: Boolean = false,
         val participants: List<AutocompleteUserDto> = emptyList(),
-        val hideParticipants: Boolean = false
+        val hideParticipants: Boolean = false,
+        val restoredSelection: List<AutocompleteUserDto>? = null
     )
 
     sealed class ContactsUiState {

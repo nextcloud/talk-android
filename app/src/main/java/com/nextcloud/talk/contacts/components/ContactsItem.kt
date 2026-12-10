@@ -27,12 +27,12 @@ import com.nextcloud.talk.contacts.ParticipantKey
 import com.nextcloud.talk.contacts.key
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 
+private const val LIST_HEADER_KEY = "list-header"
+
 /**
  * The contacts by section, a new list of sections shown from its top. With [selectedKeys] set, rows show whether
  * they are selected.
  */
-private const val LIST_HEADER_KEY = "list-header"
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ContactsItem(
