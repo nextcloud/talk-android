@@ -146,7 +146,8 @@
             android:theme="@style/AppTheme" />
 
         <activity android:name=".contacts.ContactsActivity"
-            android:theme="@style/AppTheme"/>
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustResize"/>
 
         <activity android:name=".conversationcreation.ConversationCreationActivity"
             android:theme="@style/AppTheme"/>

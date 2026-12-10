@@ -8,66 +8,66 @@
 
 package com.nextcloud.talk.contacts.components
 
-import android.content.Context
-import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nextcloud.talk.contacts.CompanionClass
-import com.nextcloud.talk.contacts.ContactsViewModel
+import com.nextcloud.talk.contacts.ContactSection
+import com.nextcloud.talk.contacts.ContactSectionTitle
+import com.nextcloud.talk.contacts.ParticipantKey
+import com.nextcloud.talk.contacts.key
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 
+private const val LIST_HEADER_KEY = "list-header"
+
+/**
+ * The contacts by section, a new list of sections shown from its top. With [selectedKeys] set, rows show whether
+ * they are selected.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ContactsItem(contacts: List<AutocompleteUserDto>, contactsViewModel: ContactsViewModel, context: Context) {
-    val groupedContacts: Map<String, List<AutocompleteUserDto>> = contacts.groupBy { contact ->
-        (
-            if (contact.source == "users") {
-                contact.label?.first()?.uppercase()
-            } else {
-                contact.source?.replaceFirstChar { actorType ->
-                    actorType.uppercase()
-                }
-            }
-            ).toString()
-    }
+fun ContactsItem(
+    sections: List<ContactSection>,
+    selectedKeys: Set<ParticipantKey>?,
+    avatarUrl: (String) -> String,
+    onContactClick: (AutocompleteUserDto) -> Unit,
+    header: @Composable () -> Unit
+) {
+    val listState = rememberSaveable(sections, saver = LazyListState.Saver) { LazyListState() }
     LazyColumn(
-        modifier = Modifier
-            .fillMaxWidth(),
-        contentPadding = PaddingValues(
-            top = 10.dp,
-            bottom = 40.dp,
-            start = 10.dp,
-            end = 10.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        state = listState,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = 16.dp)
     ) {
-        groupedContacts.forEach { (initial, contactsForInitial) ->
-            stickyHeader {
-                Column {
-                    Surface(Modifier.fillParentMaxWidth()) {
-                        Header(initial)
+        item(key = LIST_HEADER_KEY) {
+            // Never empty, so the list stays at its top when the header grows from nothing.
+            Box(Modifier.heightIn(min = 1.dp)) { header() }
+        }
+        sections.forEach { section ->
+            stickyHeader(key = "header/${section.key}") {
+                Header(
+                    when (val title = section.title) {
+                        is ContactSectionTitle.Initial -> title.initial
+                        is ContactSectionTitle.Source -> stringResource(title.title)
                     }
-                    HorizontalDivider(thickness = 0.1.dp, color = Color.Black)
-                }
+                )
             }
-            items(contactsForInitial) { contact ->
+            items(section.contacts, key = { contact -> contact.key().toString() }) { contact ->
                 ContactItemRow(
                     contact = contact,
-                    contactsViewModel = contactsViewModel,
-                    context = context
+                    avatarUrl = avatarUrl,
+                    isSelected = selectedKeys?.let { contact.key() in it },
+                    onClick = { onContactClick(contact) }
                 )
-                Log.d(CompanionClass.TAG, "Contacts:$contact")
             }
         }
     }

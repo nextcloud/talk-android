@@ -20,7 +20,9 @@ data class AutocompleteUserDto(
     @JsonField(name = ["label"])
     var label: String?,
     @JsonField(name = ["source"])
-    var source: String?
+    var source: String?,
+    @JsonField(name = ["shareWithDisplayNameUnique"])
+    var shareWithDisplayNameUnique: String? = null
 ) : Parcelable {
     // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
     constructor() : this(null, null, null)
