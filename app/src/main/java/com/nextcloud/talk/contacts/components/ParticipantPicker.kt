@@ -8,14 +8,14 @@
 package com.nextcloud.talk.contacts.components
 
 import android.content.res.Configuration
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -25,9 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedSuggestionChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -49,9 +47,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -60,10 +58,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,6 +67,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nextcloud.talk.R
 import com.nextcloud.talk.contacts.key
@@ -79,11 +77,9 @@ import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 private val chipAvatarSize = InputChipDefaults.AvatarSize
 private val chipLabelMaxWidth = 160.dp
 private val chipSpacing = 8.dp
-private const val MAX_CHIP_LINES = 2
-private const val EXPANDED_VISIBLE_LINES = 3.5f
-private val chipLineHeight = 48.dp
-private val expandedMaxHeight = chipLineHeight * EXPANDED_VISIBLE_LINES
 private val fadeLength = 32.dp
+private val chipRowPadding = 16.dp
+private const val MAX_CHIP_ROWS = 3
 
 /**
  * Search input of the participant picker, focused when it is first shown. It keeps the text itself, starting with
@@ -136,10 +132,9 @@ fun ParticipantSearchField(initialQuery: String, onQueryChange: (String) -> Unit
 }
 
 /**
- * The selected participants as chips over at most [MAX_CHIP_LINES] lines. Clicking a chip removes the participant.
- * Participants that don't fit are summed up in a chip showing all of them, in an area that scrolls when it gets
- * taller than [expandedMaxHeight], cutting the last visible line in half to hint at the hidden ones. A chip over
- * its bottom end folds them again, with room left below the last line to scroll it clear of that chip.
+ * The selected participants as chips in up to [MAX_CHIP_ROWS] rows. Chips fill the visible width first; once it is
+ * full, they are added to the shortest row, so the rows grow beyond the screen and scroll sideways, faded out at the
+ * edges they can be scrolled towards. Clicking a chip removes the participant. Adding one scrolls it into view.
  */
 @Composable
 fun SelectedParticipantsChips(
@@ -148,125 +143,148 @@ fun SelectedParticipantsChips(
     onRemove: (AutocompleteUserDto) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    var isOverflowing by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
-    ScrollToAddedChip(scrollState, participants.size, enabled = expanded)
+    val lastChip = remember { ChipBounds() }
 
-    val showLess = expanded && isOverflowing
-    Box(modifier.fillMaxWidth().animateContentSize()) {
-        SubcomposeLayout(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = expandedMaxHeight)
-                .fadingEdges(scrollState)
-                .verticalScroll(scrollState)
-                .padding(start = 16.dp, end = 16.dp, bottom = if (showLess) chipLineHeight else 0.dp)
-        ) { constraints ->
-            val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-            val maxWidth = constraints.maxWidth
-            val spacing = chipSpacing.roundToPx()
-            val chips = subcompose(ChipSlot.Chips) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val viewportWidth = constraints.maxWidth
+        val density = LocalDensity.current
+        val padding = with(density) { chipRowPadding.roundToPx() }
+        val margin = with(density) { fadeLength.roundToPx() }
+        ScrollToAddedChip(participants.size) {
+            val target = scrollTargetFor(lastChip, scrollState.value, viewportWidth, margin)
+            scrollState.animateScrollTo(target.coerceIn(0, scrollState.maxValue))
+        }
+
+        Layout(
+            content = {
                 participants.forEach { participant ->
                     key(participant.key()) {
                         ParticipantChip(participant, avatarUrl, onRemove)
                     }
                 }
-            }.map { it.measure(looseConstraints) }
-
-            val chipWidths = chips.map { it.width }
-            val overflows = flowLines(chipWidths, maxWidth, spacing).size > MAX_CHIP_LINES
-            isOverflowing = overflows
-            val visibleCount: Int
-            val indicator: Placeable?
-            if (!overflows || expanded) {
-                visibleCount = chips.size
-                indicator = null
-            } else {
-                val widestIndicator = subcompose(ChipSlot.WidestIndicator) {
-                    ToggleChip(moreLabel(participants.size), onClick = {})
-                }.single().measure(looseConstraints)
-                visibleCount = visibleChipCount(chipWidths, widestIndicator.width, maxWidth, spacing, MAX_CHIP_LINES)
-                indicator = subcompose(ChipSlot.Indicator) {
-                    ToggleChip(moreLabel(participants.size - visibleCount)) { expanded = true }
-                }.single().measure(looseConstraints)
+            },
+            modifier = Modifier
+                .fadingEdges(scrollState)
+                .horizontalScroll(scrollState)
+                .padding(horizontal = chipRowPadding)
+        ) { measurables, _ ->
+            val placeables = measurables.map { it.measure(Constraints()) }
+            val placements = placeChips(
+                widths = placeables.map { it.width },
+                availableWidth = viewportWidth - 2 * padding,
+                spacing = chipSpacing.roundToPx(),
+                maxRows = MAX_CHIP_ROWS
+            )
+            val rowCount = placements.maxOfOrNull { it.row + 1 } ?: 0
+            val rowHeights = (0 until rowCount).map { row ->
+                placements.indices.filter { placements[it].row == row }.maxOf { placeables[it].height }
             }
-
-            placeInLines(chips.take(visibleCount) + listOfNotNull(indicator), maxWidth, spacing)
-        }
-        if (showLess) {
-            ToggleChip(
-                label = stringResource(R.string.nc_show_less),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp)
-            ) { expanded = false }
+            val rowTops = rowHeights.runningFold(0) { top, height -> top + height }
+            placements.lastOrNull()?.let {
+                lastChip.start = padding + it.x
+                lastChip.end = padding + it.x + placeables.last().width
+            }
+            val width = placements.indices.maxOfOrNull { placements[it].x + placeables[it].width } ?: 0
+            layout(width, rowTops.last()) {
+                placeables.forEachIndexed { index, placeable ->
+                    val placement = placements[index]
+                    val top = rowTops[placement.row] + (rowHeights[placement.row] - placeable.height) / 2
+                    placeable.placeRelative(placement.x, top)
+                }
+            }
         }
     }
 }
 
 /**
- * Scrolls to the end once a chip is added to [count].
+ * Where the last chip was placed, measured from the start of the scrolling content.
+ */
+private class ChipBounds {
+    var start = 0
+    var end = 0
+}
+
+/**
+ * The scroll position that shows [chip] with [margin] room on both sides, moving as little as possible.
+ */
+private fun scrollTargetFor(chip: ChipBounds, scroll: Int, viewportWidth: Int, margin: Int): Int =
+    when {
+        chip.start - margin < scroll -> chip.start - margin
+        chip.end + margin > scroll + viewportWidth -> chip.end + margin - viewportWidth
+        else -> scroll
+    }
+
+/**
+ * Runs [scrollToChip] once a chip is added to [count].
  */
 @Composable
-private fun ScrollToAddedChip(scrollState: ScrollState, count: Int, enabled: Boolean) {
+private fun ScrollToAddedChip(count: Int, scrollToChip: suspend () -> Unit) {
     var previousCount by remember { mutableIntStateOf(count) }
     LaunchedEffect(count) {
-        if (enabled && count > previousCount) {
-            scrollState.animateScrollTo(scrollState.maxValue)
+        if (count > previousCount) {
+            scrollToChip()
         }
         previousCount = count
     }
 }
 
-/**
- * Fades out the content at the edges it can be scrolled towards.
- */
-private fun Modifier.fadingEdges(scrollState: ScrollState): Modifier =
-    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-        .drawWithContent {
-            drawContent()
-            val fadeHeight = fadeLength.toPx().coerceAtMost(size.height / 2)
-            if (scrollState.canScrollBackward) {
-                drawRect(
-                    brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = fadeHeight),
-                    size = Size(size.width, fadeHeight),
-                    blendMode = BlendMode.DstIn
-                )
-            }
-            if (scrollState.canScrollForward) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to Color.Black,
-                        1f to Color.Transparent,
-                        startY = size.height - fadeHeight,
-                        endY = size.height
-                    ),
-                    topLeft = Offset(0f, size.height - fadeHeight),
-                    size = Size(size.width, fadeHeight),
-                    blendMode = BlendMode.DstIn
-                )
-            }
-        }
+internal data class ChipPlacement(val row: Int, val x: Int)
 
-private fun MeasureScope.placeInLines(placeables: List<Placeable>, maxWidth: Int, spacing: Int): MeasureResult {
-    val lines = flowLines(placeables.map { it.width }, maxWidth, spacing)
-    val lineHeights = lines.map { line -> line.maxOf { placeables[it].height } }
-    return layout(maxWidth, lineHeights.sum()) {
-        var y = 0
-        lines.forEachIndexed { lineIndex, line ->
-            var x = 0
-            line.forEach { index ->
-                val placeable = placeables[index]
-                placeable.placeRelative(x, y + (lineHeights[lineIndex] - placeable.height) / 2)
-                x += placeable.width + spacing
+/**
+ * Places chips of the given [widths] in up to [maxRows] rows: each goes to the first row it still fits into within
+ * [availableWidth], otherwise into a new row, and once there are [maxRows] rows into the shortest one.
+ */
+internal fun placeChips(widths: List<Int>, availableWidth: Int, spacing: Int, maxRows: Int): List<ChipPlacement> {
+    val rowWidths = mutableListOf<Int>()
+    return widths.map { width ->
+        var row = rowWidths.indexOfFirst { it + spacing + width <= availableWidth }
+        if (row < 0) {
+            if (rowWidths.size < maxRows) {
+                rowWidths += -spacing
+                row = rowWidths.lastIndex
+            } else {
+                row = rowWidths.indices.minBy { rowWidths[it] }
             }
-            y += lineHeights[lineIndex]
         }
+        val x = rowWidths[row] + spacing
+        rowWidths[row] = x + width
+        ChipPlacement(row, x)
     }
 }
 
-private enum class ChipSlot { Chips, WidestIndicator, Indicator }
+/**
+ * Fades out the content at the start and end edges it can be scrolled towards.
+ */
+private fun Modifier.fadingEdges(scrollState: ScrollableState): Modifier =
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            val fadeWidth = fadeLength.toPx().coerceAtMost(size.width / 2)
+            val isRtl = layoutDirection == LayoutDirection.Rtl
+            val fadeLeft = if (isRtl) scrollState.canScrollForward else scrollState.canScrollBackward
+            val fadeRight = if (isRtl) scrollState.canScrollBackward else scrollState.canScrollForward
+            if (fadeLeft) {
+                drawRect(
+                    brush = Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, endX = fadeWidth),
+                    size = Size(fadeWidth, size.height),
+                    blendMode = BlendMode.DstIn
+                )
+            }
+            if (fadeRight) {
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0f to Color.Black,
+                        1f to Color.Transparent,
+                        startX = size.width - fadeWidth,
+                        endX = size.width
+                    ),
+                    topLeft = Offset(size.width - fadeWidth, 0f),
+                    size = Size(fadeWidth, size.height),
+                    blendMode = BlendMode.DstIn
+                )
+            }
+        }
 
 @Composable
 private fun ParticipantChip(
@@ -295,52 +313,6 @@ private fun ParticipantChip(
             )
         }
     )
-}
-
-@Composable
-private fun moreLabel(hiddenCount: Int): String =
-    pluralStringResource(R.plurals.nc_selected_participants_more, hiddenCount, hiddenCount)
-
-@Composable
-private fun ToggleChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ElevatedSuggestionChip(onClick = onClick, label = { Text(label) }, modifier = modifier)
-}
-
-/**
- * Breaks items of the given [widths] into lines no wider than [maxWidth], returning the item indices of each line.
- */
-internal fun flowLines(widths: List<Int>, maxWidth: Int, spacing: Int): List<List<Int>> {
-    val lines = mutableListOf<MutableList<Int>>()
-    var lineWidth = 0
-    widths.forEachIndexed { index, width ->
-        val line = lines.lastOrNull()
-        if (line != null && lineWidth + spacing + width <= maxWidth) {
-            line += index
-            lineWidth += spacing + width
-        } else {
-            lines += mutableListOf(index)
-            lineWidth = width
-        }
-    }
-    return lines
-}
-
-/**
- * How many of the chips fit into [maxLines] lines, leaving room for an indicator of the hidden ones if not all fit.
- */
-internal fun visibleChipCount(
-    chipWidths: List<Int>,
-    indicatorWidth: Int,
-    maxWidth: Int,
-    spacing: Int,
-    maxLines: Int
-): Int {
-    if (flowLines(chipWidths, maxWidth, spacing).size <= maxLines) {
-        return chipWidths.size
-    }
-    return (chipWidths.size - 1 downTo 0).first { count ->
-        flowLines(chipWidths.take(count) + indicatorWidth, maxWidth, spacing).size <= maxLines
-    }
 }
 
 /**
