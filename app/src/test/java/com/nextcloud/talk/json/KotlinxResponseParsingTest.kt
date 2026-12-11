@@ -27,6 +27,7 @@ import com.nextcloud.talk.models.json.reminder.ReminderOverall
 import com.nextcloud.talk.models.json.search.ContactsByNumberOverall
 import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
+import com.nextcloud.talk.models.json.unifiedsearch.UnifiedSearchOverall
 import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
 import com.nextcloud.talk.models.json.userAbsence.UserAbsenceOverall
 import com.nextcloud.talk.models.json.userprofile.Scope
@@ -483,6 +484,37 @@ class KotlinxResponseParsingTest {
 
         assertEquals(mapOf("+49123" to "cloud.example.com/alice"), matches.ocs!!.map)
         assertEquals(emptyMap<String, String>(), noMatches.ocs!!.map)
+    }
+
+    @Test
+    fun parsesUnifiedSearch() {
+        val overall = parse<UnifiedSearchOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"name":"Messages","isPaginated":true,
+              "entries":[{"thumbnailUrl":"","title":"Alice","subline":"Hello","resourceUrl":"/call/abc#message_7",
+                "icon":"","rounded":true,"attributes":{"conversation":"abc","messageId":7,"threadId":null}},
+                {"title":"Bob","attributes":[]}],
+              "cursor":7}}}
+            """
+        )
+
+        val data = overall.ocs!!.data!!
+        assertTrue(data.paginated!!)
+        assertEquals(7, data.cursor)
+        assertEquals(mapOf("conversation" to "abc", "messageId" to "7"), data.entries!![0].attributes)
+        assertEquals(emptyMap<String, String>(), data.entries!![1].attributes)
+    }
+
+    @Test
+    fun dropsNestedUnifiedSearchAttributes() {
+        val overall = parse<UnifiedSearchOverall>(
+            """
+            {"ocs":{"data":{"entries":[{"title":"Alice",
+              "attributes":{"conversation":"abc","nested":{"a":1},"list":[1]}}]}}}
+            """
+        )
+
+        assertEquals(mapOf("conversation" to "abc"), overall.ocs!!.data!!.entries!![0].attributes)
     }
 
     @Test
