@@ -8,6 +8,7 @@ package com.nextcloud.talk.activities
 
 import android.app.Application
 import com.nextcloud.talk.call.LocalStateBroadcaster
+import com.nextcloud.talk.services.CallUiState
 import com.nextcloud.talk.signaling.SignalingMessageReceiver
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertSame
@@ -68,8 +69,7 @@ class CallActivityAddParticipantTest {
         setField("callViewModel", callViewModel)
         setField("localStateBroadcaster", mockLocalStateBroadcaster)
         setField("signalingMessageReceiver", mockSignalingMessageReceiver)
-        setField("baseUrl", "https://test.example.com")
-        setField("roomToken", "testRoom")
+        setField("lastUiState", CallUiState(baseUrl = "https://test.example.com", roomToken = "testRoom"))
         // hasExternalSignalingServer = true skips the OfferAnswerNickProvider branch
         setField("hasExternalSignalingServer", true)
     }
