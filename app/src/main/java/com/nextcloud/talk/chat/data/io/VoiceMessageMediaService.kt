@@ -325,8 +325,7 @@ class VoiceMessageMediaService : MediaSessionService() {
     }
 
     companion object {
-        /** The service leaves the foreground, and its notification can be swiped away, as soon as playback stops. */
-        const val FOREGROUND_TIMEOUT_AFTER_PAUSE_MS = 0L
+        private const val FOREGROUND_TIMEOUT_AFTER_PAUSE_MS = 0L
 
         private const val SESSION_ACTIVITY_REQUEST_CODE = 4711
         private const val MAX_AUTOMATIC_RETRIES = 3
