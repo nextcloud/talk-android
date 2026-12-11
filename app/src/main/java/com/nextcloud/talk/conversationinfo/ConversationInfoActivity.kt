@@ -73,7 +73,6 @@ import com.nextcloud.talk.jobs.DeleteConversationWorker
 import com.nextcloud.talk.jobs.LeaveConversationWorker
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
-import com.nextcloud.talk.models.json.converters.EnumActorTypeConverter
 import com.nextcloud.talk.models.json.generic.GenericOverall
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.models.json.participants.ParticipantDto.ActorType.CIRCLES
@@ -234,8 +233,6 @@ class ConversationInfoActivity : BaseActivity() {
                                 )
                             )
                         }
-                        ConversationInfoUiEvent.RefreshParticipants ->
-                            viewModel.loadParticipants(conversationUser, conversationToken)
                     }
                 }
             }
@@ -776,10 +773,6 @@ class ConversationInfoActivity : BaseActivity() {
         }
     }
 
-    private fun banActor(actorType: String, actorId: String, internalNote: String) {
-        viewModel.banActor(conversationUser, conversationToken, actorType, actorId, internalNote)
-    }
-
     private fun handleParticipantClick(model: ParticipantModel) {
         viewModel.setParticipantForOps(model)
     }
@@ -860,7 +853,6 @@ class ConversationInfoActivity : BaseActivity() {
     }
 
     private fun handleBan(participant: ParticipantDto) {
-        val apiVersion = ApiUtils.getConversationApiVersion(conversationUser, intArrayOf(ApiUtils.API_V4, 1))
         val dialogBinding = DialogBanParticipantBinding.inflate(layoutInflater)
         val dialog = MaterialAlertDialogBuilder(this).setView(dialogBinding.root).create()
         dialogBinding.avatarImage.loadUserAvatar(
@@ -871,12 +863,12 @@ class ConversationInfoActivity : BaseActivity() {
         )
         dialogBinding.displayNameText.text = participant.actorId
         dialogBinding.buttonBan.setOnClickListener {
-            banActor(
-                EnumActorTypeConverter().convertToString(participant.actorType!!),
-                participant.actorId!!,
+            viewModel.banParticipant(
+                conversationUser,
+                conversationToken,
+                participant,
                 dialogBinding.banParticipantEdit.text.toString()
             )
-            removeAttendeeFromConversation(apiVersion, participant)
             dialog.dismiss()
         }
         dialogBinding.buttonClose.setOnClickListener { dialog.dismiss() }

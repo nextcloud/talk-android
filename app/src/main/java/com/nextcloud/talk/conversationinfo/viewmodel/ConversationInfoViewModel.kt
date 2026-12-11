@@ -27,6 +27,7 @@ import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.domain.converters.DomainEnumNotificationLevelConverter
+import com.nextcloud.talk.models.json.converters.EnumActorTypeConverter
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
@@ -70,6 +71,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.net.HttpURLConnection
 import java.text.DateFormat
 import java.time.Instant
 import java.time.ZoneOffset
@@ -510,16 +513,54 @@ class ConversationInfoViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Bans the participant, then removes them from the conversation and reloads the participants. The removal
+     * waits for the ban to be stored, so that it does not race with the server's own removal of the banned
+     * participant.
+     */
     @Suppress("Detekt.TooGenericExceptionCaught")
-    fun banActor(user: User, token: String, actorType: String, actorId: String, internalNote: String) {
-        val url = ApiUtils.getUrlForBans(user.baseUrl!!, token)
+    fun banParticipant(user: User, token: String, participant: ParticipantDto, internalNote: String) {
+        val credentials = user.getCredentials()
+        val actorType = EnumActorTypeConverter().convertToString(participant.actorType!!)
         viewModelScope.launch {
             try {
-                conversationsRepository.banActor(user.getCredentials(), url, actorType, actorId, internalNote)
-                _uiEvent.emit(ConversationInfoUiEvent.RefreshParticipants)
+                conversationsRepository.banActor(
+                    credentials,
+                    ApiUtils.getUrlForBans(user.baseUrl!!, token),
+                    actorType,
+                    participant.actorId!!,
+                    internalNote
+                )
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 _uiEvent.emit(ConversationInfoUiEvent.ShowSnackbarText("Error banning actor"))
                 Log.e(TAG, "Error banning a participant", exception)
+                return@launch
+            }
+            participant.attendeeId?.let { removeBannedAttendee(credentials, user, token, it) }
+            loadParticipants(user, token)
+        }
+    }
+
+    /**
+     * Servers that remove the banned participant themselves answer the removal with 404, which is not an error
+     * then. Bans need API v4, so the attendees endpoint is always there.
+     */
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private suspend fun removeBannedAttendee(credentials: String, user: User, token: String, attendeeId: Long) {
+        try {
+            conversationsRepository.removeAttendeeFromConversation(
+                credentials,
+                ApiUtils.getUrlForAttendees(ApiUtils.API_V4, user.baseUrl!!, token),
+                attendeeId
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            if ((exception as? HttpException)?.code() != HttpURLConnection.HTTP_NOT_FOUND) {
+                Log.e(TAG, "Error removing the banned participant", exception)
+                _uiEvent.emit(ConversationInfoUiEvent.ShowSnackbar(R.string.nc_common_error_sorry))
             }
         }
     }

@@ -240,6 +240,13 @@ interface NcApiCoroutines {
         @Field("internalNote") internalNote: String
     ): TalkBanDto
 
+    @DELETE
+    suspend fun removeAttendeeFromConversation(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Query("attendeeId") attendeeId: Long
+    ): GenericOverall
+
     @GET
     suspend fun listBans(@Header("Authorization") authorization: String, @Url url: String): TalkBanOverall
 
