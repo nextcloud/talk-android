@@ -25,6 +25,7 @@ import com.nextcloud.talk.models.json.push.PushRegistrationOverall
 import com.nextcloud.talk.models.json.push.VapidOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
 import com.nextcloud.talk.models.json.search.ContactsByNumberOverall
+import com.nextcloud.talk.models.json.status.StatusOverall
 import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.models.json.unifiedsearch.UnifiedSearchOverall
@@ -515,6 +516,23 @@ class KotlinxResponseParsingTest {
         )
 
         assertEquals(mapOf("conversation" to "abc"), overall.ocs!!.data!!.entries!![0].attributes)
+    }
+
+    @Test
+    fun parsesStatusWithoutClearAt() {
+        val overall = parse<StatusOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"userId":"alice","message":null,
+              "messageId":null,"messageIsPredefined":false,"icon":null,"clearAt":null,"status":"dnd",
+              "statusIsUserDefined":true}}}
+            """
+        )
+
+        val status = overall.ocs!!.data!!
+        assertEquals("dnd", status.status)
+        assertEquals(0L, status.clearAt)
+        assertTrue(status.statusIsUserDefined)
+        assertNull(status.message)
     }
 
     @Test
