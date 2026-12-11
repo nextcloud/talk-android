@@ -395,21 +395,25 @@ object NotificationUtils {
             .setTimeoutAfter(CALL_NOTIFICATION_TIMEOUT_MS)
 
     fun cancelAllNotificationsForAccount(context: Context?, conversationUser: User) {
-        scanNotifications(context, conversationUser) { notificationManager, statusBarNotification, _ ->
-            notificationManager.cancel(statusBarNotification.id)
+        scanNotifications(context, conversationUser) { notificationManager, statusBarNotification, notification ->
+            cancelForServer(notificationManager, statusBarNotification.id, notification)
         }
     }
 
     fun cancelNotification(context: Context?, conversationUser: User, notificationId: Long?) {
         scanNotifications(context, conversationUser) { notificationManager, statusBarNotification, notification ->
             if (notificationId == notification.extras.getLong(BundleKeys.KEY_NOTIFICATION_ID)) {
-                if (notification.category == Notification.CATEGORY_CALL) {
-                    // the server took the ringing call down, not the user: it may still turn out to be missed
-                    callNotificationsRemovedByServer.add(statusBarNotification.id)
-                }
-                notificationManager.cancel(statusBarNotification.id)
+                cancelForServer(notificationManager, statusBarNotification.id, notification)
             }
         }
+    }
+
+    private fun cancelForServer(notificationManager: NotificationManager, id: Int, notification: Notification) {
+        if (notification.category == Notification.CATEGORY_CALL) {
+            // the server took the ringing call down, not the user: it may still turn out to be missed
+            callNotificationsRemovedByServer.add(id)
+        }
+        notificationManager.cancel(id)
     }
 
     /**

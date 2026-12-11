@@ -89,6 +89,16 @@ class NotificationUtilsCallDismissalTest {
     }
 
     @Test
+    fun deleteAllPushRemembersThatTheServerTookTheCallDown() {
+        notifyCall(SYSTEM_ID, USER_ID, SERVER_ID)
+
+        NotificationUtils.cancelAllNotificationsForAccount(context, user)
+
+        assertTrue(notificationManager.activeNotifications.isEmpty())
+        assertTrue(NotificationUtils.isCallNotificationRemovedByServer(SYSTEM_ID))
+    }
+
+    @Test
     fun declinedOrAnsweredCallIsRememberedUntilTheCallIsOver() {
         NotificationUtils.markCallNotificationHandledByUser(SYSTEM_ID)
 
