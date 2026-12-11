@@ -543,6 +543,9 @@ class OfflineFirstChatRepository @Inject constructor(
             )
         }
 
+    override fun observeMessage(messageId: Long): Flow<ChatMessage> =
+        observeMessageNonNull(internalConversationId, messageId).map { it.toDomainModel() }
+
     private suspend fun fetchAndPersistSingleMessage(messageId: Long) {
         val messages = network.getContextForChatMessage(
             credentials = credentials,

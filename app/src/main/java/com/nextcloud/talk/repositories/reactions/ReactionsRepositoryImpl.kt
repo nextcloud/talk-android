@@ -79,6 +79,19 @@ class ReactionsRepositoryImpl @Inject constructor(
         return ReactionDeletedModel(message, emoji, confirmed)
     }
 
+    override suspend fun getReactionVoters(credentials: String?, url: String): List<ReactionVoter> =
+        ncApiCoroutines.getReactions(credentials, url, null).ocs?.data.orEmpty().flatMap { (emoji, voters) ->
+            voters.map { voter ->
+                ReactionVoter(
+                    emoji = emoji,
+                    actorType = voter.actorType,
+                    actorId = voter.actorId,
+                    displayName = voter.actorDisplayName,
+                    timestamp = voter.timestamp
+                )
+            }
+        }
+
     /**
      * A reaction the server no longer knows is deleted as far as this call is concerned.
      */
