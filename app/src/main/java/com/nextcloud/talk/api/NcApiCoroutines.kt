@@ -367,12 +367,6 @@ interface NcApiCoroutines {
         @Field("mentionPermissions") mentionPermissions: Int
     ): GenericOverall
 
-    @GET
-    suspend fun getSignalingSettings(
-        @Header("Authorization") authorization: String,
-        @Url url: String
-    ): SignalingSettingsOverall
-
     @FormUrlEncoded
     @PUT
     suspend fun setSipState(

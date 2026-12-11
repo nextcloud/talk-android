@@ -14,8 +14,10 @@ import com.nextcloud.talk.conversationcreation.CreateConversationParams
 import com.nextcloud.talk.conversationinfo.ConversationInfoUiEvent
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.logger.Logger
+import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
+import com.nextcloud.talk.models.json.conversations.ConversationDto
 import com.nextcloud.talk.repositories.passwordpolicy.PasswordPolicyRepository
 import com.nextcloud.talk.utils.preferences.preferencestorage.DatabaseStorageModule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,7 +35,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verifyBlocking
 
 @Suppress("TooManyFunctions")
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,14 +68,16 @@ class ConversationInfoViewModelTest {
         }
     )
 
-    private fun viewModel(repository: FakeConversationsRepository) =
-        ConversationInfoViewModel(
-            chatNetworkDataSource = mock<ChatNetworkDataSource>(),
-            conversationsRepository = repository,
-            ncApi = mock<NcApi>(),
-            passwordPolicyRepository = mock<PasswordPolicyRepository>(),
-            logger = mock<Logger>()
-        )
+    private fun viewModel(
+        repository: FakeConversationsRepository,
+        chatNetworkDataSource: ChatNetworkDataSource = mock<ChatNetworkDataSource>()
+    ) = ConversationInfoViewModel(
+        chatNetworkDataSource = chatNetworkDataSource,
+        conversationsRepository = repository,
+        ncApi = mock<NcApi>(),
+        passwordPolicyRepository = mock<PasswordPolicyRepository>(),
+        logger = mock<Logger>()
+    )
 
     @Test
     fun `turning guests off clears hasPassword so a later enable asks for one again`() =
@@ -402,6 +410,37 @@ class ConversationInfoViewModelTest {
                 "https://cloud.example.com/ocs/v2.php/apps/spreed/api/v4/room/token/webinar/sip" to 2,
                 repository.roomSettingRequests.single()
             )
+        }
+
+    @Test
+    fun `enabling SIP fetches the room again to show the attendee PIN`() =
+        runTest(dispatcher) {
+            val repository = FakeConversationsRepository()
+            val room = ConversationModel.mapToConversationModel(
+                ConversationDto(attendeePin = "123456"),
+                user.copy(id = 1)
+            )
+            val network = mock<ChatNetworkDataSource> { onBlocking { getRoom(any(), any()) } doReturn room }
+            val model = viewModel(repository, network)
+
+            model.setSipState(user, "token", CreateConversationParams.SIP_ENABLED)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("123456", model.uiState.value.attendeePin)
+        }
+
+    @Test
+    fun `a refused SIP change does not fetch the attendee PIN`() =
+        runTest(dispatcher) {
+            val repository = FakeConversationsRepository().apply { roomSettingResponseStatusCode = HTTP_FORBIDDEN }
+            val network = mock<ChatNetworkDataSource>()
+            val model = viewModel(repository, network)
+
+            model.setSipState(user, "token", CreateConversationParams.SIP_ENABLED)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            verifyBlocking(network, never()) { getRoom(any(), any()) }
+            assertEquals("", model.uiState.value.attendeePin)
         }
 
     @Test

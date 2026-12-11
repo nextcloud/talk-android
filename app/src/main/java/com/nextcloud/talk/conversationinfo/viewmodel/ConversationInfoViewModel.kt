@@ -407,6 +407,7 @@ class ConversationInfoViewModel @Inject constructor(
             hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.LISTABLE_ROOMS)
         val showMentionPermissions = isWebinarRoom &&
             canModerate &&
+            !isClassified &&
             hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.MENTION_PERMISSIONS)
         val mentionAllAllowed =
             conversationModel.mentionPermissions == CreateConversationParams.MENTION_PERMISSIONS_EVERYONE
@@ -550,12 +551,31 @@ class ConversationInfoViewModel @Inject constructor(
             setting = SIP,
             newValue = state,
             displayed = _uiState.value.sipState,
-            show = { state, value -> state.copy(sipState = value) },
+            show = { ui, value -> ui.copy(sipState = value) },
             failureMessage = R.string.nc_sip_state_failed,
-            request = { conversationsRepository.setSipState(user, url, state) }
+            request = { conversationsRepository.setSipState(user, url, state) },
+            onAccepted = {
+                if (state != CreateConversationParams.SIP_DISABLED && _uiState.value.attendeePin.isEmpty()) {
+                    loadAttendeePin(user, token)
+                }
+            }
         )
         if (state != CreateConversationParams.SIP_DISABLED && _uiState.value.sipDialInInfo.isEmpty()) {
             loadSipDialInInfo(user, token)
+        }
+    }
+
+    /**
+     * The server only hands out the attendee's PIN while SIP is enabled, so a conversation that had
+     * SIP off when the screen was built has none yet: fetch the room again to pick it up.
+     */
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private suspend fun loadAttendeePin(user: User, token: String) {
+        try {
+            val pin = chatNetworkDataSource.getRoom(user, token).attendeePin.orEmpty()
+            _uiState.update { it.copy(attendeePin = pin) }
+        } catch (e: Exception) {
+            logger.e(TAG, "Failed to load the attendee PIN", e)
         }
     }
 
@@ -565,7 +585,7 @@ class ConversationInfoViewModel @Inject constructor(
             setting = LISTABLE,
             newValue = scope,
             displayed = _uiState.value.listableScope,
-            show = { state, value -> state.copy(listableScope = value) },
+            show = { ui, value -> ui.copy(listableScope = value) },
             failureMessage = R.string.nc_listable_scope_failed,
             request = { conversationsRepository.setListableScope(user, url, scope) }
         )
@@ -583,7 +603,7 @@ class ConversationInfoViewModel @Inject constructor(
             setting = MENTION_PERMISSIONS,
             newValue = allowAll,
             displayed = _uiState.value.mentionAllAllowed,
-            show = { state, value -> state.copy(mentionAllAllowed = value) },
+            show = { ui, value -> ui.copy(mentionAllAllowed = value) },
             failureMessage = R.string.nc_mention_permissions_failed,
             request = { conversationsRepository.setMentionPermissions(user, url, permissions) }
         )
@@ -594,7 +614,8 @@ class ConversationInfoViewModel @Inject constructor(
 
     /**
      * Shows [newValue] for [setting] at once and sends it to the server, going back to the value the
-     * server last confirmed when the request fails or is refused.
+     * server last confirmed when the request fails or is refused. [onAccepted] runs once the server
+     * has accepted the change.
      */
     @Suppress("Detekt.LongParameterList")
     private inline fun <reified T : Any> changeRoomSetting(
@@ -603,7 +624,8 @@ class ConversationInfoViewModel @Inject constructor(
         displayed: T,
         crossinline show: (ConversationInfoUiState, T) -> ConversationInfoUiState,
         @StringRes failureMessage: Int,
-        noinline request: suspend () -> GenericOverall
+        noinline request: suspend () -> GenericOverall,
+        noinline onAccepted: suspend () -> Unit = {}
     ) {
         val confirmedValue = confirmedValueOf(setting, displayed)
         val change = startSettingChange(setting)
@@ -617,6 +639,9 @@ class ConversationInfoViewModel @Inject constructor(
                 request = request
             )
             reportSettingOutcome(outcome, setting, change, newValue, setting, failureMessage)
+            if (outcome.getOrNull()?.isAccepted() == true) {
+                onAccepted()
+            }
         }
     }
 
