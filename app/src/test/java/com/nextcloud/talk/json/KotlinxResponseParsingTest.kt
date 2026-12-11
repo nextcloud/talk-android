@@ -8,6 +8,8 @@
 package com.nextcloud.talk.json
 
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteOverall
+import com.nextcloud.talk.models.json.chatpostattachment.ChatPostAttachmentOverall
+import com.nextcloud.talk.models.json.chatpostattachment.PostConversationAttachmentRequestDto
 import com.nextcloud.talk.models.json.chatprobeattachmentfolder.ChatProbeAttachmentFolderOverall
 import com.nextcloud.talk.models.json.chatprobeattachmentfolder.ProbeConversationAttachmentRequestDto
 import com.nextcloud.talk.models.json.conversations.ConversationPresetsOverall
@@ -392,10 +394,31 @@ class KotlinxResponseParsingTest {
     }
 
     @Test
+    fun parsesPostedAttachment() {
+        val overall = parse<ChatPostAttachmentOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":201},"data":{"renames":[{"uuid-a.jpg":"a (1).jpg"}]}}}"""
+        )
+
+        assertEquals(listOf(mapOf("uuid-a.jpg" to "a (1).jpg")), overall.ocs!!.data!!.renames)
+    }
+
+    @Test
     fun encodesAttachmentFolderProbeRequestWithAllowUpdate() {
         val json = encode(ProbeConversationAttachmentRequestDto().apply { fileNames = listOf("a.jpg") })
 
         assertEquals("""{"fileNames":["a.jpg"],"allowUpdate":false}""", json)
+    }
+
+    @Test
+    fun encodesPostAttachmentRequestWithAllowUpdate() {
+        val json = encode(
+            PostConversationAttachmentRequestDto().apply {
+                filePath = "/Talk/Room/a.jpg"
+                referenceId = "ref"
+            }
+        )
+
+        assertEquals("""{"filePath":"/Talk/Room/a.jpg","referenceId":"ref","allowUpdate":false}""", json)
     }
 
     @Test
