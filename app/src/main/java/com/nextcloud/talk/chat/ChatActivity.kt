@@ -734,7 +734,7 @@ class ChatActivity :
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
         ) {
             // the status bar is drawn over the top inset: it gets the color of the toolbar below it
             Box(
@@ -820,7 +820,7 @@ class ChatActivity :
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
         ) {
             Box(modifier = modifier) {
                 OutOfOfficeView(
