@@ -485,24 +485,32 @@ private fun SyncedMediaTileContent(
     }
 
     if (showPlayButton) {
-        Box(
-            modifier = Modifier
-                .size(gridPlayButtonSize)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = PLAY_BUTTON_ALPHA)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_baseline_play_arrow_voice_message_24),
-                contentDescription = stringResource(R.string.media_message_content_play),
-                modifier = Modifier.size(gridPlayIconSize),
-                tint = Color.White
-            )
-        }
+        GridPlayBadge()
     }
 
     if (chatViewDownloadingFileState.contains(fileParameters.id)) {
         CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+    }
+}
+
+/**
+ * The play button on a video in a grid of media previews.
+ */
+@Composable
+fun GridPlayBadge(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(gridPlayButtonSize)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = PLAY_BUTTON_ALPHA)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_baseline_play_arrow_voice_message_24),
+            contentDescription = stringResource(R.string.media_message_content_play),
+            modifier = Modifier.size(gridPlayIconSize),
+            tint = Color.White
+        )
     }
 }
 

@@ -23,6 +23,13 @@ interface SharedItemsRepository {
     suspend fun availableTypes(parameters: Parameters): Set<SharedItemType>
 
     /**
+     * Unpins the message with the id [messageId] for everyone in the conversation.
+     *
+     * Throws a [retrofit2.HttpException] if the server responds with an error.
+     */
+    suspend fun unpinMessage(parameters: Parameters, messageId: String)
+
+    /**
      * [userName] is the login name of the account, which authenticates the requests together with [userToken].
      */
     data class Parameters(val userName: String, val userToken: String, val baseUrl: String, val roomToken: String)

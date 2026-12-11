@@ -389,6 +389,10 @@ class ChatActivity :
     }
 
     var openedViaNotification: Boolean = false
+
+    /** Whether going back closes the chat and returns to the screen that opened it, see [createGoToMessageIntent]. */
+    private var backReturnsToCaller = false
+
     var conversationThreadInfo: ThreadInfoDto? = null
 
     // Reply count of the open thread from its cached messages, which follows the chat while it is open
@@ -474,7 +478,7 @@ class ChatActivity :
     }
 
     private fun navigateUp() {
-        if (!openedViaNotification && isChatThread()) {
+        if (backReturnsToCaller || (!openedViaNotification && isChatThread())) {
             onBackPressedCallback.isEnabled = false
             onBackPressedDispatcher.onBackPressed()
         } else {
@@ -1362,6 +1366,7 @@ class ChatActivity :
         intent.removeExtra(BundleKeys.KEY_SHARED_MSG_TEXTS)
 
         openedViaNotification = extras?.getBoolean(KEY_OPENED_VIA_NOTIFICATION) ?: false
+        backReturnsToCaller = extras?.getBoolean(KEY_BACK_RETURNS_TO_CALLER) ?: false
 
         sharedText = extras?.getString(BundleKeys.KEY_SHARED_TEXT).orEmpty()
         // Checked by the conversation list, the only screen that shares files to the chat, and again here, so a screen
@@ -4342,6 +4347,18 @@ class ChatActivity :
                 putExtra(KEY_ROOM_TOKEN, roomToken)
                 putExtra(KEY_INTERNAL_USER_ID, userId)
             }
+
+        /**
+         * Opens the chat at the message with [messageId] on top of the calling screen, so going back returns to it.
+         */
+        fun createGoToMessageIntent(context: Context, userId: Long, roomToken: String, messageId: Long): Intent =
+            createIntent(context, userId, roomToken).apply {
+                putExtra(BundleKeys.KEY_MESSAGE_ID, messageId)
+                putExtra(KEY_BACK_RETURNS_TO_CALLER, true)
+            }
+
+        private const val KEY_BACK_RETURNS_TO_CALLER = "KEY_BACK_RETURNS_TO_CALLER"
+
         private const val MAX_RECENT_THREADS_IN_MENU = 5
         private const val CONTENT_TYPE_CALL_STARTED: Byte = 1
         private const val CONTENT_TYPE_SYSTEM_MESSAGE: Byte = 2

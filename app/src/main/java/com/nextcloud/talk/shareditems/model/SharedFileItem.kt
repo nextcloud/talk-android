@@ -19,8 +19,10 @@ data class SharedFileItem(
     val mimeType: String,
     val previewAvailable: Boolean = false,
     val previewLink: String,
-    val messageId: Long,
+    override val messageId: Long,
     val referenceId: String?,
-    /** Epoch seconds, matching ChatMessage/ChatMessageDto's own timestamp convention. */
-    val timestamp: Long
+    override val timestamp: Long,
+    /** The size of an image or video in pixels, when the server knows it. */
+    val width: Int? = null,
+    val height: Int? = null
 ) : SharedItem

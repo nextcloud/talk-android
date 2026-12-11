@@ -13,12 +13,9 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.view.View
-import android.widget.ImageView
-import android.widget.ProgressBar
 import androidx.compose.runtime.MutableState
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import androidx.emoji2.widget.EmojiTextView
 import androidx.lifecycle.Observer
 import androidx.work.Data
 import androidx.work.OneTimeWorkRequest
@@ -54,9 +51,6 @@ import java.util.concurrent.ExecutionException
 
 /*
  * Usage of this class forces us to do things at one location which should be separated in a activity and view model.
- *
- * Example:
- *   - SharedItemsViewHolder
  */
 @Suppress("TooManyFunctions")
 class FileViewerUtils(private val context: Context, private val user: User) {
@@ -292,8 +286,6 @@ class FileViewerUtils(private val context: Context, private val user: User) {
         openWhenDownloadState: MutableState<Boolean>,
         downloadState: MutableState<List<String>>?
     ) {
-        downloadState?.value = downloadState.value + fileInfo.fileId
-
         // check if download worker is already running
         val workers = WorkManager.getInstance(context).getWorkInfosByTag(fileInfo.fileId)
         try {
@@ -332,6 +324,8 @@ class FileViewerUtils(private val context: Context, private val user: User) {
             .addTag(fileInfo.fileId)
             .setExpeditedIfSupported()
             .build()
+        // only now, as the observer below removes it once, when this download finished
+        downloadState?.value = downloadState.value + fileInfo.fileId
         WorkManager.getInstance().enqueue(downloadWorker)
         val liveData = WorkManager.getInstance(context).getWorkInfoByIdLiveData(downloadWorker.id)
         val observer = object : Observer<WorkInfo?> {
@@ -400,43 +394,6 @@ class FileViewerUtils(private val context: Context, private val user: User) {
             }
         }
     }
-
-    fun resumeToUpdateViewsByProgress(
-        fileName: String,
-        fileId: String,
-        mimeType: String?,
-        openWhenDownloadState: MutableState<Boolean>,
-        progressUi: ProgressUi
-    ) {
-        val workers = WorkManager.getInstance(context).getWorkInfosByTag(fileId)
-
-        try {
-            for (workInfo in workers.get()) {
-                if (workInfo.state == WorkInfo.State.RUNNING ||
-                    workInfo.state == WorkInfo.State.ENQUEUED
-                ) {
-                    progressUi.progressBar?.visibility = View.VISIBLE
-                    WorkManager
-                        .getInstance(context)
-                        .getWorkInfoByIdLiveData(workInfo.id)
-                        .observeForever { info: WorkInfo? ->
-                            updateViewsByProgress(
-                                fileName,
-                                mimeType,
-                                info!!,
-                                openWhenDownloadState
-                            )
-                        }
-                }
-            }
-        } catch (e: ExecutionException) {
-            Log.e(TAG, "Error when checking if worker already exists", e)
-        } catch (e: InterruptedException) {
-            Log.e(TAG, "Error when checking if worker already exists", e)
-        }
-    }
-
-    data class ProgressUi(val progressBar: ProgressBar?, val messageText: EmojiTextView?, val previewImage: ImageView)
 
     data class FileInfo(
         val fileId: String,

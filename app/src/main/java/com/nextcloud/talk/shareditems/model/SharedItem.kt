@@ -12,4 +12,10 @@ sealed interface SharedItem {
     val actorId: String
     val actorName: String
     val dateTime: String
+
+    /** Epoch seconds of the message, matching ChatMessage/ChatMessageDto's own timestamp convention. */
+    val timestamp: Long
+
+    /** Id of the message that shared the item, unlike [id] unique within a conversation. */
+    val messageId: Long
 }
