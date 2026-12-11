@@ -449,7 +449,7 @@ class UploadAndShareFilesWorker(val context: Context, workerParameters: WorkerPa
         }
 
     private fun resolveFinalFileName(originalName: String, probeData: ChatProbeAttachmentDataDto): String =
-        probeData.renames?.get(originalName) ?: originalName
+        probeData.renames?.firstNotNullOfOrNull { it[originalName] } ?: originalName
 
     private fun getRemotePath(currentUser: User): String {
         val remotePath = CapabilitiesUtil.getAttachmentFolder(

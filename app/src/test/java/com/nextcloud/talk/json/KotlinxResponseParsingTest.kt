@@ -8,6 +8,8 @@
 package com.nextcloud.talk.json
 
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteOverall
+import com.nextcloud.talk.models.json.chatprobeattachmentfolder.ChatProbeAttachmentFolderOverall
+import com.nextcloud.talk.models.json.chatprobeattachmentfolder.ProbeConversationAttachmentRequestDto
 import com.nextcloud.talk.models.json.conversations.ConversationPresetsOverall
 import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
@@ -32,6 +34,8 @@ import com.nextcloud.talk.translate.repositories.model.LanguagesOverall
 import com.nextcloud.talk.translate.repositories.model.TranslationsOverall
 import com.nextcloud.talk.utils.serialization.KotlinxSerializationConverterFactory
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.RequestBody
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -39,6 +43,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.Converter
 import retrofit2.Retrofit
 import java.io.IOException
 
@@ -335,6 +340,14 @@ class KotlinxResponseParsingTest {
         assertEquals(listOf("displayname", "email"), overall.ocs!!.data)
     }
 
+    private inline fun <reified T> encode(body: T): String {
+        val converter = factory.requestBodyConverter(T::class.java, emptyArray(), emptyArray(), retrofit)
+        assertNotNull("${T::class.java.simpleName} is not handled by kotlinx serialization", converter)
+        @Suppress("UNCHECKED_CAST")
+        val requestBody = (converter as Converter<T, RequestBody>).convert(body)!!
+        return Buffer().also { requestBody.writeTo(it) }.readUtf8()
+    }
+
     @Test
     fun parsesAutocomplete() {
         val overall = parse<AutocompleteOverall>(
@@ -356,6 +369,33 @@ class KotlinxResponseParsingTest {
         assertEquals("12345", users[2].id)
         assertEquals("12345", users[2].label)
         assertEquals("12345", users[2].shareWithDisplayNameUnique)
+    }
+
+    @Test
+    fun parsesAttachmentFolderProbeWithAndWithoutRenames() {
+        val renamed = parse<ChatProbeAttachmentFolderOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},
+              "data":{"folder":"/Talk/Room","renames":[{"a.jpg":"a (1).jpg"},{"b.jpg":"b.jpg"},["0 (1)"]]}}}
+            """
+        )
+        val notRenamed = parse<ChatProbeAttachmentFolderOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"folder":"/Talk/Room","renames":[]}}}"""
+        )
+
+        assertEquals("/Talk/Room", renamed.ocs!!.data!!.folder)
+        assertEquals(
+            listOf(mapOf("a.jpg" to "a (1).jpg"), mapOf("b.jpg" to "b.jpg"), mapOf("0" to "0 (1)")),
+            renamed.ocs!!.data!!.renames
+        )
+        assertEquals(emptyList<Map<String, String>>(), notRenamed.ocs!!.data!!.renames)
+    }
+
+    @Test
+    fun encodesAttachmentFolderProbeRequestWithAllowUpdate() {
+        val json = encode(ProbeConversationAttachmentRequestDto().apply { fileNames = listOf("a.jpg") })
+
+        assertEquals("""{"fileNames":["a.jpg"],"allowUpdate":false}""", json)
     }
 
     @Test
