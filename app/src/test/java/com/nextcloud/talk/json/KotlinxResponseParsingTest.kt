@@ -7,6 +7,7 @@
 
 package com.nextcloud.talk.json
 
+import com.nextcloud.talk.models.json.autocomplete.AutocompleteOverall
 import com.nextcloud.talk.models.json.conversations.ConversationPresetsOverall
 import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
@@ -332,6 +333,29 @@ class KotlinxResponseParsingTest {
         )
 
         assertEquals(listOf("displayname", "email"), overall.ocs!!.data)
+    }
+
+    @Test
+    fun parsesAutocomplete() {
+        val overall = parse<AutocompleteOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":[
+              {"id":"alice","label":"Alice","icon":"icon-user","source":"users","status":[],"subline":"",
+               "shareWithDisplayNameUnique":"alice@example.com"},
+              {"id":"admin","label":"Administrators","source":"groups"},
+              {"id":12345,"label":12345,"source":"users","shareWithDisplayNameUnique":12345}
+            ]}}
+            """
+        )
+
+        val users = overall.ocs!!.data!!
+        assertEquals("alice", users[0].id)
+        assertEquals("alice@example.com", users[0].shareWithDisplayNameUnique)
+        assertEquals("groups", users[1].source)
+        assertNull(users[1].shareWithDisplayNameUnique)
+        assertEquals("12345", users[2].id)
+        assertEquals("12345", users[2].label)
+        assertEquals("12345", users[2].shareWithDisplayNameUnique)
     }
 
     @Test
