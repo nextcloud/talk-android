@@ -14,6 +14,10 @@ import com.nextcloud.talk.data.database.model.ChatMessageEntity
 import com.nextcloud.talk.models.json.generic.GenericMetaDto
 import com.nextcloud.talk.models.json.generic.GenericOCS
 import com.nextcloud.talk.models.json.generic.GenericOverall
+import com.nextcloud.talk.models.json.reactions.ReactionVoterDto
+import com.nextcloud.talk.models.json.reactions.ReactionVoterDto.ReactionActorType
+import com.nextcloud.talk.models.json.reactions.ReactionsOCS
+import com.nextcloud.talk.models.json.reactions.ReactionsOverall
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -25,6 +29,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import retrofit2.HttpException
 import retrofit2.Response
@@ -262,6 +267,32 @@ class ReactionsRepositoryImplTest {
             assertFalse(model.success)
             assertEquals(1, entity.reactions!!.getValue(emoji))
             assertTrue(entity.reactionsSelf!!.contains(emoji))
+        }
+
+    @Test
+    fun `the voters of every emoji are loaded in one request`() =
+        runTest {
+            val api = mock<NcApiCoroutines> {
+                on { getReactions(eq(credentials), eq(url), isNull()) } doReturn ReactionsOverall(
+                    ReactionsOCS(
+                        meta = null,
+                        data = hashMapOf(
+                            "👍" to listOf(ReactionVoterDto(ReactionActorType.USERS, "bob", "Bob", 2)),
+                            "❤️" to listOf(ReactionVoterDto(ReactionActorType.GUESTS, "guest", "Guest", 3))
+                        )
+                    )
+                )
+            }
+
+            val voters = ReactionsRepositoryImpl(api, mock()).getReactionVoters(credentials, url)
+
+            assertEquals(
+                setOf(
+                    ReactionVoter("👍", ReactionActorType.USERS, "bob", "Bob", 2),
+                    ReactionVoter("❤️", ReactionActorType.GUESTS, "guest", "Guest", 3)
+                ),
+                voters.toSet()
+            )
         }
 
     private fun message() = ChatMessage().apply { jsonMessageId = MESSAGE_ID.toInt() }

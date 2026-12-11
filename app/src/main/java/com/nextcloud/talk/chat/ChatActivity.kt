@@ -1177,18 +1177,15 @@ class ChatActivity :
             }
         }
 
-        val reactionsSheetMessageId by chatViewModel.reactionsSheetMessageId.collectAsStateWithLifecycle()
-        val reactionsSheetMessage by produceState<ChatMessage?>(null, reactionsSheetMessageId) {
-            value = reactionsSheetMessageId?.let { id -> chatViewModel.getMessageById(id).first() }
-        }
-        reactionsSheetMessage?.let { msg ->
+        val reactionsSheetState by chatViewModel.reactionsSheetState.collectAsStateWithLifecycle()
+        reactionsSheetState?.let { state ->
             ShowReactionsModalBottomSheet(
-                chatMessage = msg,
-                user = conversationUser,
-                roomToken = roomToken,
-                hasReactPermission = participantPermissions?.hasReactPermission() == true,
-                ncApiCoroutines = ncApiCoroutines,
-                onDeleteReaction = { emoji -> chatViewModel.deleteReaction(roomToken, msg, emoji) },
+                state = state,
+                baseUrl = conversationUser.baseUrl,
+                credentials = credentials,
+                canRemoveOwnReactions = participantPermissions?.hasReactPermission() == true,
+                onRemoveReaction = { emoji -> chatViewModel.deleteReaction(roomToken, state.message, emoji) },
+                onRetry = { chatViewModel.retryLoadingReactions() },
                 onDismiss = { chatViewModel.dismissReactionsSheet() }
             )
         }

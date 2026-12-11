@@ -8,394 +8,527 @@
 package com.nextcloud.talk.chat.ui
 
 import android.content.res.Configuration
-import android.util.Log
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.transform.CircleCropTransformation
 import com.nextcloud.talk.R
-import com.nextcloud.talk.adapters.ReactionItem
-import com.nextcloud.talk.api.NcApiCoroutines
 import com.nextcloud.talk.chat.data.model.ChatMessage
-import com.nextcloud.talk.data.user.model.User
-import com.nextcloud.talk.models.json.reactions.ReactionVoterDto
+import com.nextcloud.talk.models.json.reactions.ReactionVoterDto.ReactionActorType
+import com.nextcloud.talk.repositories.reactions.ReactionVoter
 import com.nextcloud.talk.ui.ActorAvatarImage
-import com.nextcloud.talk.utils.ActorAvatar
+import com.nextcloud.talk.ui.withAuthHeader
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CharacterAvatarUtils
-import java.util.Collections
+import kotlinx.coroutines.launch
 
-private const val TAG = "ShowReactionsSheet"
+private val VoterRowHeight = 64.dp
+private val AvatarSize = 40.dp
+private const val MAX_SHEET_HEIGHT_FRACTION = 0.6f
+private const val MAX_SKELETON_ROWS = 6
+private const val SKELETON_MIN_ALPHA = 0.3f
+private const val SKELETON_PULSE_MILLIS = 800
+private const val REFRESH_FAILED_KEY = "refreshFailed"
 
+/**
+ * Lists who reacted to a message, per emoji on swipeable pages. Own reactions can be removed from here, the
+ * sheet then follows [state] and closes once the message has no reactions left.
+ */
 @Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShowReactionsModalBottomSheet(
-    chatMessage: ChatMessage,
-    user: User,
-    roomToken: String,
-    hasReactPermission: Boolean,
-    ncApiCoroutines: NcApiCoroutines,
-    onDeleteReaction: (String) -> Unit,
+    state: ReactionsSheetUiState,
+    baseUrl: String?,
+    credentials: String?,
+    canRemoveOwnReactions: Boolean,
+    onRemoveReaction: (String) -> Unit,
+    onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    LaunchedEffect(state.isEmpty) {
+        if (state.isEmpty) {
+            sheetState.hide()
+            onDismiss()
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
-        ReactionsSheetContent(
-            chatMessage = chatMessage,
-            user = user,
-            roomToken = roomToken,
-            hasReactPermission = hasReactPermission,
-            ncApiCoroutines = ncApiCoroutines,
-            onDeleteReaction = onDeleteReaction,
-            onDismiss = onDismiss
+        ReactionsSheetLayout(
+            state = state,
+            baseUrl = baseUrl,
+            credentials = credentials,
+            canRemoveOwnReactions = canRemoveOwnReactions,
+            onRemoveReaction = onRemoveReaction,
+            onRetry = onRetry
         )
     }
-}
-
-@Suppress("LongMethod", "LongParameterList", "TooGenericExceptionCaught")
-@Composable
-internal fun ReactionsSheetContent(
-    chatMessage: ChatMessage,
-    user: User,
-    roomToken: String,
-    hasReactPermission: Boolean,
-    ncApiCoroutines: NcApiCoroutines,
-    onDeleteReaction: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val allReactions = chatMessage.reactions ?: return
-    val reactions = LinkedHashMap(allReactions.filter { it.value > 0 })
-    if (reactions.isEmpty()) return
-
-    val emojiList = reactions.keys.toList()
-    val tabs: List<String?> = listOf(null) + emojiList
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
-    var reactionItems by remember { mutableStateOf<List<ReactionItem>>(emptyList()) }
-    val selectedEmoji = tabs[selectedTabIndex]
-
-    val credentials = remember(user) { ApiUtils.getCredentials(user.username, user.token) }
-    val reactionApiUrl = remember(user, roomToken, chatMessage) {
-        ApiUtils.getUrlForMessageReaction(
-            baseUrl = user.baseUrl!!,
-            roomToken = roomToken,
-            messageId = chatMessage.jsonMessageId.toString()
-        )
-    }
-
-    LaunchedEffect(selectedEmoji) {
-        try {
-            val reactionsOverall = ncApiCoroutines.getReactions(credentials, reactionApiUrl, selectedEmoji)
-            val voters = buildList {
-                val map = reactionsOverall.ocs?.data ?: return@buildList
-                for (key in map.keys) {
-                    for (voter in map[key]!!) {
-                        add(ReactionItem(voter, key))
-                    }
-                }
-            }
-            reactionItems = ArrayList(voters).also { Collections.sort(it, ReactionComparator(user.userId)) }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to load reactions", e)
-        }
-    }
-
-    ReactionsSheetLayout(
-        reactions = reactions,
-        reactionItems = reactionItems,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = { selectedTabIndex = it },
-        user = user,
-        credentials = credentials,
-        hasReactPermission = hasReactPermission,
-        onDeleteReaction = onDeleteReaction,
-        onDismiss = onDismiss
-    )
 }
 
 @Suppress("LongParameterList")
 @Composable
 internal fun ReactionsSheetLayout(
-    reactions: LinkedHashMap<String, Int>,
-    reactionItems: List<ReactionItem>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    user: User,
+    state: ReactionsSheetUiState,
+    baseUrl: String?,
     credentials: String?,
-    hasReactPermission: Boolean,
-    onDeleteReaction: (String) -> Unit,
-    onDismiss: () -> Unit
+    canRemoveOwnReactions: Boolean,
+    onRemoveReaction: (String) -> Unit,
+    onRetry: () -> Unit,
+    initialPage: Int = 0
 ) {
-    val tabs: List<String?> = listOf(null) + reactions.keys.toList()
+    val tabs = state.tabs
+    val pagerState = rememberPagerState(initialPage = initialPage) { tabs.size }
+    val chipsState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(pagerState.currentPage) {
+        chipsState.animateScrollToItem((pagerState.currentPage - 1).coerceAtLeast(0))
+    }
 
     Column(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 24.dp)
+            .padding(bottom = 16.dp)
     ) {
-        val reactionsTotal = reactions.values.sum()
-        PrimaryScrollableTabRow(
-            selectedTabIndex = selectedTabIndex,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            edgePadding = 0.dp
+        LazyRow(
+            state = chipsState,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            overscrollEffect = null,
+            modifier = Modifier.padding(bottom = 8.dp)
         ) {
-            tabs.forEachIndexed { index, emoji ->
-                val count = if (emoji == null) reactionsTotal else reactions[emoji] ?: 0
-                val label = if (emoji == null) {
-                    "${stringResource(R.string.reactions_tab_all)} $count"
-                } else {
-                    "$emoji $count"
-                }
-                Tab(
-                    selected = selectedTabIndex == index,
-                    onClick = { onTabSelected(index) },
-                    text = { Text(label) }
+            itemsIndexed(tabs, key = { _, tab -> tab.emoji ?: "" }) { index, tab ->
+                ReactionTabChip(
+                    tab = tab,
+                    selected = pagerState.currentPage == index,
+                    onClick = { scope.launch { pagerState.animateScrollToPage(index) } }
                 )
             }
         }
-        LazyColumn(
-            modifier = Modifier.Companion
+
+        HorizontalPager(
+            state = pagerState,
+            key = { page -> tabs.getOrNull(page)?.emoji ?: "" },
+            verticalAlignment = Alignment.Top,
+            overscrollEffect = null,
+            modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 288.dp)
-        ) {
-            items(reactionItems) { reactionItem ->
-                ReactionVoterRow(
-                    reactionItem = reactionItem,
-                    user = user,
-                    credentials = credentials,
-                    hasReactPermission = hasReactPermission,
-                    onDeleteReaction = { emoji ->
-                        onDeleteReaction(emoji)
-                        onDismiss()
-                    }
-                )
-            }
+                .height(pagerHeight(rows = tabs.firstOrNull()?.count ?: 0))
+        ) { page ->
+            val tab = tabs.getOrNull(page) ?: return@HorizontalPager
+            ReactionsPage(
+                tab = tab,
+                voters = state.votersFor(tab),
+                loadFailed = state.loadFailed,
+                refreshFailed = state.refreshFailed,
+                baseUrl = baseUrl,
+                credentials = credentials,
+                canRemoveOwnReactions = canRemoveOwnReactions,
+                onRemoveReaction = onRemoveReaction,
+                onRetry = onRetry
+            )
         }
     }
 }
 
+/**
+ * A height that fits the longest page, so swiping between pages does not resize the sheet.
+ */
+@Composable
+private fun pagerHeight(rows: Int): Dp {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return (VoterRowHeight * rows.coerceAtLeast(1)).coerceAtMost(windowHeight * MAX_SHEET_HEIGHT_FRACTION)
+}
+
+@Composable
+private fun ReactionTabChip(tab: ReactionTab, selected: Boolean, onClick: () -> Unit) {
+    val label = tab.emoji ?: stringResource(R.string.reactions_tab_all)
+    val description = pluralStringResource(R.plurals.reactions_tab_description, tab.count, label, tab.count)
+    val colors = MaterialTheme.colorScheme
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) colors.secondaryContainer else colors.surfaceContainerHighest)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = description }
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 14.dp)
+    ) {
+        Text(
+            text = label,
+            style = if (tab.emoji ==
+                null
+            ) {
+                MaterialTheme.typography.labelLarge
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
+            color = if (selected) colors.onSecondaryContainer else colors.onSurface
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = tab.count.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ReactionsPage(
+    tab: ReactionTab,
+    voters: List<ReactionVoter>?,
+    loadFailed: Boolean,
+    refreshFailed: Boolean,
+    baseUrl: String?,
+    credentials: String?,
+    canRemoveOwnReactions: Boolean,
+    onRemoveReaction: (String) -> Unit,
+    onRetry: () -> Unit
+) {
+    when {
+        voters != null -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+            if (refreshFailed) {
+                item(key = REFRESH_FAILED_KEY) {
+                    ReactionsLoadFailed(onRetry = onRetry, modifier = Modifier.animateItem())
+                }
+            }
+            items(voters.withUniqueKeys(), key = { (key, _) -> key }) { (_, voter) ->
+                ReactionVoterRow(
+                    voter = voter,
+                    baseUrl = baseUrl,
+                    credentials = credentials,
+                    canRemove = canRemoveOwnReactions && voter.isSelf,
+                    onRemove = { onRemoveReaction(voter.emoji) },
+                    modifier = Modifier.animateItem()
+                )
+            }
+        }
+
+        loadFailed -> ReactionsLoadFailed(onRetry = onRetry)
+
+        else -> ReactionsSkeleton(rows = tab.count.coerceIn(1, MAX_SKELETON_ROWS))
+    }
+}
+
+@Suppress("LongParameterList")
 @Composable
 private fun ReactionVoterRow(
-    reactionItem: ReactionItem,
-    user: User,
+    voter: ReactionVoter,
+    baseUrl: String?,
     credentials: String?,
-    hasReactPermission: Boolean,
-    onDeleteReaction: (String) -> Unit
+    canRemove: Boolean,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
-    val canDelete = hasReactPermission && reactionItem.reactionVoter.actorId == user.userId
-    val guestLabel = stringResource(R.string.nc_guest)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                enabled = canRemove,
+                onClickLabel = stringResource(R.string.reactions_remove),
+                onClick = onRemove
+            )
+            .heightIn(min = VoterRowHeight)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ReactionVoterAvatar(voter = voter, baseUrl = baseUrl, credentials = credentials)
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (voter.isSelf) stringResource(R.string.reactions_you) else voter.displayName.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (canRemove) {
+                Text(
+                    text = stringResource(R.string.reactions_tap_to_remove),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Text(
+            text = voter.emoji,
+            fontSize = 24.sp,
+            modifier = Modifier.padding(start = 8.dp)
+        )
+    }
+}
 
+@Composable
+private fun ReactionVoterAvatar(voter: ReactionVoter, baseUrl: String?, credentials: String?) {
+    val guestLabel = stringResource(R.string.nc_guest)
     // Guests have no avatar on the server, so theirs is drawn from their name here
-    val guestAvatar = remember(reactionItem, guestLabel) {
-        if (reactionItem.reactionVoter.actorType == ReactionVoterDto.ReactionActorType.GUESTS) {
-            CharacterAvatarUtils.guestAvatar(reactionItem.reactionVoter.actorDisplayName, guestLabel)
+    val drawnAvatar = remember(voter.actorType, voter.displayName, guestLabel) {
+        if (voter.actorType == ReactionActorType.GUESTS) {
+            CharacterAvatarUtils.guestAvatar(voter.displayName, guestLabel)
         } else {
             null
         }
     }
 
-    val avatarRequest = remember(reactionItem, isDark, credentials) {
-        if (reactionItem.reactionVoter.actorType == ReactionVoterDto.ReactionActorType.USERS) {
+    if (drawnAvatar != null) {
+        ActorAvatarImage(avatar = drawnAvatar, modifier = Modifier.size(AvatarSize))
+        return
+    }
+
+    val context = LocalContext.current
+    val isDark = isSystemInDarkTheme()
+    val avatarRequest = remember(voter.actorType, voter.actorId, baseUrl, isDark, credentials) {
+        if (voter.actorType == ReactionActorType.USERS && baseUrl != null) {
             ImageRequest.Builder(context)
-                .data(ApiUtils.getUrlForAvatar(user.baseUrl, reactionItem.reactionVoter.actorId, false, isDark))
+                .data(ApiUtils.getUrlForAvatar(baseUrl, voter.actorId, false, isDark))
                 .transformations(CircleCropTransformation())
-                .addHeader("Authorization", credentials ?: "")
+                .withAuthHeader(credentials)
                 .build()
         } else {
             null
         }
     }
+    AsyncImage(
+        model = avatarRequest ?: R.drawable.account_circle_96dp,
+        contentDescription = null,
+        placeholder = painterResource(R.drawable.account_circle_96dp),
+        error = painterResource(R.drawable.account_circle_96dp),
+        modifier = Modifier.size(AvatarSize)
+    )
+}
 
-    Row(
-        modifier = Modifier.Companion
-            .fillMaxWidth()
-            .clickable(enabled = canDelete && reactionItem.reaction != null) {
-                reactionItem.reaction?.let(onDeleteReaction)
+@Composable
+private fun ReactionsSkeleton(rows: Int) {
+    val transition = rememberInfiniteTransition(label = "reactionsSkeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = SKELETON_MIN_ALPHA,
+        animationSpec = infiniteRepeatable(tween(SKELETON_PULSE_MILLIS), RepeatMode.Reverse),
+        label = "reactionsSkeletonAlpha"
+    )
+    val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHighest
+
+    Column(modifier = Modifier.alpha(alpha)) {
+        repeat(rows) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(VoterRowHeight)
+                    .padding(horizontal = 16.dp)
+            ) {
+                Box(
+                    Modifier
+                        .size(AvatarSize)
+                        .clip(CircleShape)
+                        .background(placeholderColor)
+                )
+                Spacer(Modifier.width(16.dp))
+                Box(
+                    Modifier
+                        .size(width = 140.dp, height = 14.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(placeholderColor)
+                )
             }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Companion.CenterVertically
-    ) {
-        ReactionVoterAvatar(guestAvatar = guestAvatar, avatarRequest = avatarRequest)
-        Spacer(modifier = Modifier.Companion.width(16.dp))
-        Text(
-            text = reactionItem.reactionVoter.actorDisplayName ?: "",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.Companion.weight(1f)
-        )
-        Text(
-            text = reactionItem.reaction ?: "",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.Companion.padding(start = 8.dp)
-        )
+        }
     }
 }
 
 /**
- * The voter's avatar: the one drawn for a guest, otherwise the avatar loaded from the server.
+ * A failed load as one row, so it fits the sheet even when it is sized for a single reaction.
  */
 @Composable
-private fun ReactionVoterAvatar(guestAvatar: ActorAvatar?, avatarRequest: ImageRequest?) {
-    if (guestAvatar != null) {
-        ActorAvatarImage(
-            avatar = guestAvatar,
-            modifier = Modifier.Companion.size(40.dp)
+private fun ReactionsLoadFailed(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = VoterRowHeight)
+            .padding(start = 16.dp, end = 8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.reactions_load_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
         )
-    } else {
-        AsyncImage(
-            model = avatarRequest ?: R.drawable.account_circle_96dp,
-            contentDescription = null,
-            placeholder = painterResource(R.drawable.account_circle_96dp),
-            error = painterResource(R.drawable.account_circle_96dp),
-            modifier = Modifier.Companion.size(40.dp)
-        )
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.nc_retry))
+        }
     }
 }
 
-private class ReactionComparator(private val activeUser: String?) : Comparator<ReactionItem> {
-    @Suppress("ReturnCount")
-    override fun compare(item1: ReactionItem?, item2: ReactionItem?): Int {
-        if (item1 == null && item2 == null) return 0
-        if (item1 == null) return -1
-        if (item2 == null) return 1
-
-        val reaction = compareNullableStrings(item1.reaction, item2.reaction)
-        if (reaction != 0) return reaction
-
-        val ownAccount = compareOwnAccount(item1.reactionVoter.actorId, item2.reactionVoter.actorId)
-        if (ownAccount != 0) return ownAccount
-
-        val displayName = compareNullableStrings(
-            item1.reactionVoter.actorDisplayName,
-            item2.reactionVoter.actorDisplayName
-        )
-        if (displayName != 0) return displayName
-
-        val timestamp = compareNullableLongs(item1.reactionVoter.timestamp, item2.reactionVoter.timestamp)
-        if (timestamp != 0) return timestamp
-
-        return compareNullableStrings(item1.reactionVoter.actorId, item2.reactionVoter.actorId)
-    }
-
-    @Suppress("ReturnCount")
-    private fun compareOwnAccount(actorId1: String?, actorId2: String?): Int {
-        val vote1Active = activeUser == actorId1
-        val vote2Active = activeUser == actorId2
-        if (vote1Active == vote2Active) return 0
-        if (activeUser == null) return 0
-        return if (vote1Active) 1 else -1
-    }
-
-    @Suppress("ReturnCount")
-    private fun compareNullableStrings(s1: String?, s2: String?): Int {
-        if (s1 == null && s2 == null) return 0
-        if (s1 == null) return -1
-        if (s2 == null) return 1
-        return s1.lowercase().compareTo(s2.lowercase())
-    }
-
-    @Suppress("ReturnCount")
-    private fun compareNullableLongs(l1: Long?, l2: Long?): Int {
-        if (l1 == null && l2 == null) return 0
-        if (l1 == null) return -1
-        if (l2 == null) return 1
-        return l1.compareTo(l2)
-    }
-}
-
-private val previewUser = User(
-    id = 1,
-    userId = "alice",
-    username = "alice",
-    baseUrl = "https://nextcloud.example.com",
-    displayName = "Alice"
-)
+private fun previewVoter(emoji: String, actorId: String, name: String, timestamp: Long, isSelf: Boolean = false) =
+    ReactionVoter(
+        emoji = emoji,
+        actorType = if (actorId.startsWith("guest")) ReactionActorType.GUESTS else ReactionActorType.USERS,
+        actorId = actorId,
+        displayName = name,
+        timestamp = timestamp,
+        isSelf = isSelf
+    )
 
 @Suppress("MagicNumber")
-private val previewReactions = linkedMapOf("👍" to 3, "❤️" to 2, "😂" to 1)
-
-private val previewReactionItems = listOf(
-    ReactionItem(
-        ReactionVoterDto(ReactionVoterDto.ReactionActorType.USERS, "alice", "Alice", 0),
-        "👍"
-    ),
-    ReactionItem(
-        ReactionVoterDto(ReactionVoterDto.ReactionActorType.USERS, "bob", "Bob", 0),
-        "👍"
-    ),
-    ReactionItem(
-        ReactionVoterDto(ReactionVoterDto.ReactionActorType.USERS, "carol", "Carol", 0),
-        "👍"
-    ),
-    ReactionItem(
-        ReactionVoterDto(ReactionVoterDto.ReactionActorType.USERS, "dave", "Dave", 0),
-        "❤️"
-    ),
-    ReactionItem(
-        ReactionVoterDto(ReactionVoterDto.ReactionActorType.GUESTS, "guest1", "مروة", 0),
-        "😂"
+private fun previewState(voters: List<ReactionVoter>?, loadFailed: Boolean = false) =
+    ReactionsSheetUiState(
+        message = ChatMessage(),
+        tabs = listOf(
+            ReactionTab(null, 6),
+            ReactionTab("👍", 3),
+            ReactionTab("❤️", 2),
+            ReactionTab("😂", 1)
+        ),
+        voters = voters,
+        loadFailed = loadFailed
     )
+
+@Suppress("MagicNumber")
+private val previewVoters = listOf(
+    previewVoter("👍", "alice", "Alice", 6, isSelf = true),
+    previewVoter("❤️", "dave", "Dave", 5),
+    previewVoter("👍", "bob", "Bob", 4),
+    previewVoter("😂", "guest1", "مروة", 3),
+    previewVoter("👍", "carol", "Carol", 2),
+    previewVoter("❤️", "erin", "Erin with a very long display name that does not fit", 1)
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PreviewSurface(content: @Composable () -> Unit) {
+    val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    MaterialTheme(colorScheme = colorScheme) {
+        Surface(content = content)
+    }
+}
+
 @Preview(name = "Light")
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "RTL · Arabic", locale = "ar")
 @Composable
 private fun PreviewReactionsSheet() {
-    val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
-    MaterialTheme(colorScheme = colorScheme) {
-        Surface {
-            ReactionsSheetLayout(
-                reactions = previewReactions,
-                reactionItems = previewReactionItems,
-                selectedTabIndex = 0,
-                onTabSelected = {},
-                user = previewUser,
-                credentials = null,
-                hasReactPermission = true,
-                onDeleteReaction = {},
-                onDismiss = {}
-            )
-        }
+    PreviewSurface {
+        ReactionsSheetLayout(
+            state = previewState(previewVoters),
+            baseUrl = null,
+            credentials = null,
+            canRemoveOwnReactions = true,
+            onRemoveReaction = {},
+            onRetry = {}
+        )
+    }
+}
+
+@Preview(name = "Emoji tab")
+@Composable
+private fun PreviewReactionsSheetEmojiTab() {
+    PreviewSurface {
+        ReactionsSheetLayout(
+            state = previewState(previewVoters),
+            baseUrl = null,
+            credentials = null,
+            canRemoveOwnReactions = true,
+            onRemoveReaction = {},
+            onRetry = {},
+            initialPage = 1
+        )
+    }
+}
+
+@Preview(name = "Loading")
+@Composable
+private fun PreviewReactionsSheetLoading() {
+    PreviewSurface {
+        ReactionsSheetLayout(
+            state = previewState(voters = null),
+            baseUrl = null,
+            credentials = null,
+            canRemoveOwnReactions = true,
+            onRemoveReaction = {},
+            onRetry = {}
+        )
+    }
+}
+
+@Preview(name = "Load failed")
+@Composable
+private fun PreviewReactionsSheetLoadFailed() {
+    PreviewSurface {
+        ReactionsSheetLayout(
+            state = previewState(voters = null, loadFailed = true),
+            baseUrl = null,
+            credentials = null,
+            canRemoveOwnReactions = true,
+            onRemoveReaction = {},
+            onRetry = {}
+        )
     }
 }
