@@ -7,12 +7,9 @@
 package com.nextcloud.talk.models.json.conversations
 
 import android.os.Parcelable
+import com.nextcloud.talk.utils.serialization.PhpArrayAsObjectSerializer
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonTransformingSerializer
 import kotlinx.serialization.serializer
 
 /**
@@ -28,11 +25,5 @@ data class ConversationPresetDto(
     var parameters: HashMap<String, Int>? = null
 ) : Parcelable
 
-/**
- * Decodes the preset parameters, accepting `[]` for a preset without parameters: the server encodes an empty
- * PHP array as a JSON list instead of an object.
- */
-object PresetParametersSerializer : JsonTransformingSerializer<HashMap<String, Int>>(serializer()) {
-    override fun transformDeserialize(element: JsonElement): JsonElement =
-        if (element is JsonArray && element.isEmpty()) JsonObject(emptyMap()) else element
-}
+/** Decodes the preset parameters, accepting `[]` for a preset without parameters. */
+object PresetParametersSerializer : PhpArrayAsObjectSerializer<HashMap<String, Int>>(serializer())
