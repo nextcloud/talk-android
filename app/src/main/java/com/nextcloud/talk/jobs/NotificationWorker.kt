@@ -63,12 +63,13 @@ import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.chat.data.network.ChatNetworkDataSource
 import com.nextcloud.talk.conversationlist.ConversationsListActivity
 import com.nextcloud.talk.conversationlist.DirectShareHelper
+import com.nextcloud.talk.data.database.dao.ConversationsDao
+import com.nextcloud.talk.data.database.mappers.toDomainModel
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.invitation.InvitationsActivity
 import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.chat.ChatUtils.Companion.getParsedMessage
-import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.notifications.NotificationOverall
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.models.json.participants.ParticipantsOverall
@@ -83,7 +84,6 @@ import com.nextcloud.talk.users.UserManager
 import com.nextcloud.talk.utils.ActorAvatar
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CharacterAvatarUtils
-import com.nextcloud.talk.utils.ConversationUtils
 import com.nextcloud.talk.utils.DeepLinkHandler
 import com.nextcloud.talk.utils.DisplayUtils
 import com.nextcloud.talk.utils.InternalEntryPoint
@@ -93,19 +93,16 @@ import com.nextcloud.talk.utils.NotificationUtils.cancelNotification
 import com.nextcloud.talk.utils.NotificationUtils.findNotificationForRoom
 import com.nextcloud.talk.utils.NotificationUtils.getCallRingtoneUri
 import com.nextcloud.talk.utils.NotificationUtils.loadAvatarSync
-import com.nextcloud.talk.utils.ParticipantPermissions
 import com.nextcloud.talk.utils.PushUtils
 import com.nextcloud.talk.utils.ShortcutManagerHelper
 import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_DISMISS_RECORDING_URL
-import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FROM_NOTIFICATION_START_CALL
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_INTERNAL_USER_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_MESSAGE_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_RESTRICT_DELETION
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_TIMESTAMP
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_OPENED_VIA_NOTIFICATION
-import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_ONE_TO_ONE
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SHARE_RECORDING_TO_CHAT_URL
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SYSTEM_NOTIFICATION_ID
@@ -115,7 +112,9 @@ import io.reactivex.Observable
 import io.reactivex.Observer
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.JavaNetCookieJar
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -153,6 +152,9 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     var chatNetworkDataSource: ChatNetworkDataSource? = null
         @Inject set
+
+    @Inject
+    lateinit var conversationsDao: ConversationsDao
 
     @Inject
     lateinit var userManager: UserManager
@@ -255,168 +257,307 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         )
     }
 
-    @Suppress("LongMethod", "TooGenericExceptionCaught")
     private fun handleCallPushMessage() {
         val userBeingCalled = runBlocking { userManager.getUserWithId(user.id!!) }
+        if (userBeingCalled == null) {
+            Log.w(TAG, "Account of the call push not found, not showing the call")
+            return
+        }
+        val roomToken = pushMessage.id!!
+        val cachedConversation = readCachedConversation(roomToken)
+        val capabilities = userBeingCalled.capabilities?.spreedCapability
+        val pushedCall = (
+            cachedConversation
+                ?.let { CallPushPayload.IncomingCall.fromConversation(it, pushMessage.subject, capabilities) }
+                ?: CallPushPayload.IncomingCall.fromPush(roomToken, pushMessage.subject)
+            ).withUnknownCallType()
 
-        fun createBundle(conversation: ConversationModel): Bundle {
-            val bundle = Bundle()
-            bundle.putString(KEY_ROOM_TOKEN, pushMessage.id)
-            bundle.putInt(KEY_NOTIFICATION_TIMESTAMP, pushMessage.timestamp.toInt())
-            bundle.putLong(KEY_INTERNAL_USER_ID, user.id!!)
-            bundle.putString(BundleKeys.KEY_MODIFIED_BASE_URL, user.baseUrl)
-            bundle.putBoolean(KEY_FROM_NOTIFICATION_START_CALL, true)
-
-            val isOneToOneCall = conversation.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL
-
-            bundle.putBoolean(KEY_ROOM_ONE_TO_ONE, isOneToOneCall) // ggf change in Activity? not necessary????
-            bundle.putString(BundleKeys.KEY_CONVERSATION_NAME, conversation.name)
-            bundle.putString(BundleKeys.KEY_CONVERSATION_DISPLAY_NAME, conversation.displayName)
-            bundle.putInt(BundleKeys.KEY_CALL_FLAG, conversation.callFlag)
-
-            val participantPermission = ParticipantPermissions(
-                userBeingCalled?.capabilities?.spreedCapability,
-                conversation
-            )
-            bundle.putBoolean(
-                BundleKeys.KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_AUDIO,
-                participantPermission.canPublishAudio()
-            )
-            bundle.putBoolean(
-                BundleKeys.KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_VIDEO,
-                participantPermission.canPublishVideo()
-            )
-            bundle.putBoolean(
-                BundleKeys.KEY_IS_MODERATOR,
-                ConversationUtils.isParticipantOwnerOrModerator(conversation)
-            )
-            return bundle
+        val sentTime = inputData.getLong(BundleKeys.KEY_NOTIFICATION_PUSH_SENT_TIME, 0L)
+        val isStale = CallPushPayload.isStale(sentTime, pushMessage.timestamp)
+        if (isStale) {
+            Log.d(TAG, "Call push is older than ${CallPushPayload.MAX_PUSH_AGE_MS} ms, asking the server first")
+        } else {
+            showCallNotification(pushedCall, isUpdate = false)
         }
 
-        @Suppress("LongMethod")
-        fun prepareCallNotificationScreen(conversation: ConversationModel) {
-            val fullScreenIntent = Intent(context, CallNotificationActivity::class.java)
-            val bundle = createBundle(conversation)
+        val conversation = fetchRoom(userBeingCalled, roomToken)
+            ?: if (isStale) null else retryRoomWhileRinging(userBeingCalled, roomToken)
+        // the push subject is a whole sentence, so it can't stand in for the name of the caller
+        val knownDisplayName = conversation?.displayName ?: cachedConversation?.displayName
 
-            fullScreenIntent.putExtras(bundle)
-            fullScreenIntent.flags = getIntentFlags()
-
-            val requestCode = System.currentTimeMillis().toInt()
-
-            val fullScreenPendingIntent = PendingIntent.getActivity(
-                context,
-                requestCode,
-                fullScreenIntent,
-                pendingIntentFlags()
-            )
-
-            val pendingIntentFlags = pendingIntentFlags()
-            // captured for the Telecom answer callback, which runs after this worker is done
-            val callNotificationId = pushMessage.timestamp.toInt()
-            val callTitle = pushMessage.subject
-
-            val isVideoCall = (conversation.callFlag and ParticipantDto.InCallFlags.WITH_VIDEO) > 0
-
-            val answerBundle = Bundle(bundle).apply { putBoolean(BundleKeys.KEY_CALL_VOICE_ONLY, !isVideoCall) }
-            val answerPendingIntentOffset =
-                if (isVideoCall) ANSWER_VIDEO_REQUEST_OFFSET else ANSWER_VOICE_REQUEST_OFFSET
-            val primaryAnswerIntent = PendingIntent.getActivity(
-                applicationContext,
-                requestCode + answerPendingIntentOffset,
-                Intent(applicationContext, CallActivity::class.java).apply {
-                    putExtras(answerBundle)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                },
-                pendingIntentFlags
-            )
-
-            val declinePendingIntent = PendingIntent.getBroadcast(
-                applicationContext,
-                requestCode + DECLINE_CALL_REQUEST_OFFSET,
-                Intent(applicationContext, DeclineCallReceiver::class.java).apply {
-                    putExtra(KEY_NOTIFICATION_TIMESTAMP, pushMessage.timestamp.toInt())
-                    putExtra(KEY_ROOM_TOKEN, pushMessage.id)
-                },
-                pendingIntentFlags
-            )
-
-            val soundUri = getCallRingtoneUri(applicationContext, appPreferences)
-            val notificationChannelId = NotificationUtils.getCallsNotificationChannelId(applicationContext)
-            val uri = user.baseUrl!!.toUri()
-            val baseUrl = uri.host
-
-            val callerPersonBuilder = Person.Builder()
-                .setName(conversation.displayName)
-                .setImportant(true)
-            if (conversation.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL) {
-                val avatarUrl = ApiUtils.getUrlForAvatar(
-                    user.baseUrl!!,
-                    conversation.name,
-                    false,
-                    darkMode = DisplayUtils.isDarkModeOn(applicationContext)
+        val state = if (isStale) {
+            CallPushPayload.stateOfStalePush(conversation?.hasCall)
+        } else {
+            CallPushPayload.stateOf(conversation?.hasCall)
+        }
+        when (state) {
+            CallPushPayload.CallState.RING -> {
+                val room = conversation!!
+                val call = CallPushPayload.IncomingCall.fromConversation(room, pushMessage.subject, capabilities)
+                // a notification that can't be shown can't be gone either: Telecom still rings then
+                val actions = showCallNotification(
+                    call,
+                    isUpdate = !isStale,
+                    onlyIfStillShown = !isStale && canShowCallNotification(),
+                    withAvatar = true
                 )
-                loadAvatarSync(avatarUrl, applicationContext)?.let { callerPersonBuilder.setIcon(it) }
-            }
-            val callerPerson = callerPersonBuilder.build()
-
-            val notification =
-                NotificationCompat.Builder(applicationContext, notificationChannelId)
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setCategory(NotificationCompat.CATEGORY_CALL)
-                    .setSmallIcon(R.drawable.ic_call_black_24dp)
-                    .setSubText(baseUrl)
-                    .setShowWhen(true)
-                    .setWhen(pushMessage.timestamp)
-                    .setContentTitle(EmojiCompat.get().process(pushMessage.subject))
-                    // auto cancel is set to false because notification (including sound) should continue while
-                    // CallNotificationActivity is active
-                    .setAutoCancel(false)
-                    .setOngoing(true)
-                    .setContentIntent(fullScreenPendingIntent)
-                    .setFullScreenIntent(fullScreenPendingIntent, true)
-                    .setSound(soundUri)
-                    .setStyle(
-                        NotificationCompat.CallStyle
-                            .forIncomingCall(callerPerson, declinePendingIntent, primaryAnswerIntent)
-                            .setIsVideo(isVideoCall)
-                    )
-                    .build()
-            notification.flags = notification.flags or Notification.FLAG_INSISTENT
-
-            sendNotification(pushMessage.timestamp.toInt(), notification)
-
-            // Only after the ringing notification is posted: an answer or rejection via Telecom (headset, watch, car)
-            // replaces or cancels it, which must not be overtaken by posting it, e.g. while the avatar was loading
-            val telecomRegistrationId = telecomManager.addIncomingCall(
-                displayName = conversation.displayName.ifEmpty {
-                    applicationContext.getString(R.string.nc_app_product_name)
-                },
-                roomToken = pushMessage.id ?: "",
-                isVideo = isVideoCall,
-                onAnswerCall = { openCallAnsweredViaTelecom(primaryAnswerIntent, callNotificationId, callTitle) },
-                onRejectCall = {
-                    try {
-                        declinePendingIntent.send()
-                    } catch (e: PendingIntent.CanceledException) {
-                        Log.e(TAG, "Decline pending intent canceled", e)
-                    }
+                if (actions != null) {
+                    val telecomRegistrationId = addIncomingTelecomCall(call, actions)
+                    checkIfCallIsActive(room, telecomRegistrationId)
+                } else {
+                    // declined, answered or deleted while the server was asked: do not ring again
+                    Log.d(TAG, "Call notification is gone, not showing it again")
+                    NotificationUtils.forgetCallNotification(pushMessage.timestamp.toInt())
                 }
-            )
+            }
 
-            checkIfCallIsActive(conversation, telecomRegistrationId)
+            CallPushPayload.CallState.MISSED -> {
+                val notificationId = pushMessage.timestamp.toInt()
+                showMissedCallNotification(knownDisplayName, requireRingingCall = !isStale && !isCallStillRinging())
+                removeNotification(notificationId)
+                NotificationUtils.forgetCallNotification(notificationId)
+            }
+
+            CallPushPayload.CallState.UNKNOWN ->
+                if (isCallStillRinging()) {
+                    // nobody answered while the server was unreachable: end the ring before its timeout silently does
+                    Log.d(TAG, "Call state still unknown, showing the call as missed")
+                    showMissedCallNotification(knownDisplayName, requireRingingCall = false)
+                    removeNotification(pushMessage.timestamp.toInt())
+                    NotificationUtils.forgetCallNotification(pushMessage.timestamp.toInt())
+                } else {
+                    Log.d(TAG, "Call state unknown and the call notification is gone")
+                    NotificationUtils.forgetCallNotification(pushMessage.timestamp.toInt())
+                }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun readCachedConversation(roomToken: String): ConversationModel? =
+        try {
+            runBlocking { conversationsDao.getConversationForUser(user.id!!, roomToken).first() }?.toDomainModel()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read cached conversation", e)
+            null
         }
 
-        val conversation = try {
-            runBlocking { chatNetworkDataSource?.getRoom(userBeingCalled!!, roomToken = pushMessage.id!!) }
+    /** When the call of the push stops ringing on its own. */
+    private val ringEndsAt: Long
+        get() = pushMessage.timestamp + NotificationUtils.CALL_NOTIFICATION_TIMEOUT_MS
+
+    /** When a call push stops asking the server: shortly before the ring times out on its own. */
+    private val roomRequestsEndAt: Long
+        get() = ringEndsAt - ROOM_RETRY_DELAY_MS
+
+    /**
+     * Asks the server for the room. A request without an answer, e.g. while the network of the process is blocked,
+     * would only fail after the timeouts of the HTTP client, so it is cut off after [ROOM_REQUEST_TIMEOUT_MS], and
+     * never runs past [roomRequestsEndAt].
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun fetchRoom(userBeingCalled: User, roomToken: String): ConversationModel? {
+        val timeoutMs = minOf(ROOM_REQUEST_TIMEOUT_MS, roomRequestsEndAt - System.currentTimeMillis())
+        return try {
+            runBlocking {
+                withTimeoutOrNull(timeoutMs) {
+                    chatNetworkDataSource?.getRoom(userBeingCalled, roomToken = roomToken)
+                }
+            }.also { if (it == null) Log.w(TAG, "No room from the server within $timeoutMs ms") }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to get room", e)
             null
         }
-
-        if (conversation != null && userBeingCalled != null) {
-            prepareCallNotificationScreen(conversation)
-        }
     }
+
+    /**
+     * Asks the server again while it can't be reached and the call still rings, until [roomRequestsEndAt].
+     * Returns null if the server never answered or the call stopped ringing on this device.
+     */
+    private fun retryRoomWhileRinging(userBeingCalled: User, roomToken: String): ConversationModel? {
+        var room: ConversationModel? = null
+        while (room == null && System.currentTimeMillis() + ROOM_RETRY_DELAY_MS < roomRequestsEndAt) {
+            SystemClock.sleep(ROOM_RETRY_DELAY_MS)
+            if (!isCallStillRinging()) {
+                break
+            }
+            room = fetchRoom(userBeingCalled, roomToken)
+        }
+        return room
+    }
+
+    private fun isCallNotificationShown(): Boolean {
+        val notificationId = pushMessage.timestamp.toInt()
+        return NotificationUtils.isNotificationVisible(context, notificationId) &&
+            !NotificationUtils.isCallNotificationHandledByUser(notificationId)
+    }
+
+    /**
+     * Whether the call still waits for the user on this device, also when its notification can't be shown at all or
+     * a delete push of the server took it down.
+     */
+    private fun isCallStillRinging(): Boolean {
+        val notificationId = pushMessage.timestamp.toInt()
+        return !canShowCallNotification() ||
+            NotificationUtils.isNotificationVisible(context, notificationId) ||
+            NotificationUtils.isCallNotificationRemovedByServer(notificationId)
+    }
+
+    /** The answer and decline actions of a ringing call notification, which Telecom uses as well. */
+    private class CallActions(val answer: PendingIntent, val decline: PendingIntent)
+
+    /**
+     * Posts the ringing notification of [call]. With [onlyIfStillShown] it only replaces the one that is shown, and
+     * returns null when that is gone: the user declined or answered it, e.g. while the avatar was loading.
+     * [withAvatar] loads the avatar of a one-to-one call over the network, so it is left out for the first, quick post.
+     */
+    @Suppress("LongMethod")
+    private fun showCallNotification(
+        call: CallPushPayload.IncomingCall,
+        isUpdate: Boolean,
+        onlyIfStillShown: Boolean = false,
+        withAvatar: Boolean = false
+    ): CallActions? {
+        val fullScreenIntent = Intent(context, CallNotificationActivity::class.java)
+        val bundle = call.toBundle(user.id!!, pushMessage.timestamp.toInt())
+        bundle.putString(BundleKeys.KEY_MODIFIED_BASE_URL, user.baseUrl)
+
+        fullScreenIntent.putExtras(bundle)
+        fullScreenIntent.flags = getIntentFlags()
+
+        val requestCode = System.currentTimeMillis().toInt()
+
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            fullScreenIntent,
+            pendingIntentFlags()
+        )
+
+        val pendingIntentFlags = pendingIntentFlags()
+
+        val isVideoCall = call.isVideoCall
+
+        val answerBundle = Bundle(bundle).apply { putBoolean(BundleKeys.KEY_CALL_VOICE_ONLY, !isVideoCall) }
+        val answerPendingIntentOffset =
+            if (isVideoCall) ANSWER_VIDEO_REQUEST_OFFSET else ANSWER_VOICE_REQUEST_OFFSET
+        val primaryAnswerIntent = PendingIntent.getActivity(
+            applicationContext,
+            requestCode + answerPendingIntentOffset,
+            Intent(applicationContext, CallActivity::class.java).apply {
+                putExtras(answerBundle)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+            pendingIntentFlags
+        )
+
+        val declinePendingIntent = PendingIntent.getBroadcast(
+            applicationContext,
+            requestCode + DECLINE_CALL_REQUEST_OFFSET,
+            Intent(applicationContext, DeclineCallReceiver::class.java).apply {
+                putExtra(KEY_NOTIFICATION_TIMESTAMP, pushMessage.timestamp.toInt())
+                putExtra(KEY_ROOM_TOKEN, call.roomToken)
+            },
+            pendingIntentFlags
+        )
+
+        val soundUri = getCallRingtoneUri(applicationContext, appPreferences)
+        val notificationChannelId = NotificationUtils.getCallsNotificationChannelId(applicationContext)
+        val uri = user.baseUrl!!.toUri()
+        val baseUrl = uri.host
+
+        val callerPersonBuilder = Person.Builder()
+            .setName(call.displayName)
+            .setImportant(true)
+        if (call.isOneToOne && withAvatar) {
+            val avatarUrl = ApiUtils.getUrlForAvatar(
+                user.baseUrl!!,
+                call.name,
+                false,
+                darkMode = DisplayUtils.isDarkModeOn(applicationContext)
+            )
+            loadAvatarSync(avatarUrl, applicationContext)?.let { callerPersonBuilder.setIcon(it) }
+        }
+        val callerPerson = callerPersonBuilder.build()
+
+        val notificationBuilder =
+            NotificationCompat.Builder(applicationContext, notificationChannelId)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setSmallIcon(R.drawable.ic_call_black_24dp)
+                .setSubText(baseUrl)
+                .setShowWhen(true)
+                .setWhen(pushMessage.timestamp)
+                .setContentTitle(EmojiCompat.get().process(call.title))
+                // auto cancel is set to false because notification (including sound) should continue while
+                // CallNotificationActivity is active
+                .setAutoCancel(false)
+                .setOngoing(true)
+                .setOnlyAlertOnce(isUpdate)
+                .setContentIntent(fullScreenPendingIntent)
+                .setFullScreenIntent(fullScreenPendingIntent, true)
+                .setSound(soundUri)
+                .setStyle(
+                    NotificationCompat.CallStyle
+                        .forIncomingCall(callerPerson, declinePendingIntent, primaryAnswerIntent)
+                        .setIsVideo(isVideoCall)
+                )
+        val notification = NotificationUtils.applyCallDismissal(
+            notificationBuilder.addExtras(call.toNotificationExtras(user.id!!, pushMessage.timestamp.toInt())),
+            user.id!!,
+            pushMessage.notificationId,
+            // posting it again must not let the call ring longer than from its push on
+            timeoutMs = (ringEndsAt - System.currentTimeMillis()).coerceAtLeast(1L)
+        ).build()
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+
+        val notificationId = pushMessage.timestamp.toInt()
+        if (onlyIfStillShown && !isCallNotificationShown()) {
+            return null
+        }
+        sendNotification(notificationId, notification)
+        // the user may have declined or answered right before it was posted again: it must not ring then
+        if (onlyIfStillShown && NotificationUtils.isCallNotificationHandledByUser(notificationId)) {
+            removeNotification(notificationId)
+            return null
+        }
+
+        return CallActions(answer = primaryAnswerIntent, decline = declinePendingIntent)
+    }
+
+    /**
+     * Registers the call with Telecom, so that it can be answered or rejected via a headset, watch or car. Only once
+     * the server confirmed the call and after the ringing notification is posted: an answer or rejection via Telecom
+     * replaces or cancels it, which must not be overtaken by posting it, e.g. while the avatar was loading.
+     */
+    private fun addIncomingTelecomCall(call: CallPushPayload.IncomingCall, actions: CallActions): String {
+        // captured for the Telecom answer callback, which runs after this worker is done
+        val callNotificationId = pushMessage.timestamp.toInt()
+        val callTitle = pushMessage.subject
+        return telecomManager.addIncomingCall(
+            displayName = call.displayName.ifEmpty {
+                applicationContext.getString(R.string.nc_app_product_name)
+            },
+            roomToken = call.roomToken,
+            isVideo = call.isVideoCall,
+            onAnswerCall = { openCallAnsweredViaTelecom(actions.answer, callNotificationId, callTitle) },
+            onRejectCall = {
+                try {
+                    actions.decline.send()
+                } catch (e: PendingIntent.CanceledException) {
+                    Log.e(TAG, "Decline pending intent canceled", e)
+                }
+            }
+        )
+    }
+
+    /** Whether the ringing notification can be shown at all: notifications allowed and the Calls channel on. */
+    private fun canShowCallNotification(): Boolean =
+        ActivityCompat.checkSelfPermission(
+            applicationContext,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED &&
+            notificationManager.areNotificationsEnabled() &&
+            NotificationUtils.isCallsNotificationChannelEnabled(applicationContext)
 
     private fun initNcApiAndCredentials() {
         credentials = user.getCredentials()
@@ -1254,8 +1395,10 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         )
 
         val notificationId = pushMessage.timestamp.toInt()
+        // a call notification that a delete push took down still waits for the user: only the ring stopped
         val isWaitingForUser = {
             NotificationUtils.isNotificationVisible(context, notificationId) ||
+                NotificationUtils.isCallNotificationRemovedByServer(notificationId) ||
                 telecomManager.isWaitingForUser(telecomRegistrationId)
         }
         var isCallWaitingForUser = true
@@ -1268,9 +1411,12 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             }
             isWithdrawn = true
             isCallWaitingForUser = false
+            val isRingingWithoutNotification = NotificationUtils.isCallNotificationRemovedByServer(notificationId) ||
+                !canShowCallNotification()
+            NotificationUtils.forgetCallNotification(notificationId)
             // the user picked up via Telecom, so the call was not missed
             if (reportMissed && !telecomManager.isAnsweredNotTakenOver(telecomRegistrationId)) {
-                showMissedCallNotification(conversation)
+                showMissedCallNotification(conversation.displayName, requireRingingCall = !isRingingWithoutNotification)
             }
             telecomManager.endUnattendedIncomingCall(telecomRegistrationId, disconnectCause)
             removeNotification(notificationId)
@@ -1287,7 +1433,13 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             .repeatWhen { completed ->
                 completed.zipWith(Observable.range(TIMER_START, TIMER_COUNT)) { _, i -> i }
                     .flatMap { Observable.timer(TIMER_DELAY, TimeUnit.SECONDS) }
-                    .takeWhile { isCallWaitingForUser && hasParticipantsInCall && !inCallOnDifferentDevice }
+                    .takeWhile {
+                        isCallWaitingForUser &&
+                            hasParticipantsInCall &&
+                            !inCallOnDifferentDevice &&
+                            // a call the server confirmed late must still end before its ring times out
+                            System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(TIMER_DELAY) < roomRequestsEndAt
+                    }
             }
             .subscribeOn(Schedulers.io())
             .subscribe(object : Observer<ParticipantsOverall> {
@@ -1333,13 +1485,14 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             })
     }
 
-    fun showMissedCallNotification(conversation: ConversationModel) {
+    /** [displayName] is null when the conversation is not known: the push subject then tells who called. */
+    fun showMissedCallNotification(displayName: String?, requireRingingCall: Boolean = true) {
         val isOngoingCallNotificationVisible = NotificationUtils.isNotificationVisible(
             context,
             pushMessage.timestamp.toInt()
         )
 
-        if (isOngoingCallNotificationVisible) {
+        if (isOngoingCallNotificationVisible || !requireRingingCall) {
             val notificationBuilder = NotificationCompat.Builder(
                 context!!,
                 NotificationUtils.getMessagesNotificationChannelId(context!!)
@@ -1347,13 +1500,17 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
             val intent = createContentIntent()
 
-            val notification: Notification = notificationBuilder
-                .setContentTitle(
-                    String.format(
-                        context!!.resources.getString(R.string.nc_missed_call),
-                        conversation.displayName
-                    )
+            if (displayName != null) {
+                notificationBuilder.setContentTitle(
+                    String.format(context!!.resources.getString(R.string.nc_missed_call), displayName)
                 )
+            } else {
+                notificationBuilder
+                    .setContentTitle(context!!.resources.getString(R.string.nc_missed_call_unknown_caller))
+                    .setContentText(EmojiCompat.get().process(pushMessage.subject))
+            }
+
+            val notification: Notification = notificationBuilder
                 .setSmallIcon(R.drawable.ic_baseline_phone_missed_24)
                 .setOngoing(false)
                 .setAutoCancel(true)
@@ -1439,6 +1596,8 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         private const val TIMER_START = 1
         private const val TIMER_COUNT = 12
         private const val TIMER_DELAY: Long = 5
+        private const val ROOM_RETRY_DELAY_MS = 5_000L
+        private const val ROOM_REQUEST_TIMEOUT_MS = 10_000L
         private const val LINEBREAK: String = "\n"
         private const val ANSWER_VOICE_REQUEST_OFFSET = 1
         private const val ANSWER_VIDEO_REQUEST_OFFSET = 2

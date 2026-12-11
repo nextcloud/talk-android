@@ -639,7 +639,7 @@ class CallActivity : CallBaseActivity() {
                                 participantUiStates = participantUiStates,
                                 speakerViewOrder = speakerViewOrder,
                                 isParticipantBarVisible = viewMode == CallViewMode.SPEAKER_WITH_PARTICIPANT_BAR,
-                                isVoiceOnlyCall = callUiState.isVoiceOnlyCall,
+                                isVoiceOnlyCall = !callUiState.receivesVideo,
                                 onVisibleSessionKeysChanged = callViewModel::setVisibleSessionKeys,
                                 onScreenShareIconClick = { callViewModel.setActiveScreenShareSession(it) }
                             )
@@ -647,7 +647,7 @@ class CallActivity : CallBaseActivity() {
                             ParticipantGrid(
                                 participantUiStates = participantUiStates,
                                 eglBase = rootEglBase!!,
-                                isVoiceOnlyCall = callUiState.isVoiceOnlyCall,
+                                isVoiceOnlyCall = !callUiState.receivesVideo,
                                 speakers = speakers,
                                 onVisibleSessionKeysChanged = callViewModel::setVisibleSessionKeys,
                                 onClick = {},
@@ -1203,12 +1203,8 @@ class CallActivity : CallBaseActivity() {
         sdpConstraints = MediaConstraints()
         sdpConstraintsForMCUPublisher = MediaConstraints()
         sdpConstraints!!.mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
-        var offerToReceiveVideoString = "true"
-        if (uiState.isVoiceOnlyCall) {
-            offerToReceiveVideoString = "false"
-        }
         sdpConstraints!!.mandatory.add(
-            MediaConstraints.KeyValuePair("OfferToReceiveVideo", offerToReceiveVideoString)
+            MediaConstraints.KeyValuePair("OfferToReceiveVideo", uiState.receivesVideo.toString())
         )
         sdpConstraintsForMCUPublisher!!.mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "false"))
         sdpConstraintsForMCUPublisher!!.mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"))
@@ -2854,7 +2850,7 @@ class CallActivity : CallBaseActivity() {
             false
         } else {
             participant.inCall and ParticipantDto.InCallFlags.WITH_AUDIO.toLong() > 0 ||
-                !uiState.isVoiceOnlyCall &&
+                uiState.receivesVideo &&
                 participant.inCall and ParticipantDto.InCallFlags.WITH_VIDEO.toLong() > 0
         }
 
