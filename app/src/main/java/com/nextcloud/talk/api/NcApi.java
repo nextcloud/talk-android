@@ -169,12 +169,6 @@ public interface NcApi {
     @DELETE
     Observable<GenericOverall> deleteRoom(@Header("Authorization") String authorization, @Url String url);
 
-    /*
-        Server URL is: baseUrl + ocsApiVersion + spreedApiVersion + /call/callToken
-    */
-    @GET
-    Observable<ParticipantsOverall> getPeersForCall(@Header("Authorization") String authorization, @Url String url);
-
     @GET
     Observable<ParticipantsOverall> getPeersForCall(@Header("Authorization") String authorization,
                                                     @Url String url,

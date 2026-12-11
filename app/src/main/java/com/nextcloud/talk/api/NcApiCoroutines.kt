@@ -30,6 +30,7 @@ import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.mention.MentionOverall
 import com.nextcloud.talk.models.json.opengraph.OpenGraphOverall
 import com.nextcloud.talk.models.json.participants.AddParticipantOverall
+import com.nextcloud.talk.models.json.participants.ParticipantsOverall
 import com.nextcloud.talk.models.json.participants.TalkBanDto
 import com.nextcloud.talk.models.json.participants.TalkBanOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
@@ -333,6 +334,22 @@ interface NcApiCoroutines {
         @Url url: String,
         @Field("level") level: Int
     ): GenericOverall
+
+    @GET
+    suspend fun getPeersForCall(
+        @Header("Authorization") authorization: String,
+        @Url url: String
+    ): Response<ParticipantsOverall>
+
+    /**
+     * Whether the call still rings for the user. The answer is in the status code only: 200 still ringing,
+     * 201 missed, 403 not logged in, 404 joined on another device or conversation gone.
+     */
+    @GET
+    suspend fun getCallNotificationState(
+        @Header("Authorization") authorization: String,
+        @Url url: String
+    ): Response<Unit>
 
     @POST
     suspend fun setReadStatusPrivacy(
