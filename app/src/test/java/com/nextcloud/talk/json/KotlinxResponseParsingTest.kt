@@ -24,6 +24,7 @@ import com.nextcloud.talk.models.json.profile.ProfileOverall
 import com.nextcloud.talk.models.json.push.PushRegistrationOverall
 import com.nextcloud.talk.models.json.push.VapidOverall
 import com.nextcloud.talk.models.json.reminder.ReminderOverall
+import com.nextcloud.talk.models.json.search.ContactsByNumberOverall
 import com.nextcloud.talk.models.json.status.predefined.PredefinedStatusOverall
 import com.nextcloud.talk.models.json.testNotification.TestNotificationOverall
 import com.nextcloud.talk.models.json.upcomingEvents.UpcomingEventsOverall
@@ -469,6 +470,19 @@ class KotlinxResponseParsingTest {
         assertTrue(unresolved.ocs!!.data!!.references!!.containsKey("https://example.com"))
         assertNull(unresolved.ocs!!.data!!.references!!["https://example.com"])
         assertTrue(none.ocs!!.data!!.references!!.isEmpty())
+    }
+
+    @Test
+    fun parsesContactsByNumberWithAndWithoutMatches() {
+        val matches = parse<ContactsByNumberOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"+49123":"cloud.example.com/alice"}}}"""
+        )
+        val noMatches = parse<ContactsByNumberOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":[]}}"""
+        )
+
+        assertEquals(mapOf("+49123" to "cloud.example.com/alice"), matches.ocs!!.map)
+        assertEquals(emptyMap<String, String>(), noMatches.ocs!!.map)
     }
 
     @Test
