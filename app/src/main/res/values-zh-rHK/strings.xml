@@ -223,6 +223,9 @@
     <string name="nc_contact_chat_start_message">你尚未與 %1$s 建立對話。開始對話後，對話將加入你們雙方的對話清單。</string>
     <string name="nc_contact_chat_start_title">開始對話？</string>
     <string name="nc_contacts_done">完成</string>
+    <string name="nc_contacts_section_emails">電郵地址</string>
+    <string name="nc_contacts_section_groups">群組</string>
+    <string name="nc_contacts_section_teams">團隊</string>
     <string name="nc_conversation_created_invalid_participants">部分參與者無法加入</string>
     <string name="nc_conversation_created_invalid_participants_named">這些參與者無法加入：%1$s</string>
     <string name="nc_conversation_created_public">訪客可透過此對話的連結加入。你可立即分享，或稍後從對話設定中分享。</string>
@@ -301,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">否</string>
     <string name="nc_dialog_save_to_storage_title">保存到儲存裝置中？</string>
     <string name="nc_dialog_save_to_storage_yes">是</string>
+    <string name="nc_discard">取消</string>
     <string name="nc_display_name_not_fetched">無法取得顯示名稱，將停止操作。</string>
     <string name="nc_display_name_not_stored">無法儲存顯示名稱，操作中斷。</string>
     <string name="nc_draft_prefix">草稿：%1$s</string>
@@ -500,6 +504,7 @@
     <string name="nc_remove_from_favorites">取消我的最愛</string>
     <string name="nc_remove_group_and_members">移除群組及組員</string>
     <string name="nc_remove_participant">移除參與者</string>
+    <string name="nc_remove_participant_named">移除 %1$s</string>
     <string name="nc_remove_password">移除密碼</string>
     <string name="nc_remove_team_and_members">移除團隊和成員</string>
     <string name="nc_rename">重新命名對話</string>

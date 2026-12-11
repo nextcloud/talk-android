@@ -214,6 +214,9 @@
     <string name="nc_contact_chat_start_message">Vous n\'avez pas de conversation avec %1$s pour le moment. En commencer une l\'ajoute à vos listes de conversations respectives.</string>
     <string name="nc_contact_chat_start_title">Commencer une conversation ?</string>
     <string name="nc_contacts_done">Terminé</string>
+    <string name="nc_contacts_section_emails">Adresses e-mail</string>
+    <string name="nc_contacts_section_groups">Groupes</string>
+    <string name="nc_contacts_section_teams">Équipes</string>
     <string name="nc_conversation_created_invalid_participants">Certains participants n\'ont pas pu être ajoutés</string>
     <string name="nc_conversation_created_invalid_participants_named">Ces participants n\'ont pas pu être ajoutés : %1$s</string>
     <string name="nc_conversation_created_public">Les invités peuvent rejoindre cette conversation grâce à son lien. Partagez-le maintenant ou plus tard depuis les paramètres de la conversation.</string>
@@ -292,6 +295,7 @@
     <string name="nc_dialog_save_to_storage_no">Non</string>
     <string name="nc_dialog_save_to_storage_title">Sauvegarder ?</string>
     <string name="nc_dialog_save_to_storage_yes">Oui</string>
+    <string name="nc_discard">Ignorer</string>
     <string name="nc_display_name_not_fetched">Le nom d’affichage n’a pas pu être récupéré, annulation</string>
     <string name="nc_display_name_not_stored">Impossible d\'enregistrer le nom d\'affichage, abandon</string>
     <string name="nc_draft_prefix">Brouillon : %1$s</string>
@@ -490,6 +494,7 @@
     <string name="nc_remove_from_favorites">Retirer des favoris</string>
     <string name="nc_remove_group_and_members">Supprimer un groupe et ses membres</string>
     <string name="nc_remove_participant">Retirer le participant</string>
+    <string name="nc_remove_participant_named">Supprimer %1$s</string>
     <string name="nc_remove_password">Supprimer le Mot de passe</string>
     <string name="nc_remove_team_and_members">Supprimer l\'équipe et ses membres</string>
     <string name="nc_rename">Renommer la conversation</string>

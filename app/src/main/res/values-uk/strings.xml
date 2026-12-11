@@ -164,6 +164,8 @@
     <string name="nc_connecting_call">Підключення ...</string>
     <string name="nc_contact_chat_start">Початок</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_groups">Групи</string>
+    <string name="nc_contacts_section_teams">Команди</string>
     <string name="nc_conversation_description">Опис розмови</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Перейти до файлу</string>
     <string name="nc_conversation_menu_conversation_info">Інформація про розмову</string>
@@ -217,6 +219,7 @@
     <string name="nc_dialog_save_to_storage_no">Ні</string>
     <string name="nc_dialog_save_to_storage_title">Зберегти в сховище?</string>
     <string name="nc_dialog_save_to_storage_yes">Так</string>
+    <string name="nc_discard">Відхилити</string>
     <string name="nc_display_name_not_fetched">Ім\'я для показу не вдалося розпізнати. Скасування</string>
     <string name="nc_display_name_not_stored">Неможливо отримати ім\'я для показу. Скасування</string>
     <string name="nc_edit_icon">Редагувати</string>
@@ -368,6 +371,7 @@
     <string name="nc_remove_from_favorites">Прибрати зірочку</string>
     <string name="nc_remove_group_and_members">Вилучити групи та учасників</string>
     <string name="nc_remove_participant">Вилучити учасника</string>
+    <string name="nc_remove_participant_named">Вилучити %1$s</string>
     <string name="nc_remove_password">Видалити пароль</string>
     <string name="nc_remove_team_and_members">Видалити команду та учасників</string>
     <string name="nc_rename">Перейменувати розмову</string>

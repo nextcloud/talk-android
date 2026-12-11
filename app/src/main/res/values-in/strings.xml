@@ -218,6 +218,9 @@
     <string name="nc_contact_chat_start_message">Anda belum memiliki percakapan dengan %1$s. Memulai percakapan akan menambahkannya ke daftar percakapan Anda berdua.</string>
     <string name="nc_contact_chat_start_title">Mulai percakapan?</string>
     <string name="nc_contacts_done">Selesai</string>
+    <string name="nc_contacts_section_emails">Alamat email</string>
+    <string name="nc_contacts_section_groups">Grup</string>
+    <string name="nc_contacts_section_teams">Tim</string>
     <string name="nc_conversation_created_invalid_participants">Beberapa peserta tidak dapat ditambahkan</string>
     <string name="nc_conversation_created_invalid_participants_named">Peserta berikut tidak dapat ditambahkan: %1$s</string>
     <string name="nc_conversation_created_public">Tamu dapat bergabung ke percakapan ini melalui tautannya. Bagikan sekarang atau nanti melalui pengaturan percakapan.</string>
@@ -295,6 +298,7 @@
     <string name="nc_dialog_save_to_storage_no">Tidak</string>
     <string name="nc_dialog_save_to_storage_title">Simpan ke penyimpanan?</string>
     <string name="nc_dialog_save_to_storage_yes">Ya</string>
+    <string name="nc_discard">Abaikan</string>
     <string name="nc_display_name_not_fetched">Nama tampilan tidak dapat diambil, proses dibatalkan</string>
     <string name="nc_display_name_not_stored">Nama tampilan tidak dapat disimpan, proses dibatalkan</string>
     <string name="nc_draft_prefix">Draf: %1$s</string>
@@ -490,6 +494,7 @@
     <string name="nc_remove_from_favorites">Remove from favorites</string>
     <string name="nc_remove_group_and_members">Hapus grup dan anggota</string>
     <string name="nc_remove_participant">Hapus peserta</string>
+    <string name="nc_remove_participant_named">Hapus %1$s</string>
     <string name="nc_remove_password">Hapus Kata Sandi</string>
     <string name="nc_remove_team_and_members">Hapus tim dan anggota</string>
     <string name="nc_rename">Ganti nama percakapan</string>

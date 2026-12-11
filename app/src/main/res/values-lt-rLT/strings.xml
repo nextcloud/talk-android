@@ -189,6 +189,9 @@
     <string name="nc_connecting_call">Jungiamasi…</string>
     <string name="nc_contact_chat_start">Pradėti</string>
     <string name="nc_contacts_done">Atlikta</string>
+    <string name="nc_contacts_section_emails">El. pašto adresai</string>
+    <string name="nc_contacts_section_groups">Grupės</string>
+    <string name="nc_contacts_section_teams">Komandos</string>
     <string name="nc_conversation_description">Pokalbio aprašas</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Eiti į failą</string>
     <string name="nc_conversation_menu_conversation_info">Pokalbio informacija</string>
@@ -251,6 +254,7 @@
     <string name="nc_dialog_save_to_storage_no">Ne</string>
     <string name="nc_dialog_save_to_storage_title">Išsaugoti saugykloje?</string>
     <string name="nc_dialog_save_to_storage_yes">Taip</string>
+    <string name="nc_discard">Atmesti</string>
     <string name="nc_display_name_not_fetched">Nepavyko gauti rodomo pavadinimo, veiksmas nutraukiamas</string>
     <string name="nc_display_name_not_stored">Nepavyko išsaugoti rodomo vardo, veiksmas nutraukiamas</string>
     <string name="nc_draft_prefix">Juodraštis: %1$s</string>
@@ -432,6 +436,7 @@
     <string name="nc_remove_from_favorites">Šalinti iš mėgstamų</string>
     <string name="nc_remove_group_and_members">Šalinti grupę ir narius</string>
     <string name="nc_remove_participant">Šalinti dalyvį</string>
+    <string name="nc_remove_participant_named">Šalinti %1$s</string>
     <string name="nc_remove_password">Šalinti slaptažodį</string>
     <string name="nc_remove_team_and_members">Šalinti komandą ir narius</string>
     <string name="nc_rename">Pervadinti pokalbį</string>

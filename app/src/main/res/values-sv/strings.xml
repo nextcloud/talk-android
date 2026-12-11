@@ -222,6 +222,9 @@
     <string name="nc_contact_chat_start_message">Du har ännu ingen konversation med %1$s. Om du startar en läggs den till i konversationslistan för er båda.</string>
     <string name="nc_contact_chat_start_title">Starta en konversation?</string>
     <string name="nc_contacts_done">Färdig</string>
+    <string name="nc_contacts_section_emails">E-postadresser</string>
+    <string name="nc_contacts_section_groups">Grupper</string>
+    <string name="nc_contacts_section_teams">Team</string>
     <string name="nc_conversation_created_invalid_participants">Vissa deltagare kunde inte läggas till</string>
     <string name="nc_conversation_created_invalid_participants_named">Det gick inte att lägga till följande deltagare: %1$s</string>
     <string name="nc_conversation_created_public">Gäster kan ansluta till den här konversationen via dess länk. Dela den nu eller senare från konversationsinställningarna.</string>
@@ -300,6 +303,7 @@
     <string name="nc_dialog_save_to_storage_no">Nej</string>
     <string name="nc_dialog_save_to_storage_title">Spara till lagring?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Förkasta</string>
     <string name="nc_display_name_not_fetched">Visningsnamn kunde inte hämtas, avbryter</string>
     <string name="nc_display_name_not_stored">Kunde inte lagra visningsnamnet, avbryter</string>
     <string name="nc_draft_prefix">Utkast: %1$s</string>
@@ -499,6 +503,7 @@
     <string name="nc_remove_from_favorites">Ta bort från favoriter</string>
     <string name="nc_remove_group_and_members">Ta bort grupp och medlemmar</string>
     <string name="nc_remove_participant">Ta bort deltagare</string>
+    <string name="nc_remove_participant_named">Ta bort %1$s</string>
     <string name="nc_remove_password">Ta bort lösenordet</string>
     <string name="nc_remove_team_and_members">Ta bort team och medlemmar</string>
     <string name="nc_rename">Byt namn på konversation</string>

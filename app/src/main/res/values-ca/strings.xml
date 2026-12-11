@@ -159,6 +159,8 @@
     <string name="nc_connecting_call">S\'està connectant …</string>
     <string name="nc_contact_chat_start">Inici</string>
     <string name="nc_contacts_done">Fet</string>
+    <string name="nc_contacts_section_groups">Grups</string>
+    <string name="nc_contacts_section_teams">Equips</string>
     <string name="nc_conversation_description">Descripció de la conversa</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Vés al fitxer</string>
     <string name="nc_conversation_menu_conversation_info">Informació de la conversa</string>
@@ -212,6 +214,7 @@
     <string name="nc_dialog_save_to_storage_no">No</string>
     <string name="nc_dialog_save_to_storage_title">Voleu desar a l\'emmagatzematge?</string>
     <string name="nc_dialog_save_to_storage_yes">Sí</string>
+    <string name="nc_discard">Descarta\'l</string>
     <string name="nc_display_name_not_fetched">No s’ha pogut obtenir el nom de visualització, s\'està avortant</string>
     <string name="nc_display_name_not_stored">No s\'ha pogut emmagatzemar el nom de visualització, s\'està avortant</string>
     <string name="nc_edit_icon">Edició</string>
@@ -349,6 +352,7 @@
     <string name="nc_remove_from_favorites">Suprimeix de favorits</string>
     <string name="nc_remove_group_and_members">Suprimeix el grup i els membres</string>
     <string name="nc_remove_participant">Suprimeix el participant</string>
+    <string name="nc_remove_participant_named">Suprimeix %1$s</string>
     <string name="nc_remove_password">Suprimeix la contrasenya</string>
     <string name="nc_remove_team_and_members">Suprimeix l\'equip i els membres</string>
     <string name="nc_rename">Reanomena la conversa</string>

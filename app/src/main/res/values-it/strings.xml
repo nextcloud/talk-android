@@ -166,6 +166,8 @@
     <string name="nc_connecting_call">Connessione in corso…</string>
     <string name="nc_contact_chat_start">Avvia</string>
     <string name="nc_contacts_done">Fine</string>
+    <string name="nc_contacts_section_groups">Gruppi</string>
+    <string name="nc_contacts_section_teams">Team</string>
     <string name="nc_conversation_description">Descrizione della conversazione</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Vai al file</string>
     <string name="nc_conversation_menu_conversation_info">Informazioni di conversazione</string>
@@ -220,6 +222,7 @@
     <string name="nc_dialog_save_to_storage_no">No</string>
     <string name="nc_dialog_save_to_storage_title">Salvare nella memoria?</string>
     <string name="nc_dialog_save_to_storage_yes">Sì</string>
+    <string name="nc_discard">Scarta</string>
     <string name="nc_display_name_not_fetched">Il nome visualizzato non può essere recuperato, interruzione in corso</string>
     <string name="nc_display_name_not_stored">Nome visualizzato non memorizzato, interruzione in corso</string>
     <string name="nc_edit_icon">Modifica</string>
@@ -372,6 +375,7 @@
     <string name="nc_remove_from_favorites">Rimuovi dai preferiti</string>
     <string name="nc_remove_group_and_members">Rimuovi gruppo e membri</string>
     <string name="nc_remove_participant">Rimuovi partecipante</string>
+    <string name="nc_remove_participant_named">Rimuovi %1$s</string>
     <string name="nc_remove_password">Rimuovi Password</string>
     <string name="nc_remove_team_and_members">Rimuovi team e membri</string>
     <string name="nc_rename">Rinomina conversazione</string>

@@ -122,6 +122,7 @@
     <string name="nc_connecting_call">Свързване …</string>
     <string name="nc_contact_chat_start">Начало</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_groups">Групи</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Отидете до файла</string>
     <string name="nc_conversation_menu_conversation_info">Информация за разговор</string>
     <string name="nc_conversation_menu_video_call">Видео разговор</string>
@@ -161,6 +162,7 @@
     <string name="nc_dialog_reauth_or_delete">Искате ли да разрешите повторно този профил или да го изтриете?</string>
     <string name="nc_dialog_save_to_storage_no">Не</string>
     <string name="nc_dialog_save_to_storage_yes">Да</string>
+    <string name="nc_discard">Отхвърляне</string>
     <string name="nc_display_name_not_fetched">Показваното име  не може да бъде извлечено, прекъсване</string>
     <string name="nc_display_name_not_stored">Името за визуализация не може да бъде записано, прекратяване</string>
     <string name="nc_edit_icon">Редактиране</string>
@@ -280,6 +282,7 @@
     <string name="nc_remove_from_favorites">Премахни от любимите</string>
     <string name="nc_remove_group_and_members">Премахване на групата и на членовете</string>
     <string name="nc_remove_participant">Премахване на участник</string>
+    <string name="nc_remove_participant_named">Премахване %1$s</string>
     <string name="nc_rename">Преименуване на разговор</string>
     <string name="nc_rename_confirm">Преименуване</string>
     <string name="nc_reply">Отговори</string>

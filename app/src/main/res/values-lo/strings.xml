@@ -165,6 +165,8 @@
     <string name="nc_connecting_call">Connecting …</string>
     <string name="nc_contact_chat_start">ເລີ່ມ</string>
     <string name="nc_contacts_done">ສໍາເລັດ</string>
+    <string name="nc_contacts_section_groups">ກຸ່ມ</string>
+    <string name="nc_contacts_section_teams">ທີມ</string>
     <string name="nc_conversation_description">Conversation description</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Go to file</string>
     <string name="nc_conversation_menu_conversation_info">Conversation info</string>
@@ -218,6 +220,7 @@
     <string name="nc_dialog_save_to_storage_no">ບໍ່</string>
     <string name="nc_dialog_save_to_storage_title">Save to storage?</string>
     <string name="nc_dialog_save_to_storage_yes">ແມ່ນ</string>
+    <string name="nc_discard">ຍົກເລີກ</string>
     <string name="nc_display_name_not_fetched">Display name couldn\'t be fetched, aborting</string>
     <string name="nc_display_name_not_stored">Could not store display name, aborting</string>
     <string name="nc_edit_icon">ແກ້ໄຂ</string>
@@ -368,6 +371,7 @@
     <string name="nc_remove_from_favorites">ຍ້າຍຈາກລາຍການທີ່ມັກ</string>
     <string name="nc_remove_group_and_members">Remove group and members</string>
     <string name="nc_remove_participant">Remove participant</string>
+    <string name="nc_remove_participant_named">Remove %1$s</string>
     <string name="nc_remove_password">Remove Password</string>
     <string name="nc_remove_team_and_members">Remove team and members</string>
     <string name="nc_rename">Rename conversation</string>

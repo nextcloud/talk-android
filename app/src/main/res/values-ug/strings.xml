@@ -165,6 +165,8 @@
     <string name="nc_connecting_call">ئۇلىنىش…</string>
     <string name="nc_contact_chat_start">باشلاش</string>
     <string name="nc_contacts_done">تامام</string>
+    <string name="nc_contacts_section_groups">گۇرۇپپىلار</string>
+    <string name="nc_contacts_section_teams">كوماندىلار</string>
     <string name="nc_conversation_description">سۆھبەت چۈشەندۈرۈشى</string>
     <string name="nc_conversation_menu_conversation_go_to_file">ھۆججەتكە بېرىڭ</string>
     <string name="nc_conversation_menu_conversation_info">سۆھبەت ئۇچۇرى</string>
@@ -218,6 +220,7 @@
     <string name="nc_dialog_save_to_storage_no">ياق</string>
     <string name="nc_dialog_save_to_storage_title">ساقلاشقا ساقلامسىز؟</string>
     <string name="nc_dialog_save_to_storage_yes">ھەئە</string>
+    <string name="nc_discard">تاشلىۋېتىش</string>
     <string name="nc_display_name_not_fetched">كۆرسىتىش نامىنى تاپقىلى بولمايدۇ ، ئەمەلدىن قالدۇرىدۇ</string>
     <string name="nc_display_name_not_stored">كۆرسىتىش نامىنى ساقلىيالمىدى ، ئەمەلدىن قالدۇرۇلدى</string>
     <string name="nc_edit_icon">تەھرىر</string>
@@ -368,6 +371,7 @@
     <string name="nc_remove_from_favorites">ياقتۇرىدىغانلاردىن ئۆچۈرۈڭ</string>
     <string name="nc_remove_group_and_members">گۇرۇپپا ۋە ئەزالارنى چىقىرىۋېتىڭ</string>
     <string name="nc_remove_participant">قاتناشقۇچىنى ئېلىۋېتىڭ</string>
+    <string name="nc_remove_participant_named">%1$s نى چىقىرىۋېتىڭ</string>
     <string name="nc_remove_password">پارولنى ئۆچۈرۈڭ</string>
     <string name="nc_remove_team_and_members">گۇرۇپپا ۋە ئەزالارنى چىقىرىۋېتىڭ</string>
     <string name="nc_rename">سۆھبەتنىڭ نامىنى ئۆزگەرتىڭ</string>

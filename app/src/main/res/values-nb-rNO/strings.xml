@@ -150,6 +150,9 @@
     <string name="nc_connecting_call">Kobler til...</string>
     <string name="nc_contact_chat_start">Start</string>
     <string name="nc_contacts_done">Ferdig</string>
+    <string name="nc_contacts_section_emails">E-postadresser</string>
+    <string name="nc_contacts_section_groups">Grupper</string>
+    <string name="nc_contacts_section_teams">Lag</string>
     <string name="nc_conversation_description">Samtalebeskrivelse</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Gå til fil</string>
     <string name="nc_conversation_menu_conversation_info">Samtale informasjon</string>
@@ -202,6 +205,7 @@
     <string name="nc_dialog_save_to_storage_no">Nei</string>
     <string name="nc_dialog_save_to_storage_title">Lagre til lagring?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Slett</string>
     <string name="nc_display_name_not_fetched">Kunne ikke hente visningsnavn, avbryter</string>
     <string name="nc_display_name_not_stored">Kunne ikke lagre visningsnavn, avbryter</string>
     <string name="nc_edit_icon">Rediger</string>
@@ -339,6 +343,7 @@
     <string name="nc_remove_from_favorites">Fjern fra favoritter</string>
     <string name="nc_remove_group_and_members">Fjern gruppe og medlemmer</string>
     <string name="nc_remove_participant">Fjern deltaker</string>
+    <string name="nc_remove_participant_named">Fjern %1$s</string>
     <string name="nc_remove_team_and_members">Fjern lag og medlemmer</string>
     <string name="nc_rename">Endre navn på samtale</string>
     <string name="nc_rename_confirm">Endre navn</string>

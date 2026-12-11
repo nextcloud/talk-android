@@ -130,6 +130,8 @@
     <string name="nc_connecting_call">Poteka vzpostavljanje povezave …</string>
     <string name="nc_contact_chat_start">Začetek</string>
     <string name="nc_contacts_done">Začni pogovor</string>
+    <string name="nc_contacts_section_groups">Skupine</string>
+    <string name="nc_contacts_section_teams">Ekipe</string>
     <string name="nc_conversation_description">Opis pogovora</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Odpri mesto datoteke</string>
     <string name="nc_conversation_menu_conversation_info">Podrobnosti pogovora</string>
@@ -174,6 +176,7 @@
     <string name="nc_dialog_reauth_or_delete">Ali želite ponovno overiti ali odstraniti račun?</string>
     <string name="nc_dialog_save_to_storage_no">Ne</string>
     <string name="nc_dialog_save_to_storage_yes">Da</string>
+    <string name="nc_discard">Opusti</string>
     <string name="nc_display_name_not_fetched">Prikaznega imena ni mogoče pridobiti; opravilo je prekinjeno.</string>
     <string name="nc_display_name_not_stored">Prikaznega imena ni mogoče shraniti; opravilo je prekinjeno.</string>
     <string name="nc_edit_icon">Uredi</string>
@@ -298,6 +301,7 @@
     <string name="nc_remove_from_favorites">Odstrani iz priljubljenih</string>
     <string name="nc_remove_group_and_members">Odstrani skupino in člane</string>
     <string name="nc_remove_participant">Odstrani udeležence</string>
+    <string name="nc_remove_participant_named">Odstrani %1$s</string>
     <string name="nc_remove_team_and_members">Odstrani skupino in člane</string>
     <string name="nc_rename">Preimenuj pogovor</string>
     <string name="nc_rename_confirm">Preimenuj</string>

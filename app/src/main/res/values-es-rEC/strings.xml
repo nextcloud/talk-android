@@ -120,6 +120,8 @@
     <string name="nc_configure_cert_auth">Seleccionar el certificado de autenticación</string>
     <string name="nc_connecting_call">Conectando...</string>
     <string name="nc_contacts_done">Terminado</string>
+    <string name="nc_contacts_section_emails">Correos electrónicos</string>
+    <string name="nc_contacts_section_groups">Grupos</string>
     <string name="nc_conversation_description">Descripción de la conversación</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Ir al archivo</string>
     <string name="nc_conversation_menu_conversation_info">Información de la conversación</string>
@@ -160,6 +162,7 @@
     <string name="nc_dialog_outdated_client_description">La aplicación es demasiado antigua y ya no es compatible con este servidor. Por favor, actualízala.</string>
     <string name="nc_dialog_outdated_client_option_update">Actualizar</string>
     <string name="nc_dialog_reauth_or_delete">¿Quieres volver a autorizar o eliminar esta cuenta?</string>
+    <string name="nc_discard">Descartar</string>
     <string name="nc_display_name_not_fetched">No se pudo obtener el nombre a desplegar, abortando</string>
     <string name="nc_display_name_not_stored">No se pudo almacenar el nombre a desplegar, abortando</string>
     <string name="nc_edit_icon">Editar</string>
@@ -278,6 +281,7 @@
     <string name="nc_remove_from_favorites">Eliminar de favoritos</string>
     <string name="nc_remove_group_and_members">Eliminar grupo y miembros</string>
     <string name="nc_remove_participant">Eliminar participante</string>
+    <string name="nc_remove_participant_named">Eliminar %1$s</string>
     <string name="nc_rename">Renombrar conversación</string>
     <string name="nc_rename_confirm">Renombrar</string>
     <string name="nc_reply">Responder</string>

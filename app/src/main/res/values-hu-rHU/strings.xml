@@ -182,6 +182,9 @@
     <string name="nc_connecting_call">Csatlakozás…</string>
     <string name="nc_contact_chat_start">Kezdés</string>
     <string name="nc_contacts_done">Kész</string>
+    <string name="nc_contacts_section_emails">E-mail-címek</string>
+    <string name="nc_contacts_section_groups">Csoportok</string>
+    <string name="nc_contacts_section_teams">Csapatok</string>
     <string name="nc_conversation_description">Beszélgetés leírása</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Ugrás a fájlhoz</string>
     <string name="nc_conversation_menu_conversation_info">Beszélgetés információk</string>
@@ -239,6 +242,7 @@
     <string name="nc_dialog_save_to_storage_no">Nem</string>
     <string name="nc_dialog_save_to_storage_title">Menti a tárolóba?</string>
     <string name="nc_dialog_save_to_storage_yes">Igen</string>
+    <string name="nc_discard">Elvetés</string>
     <string name="nc_display_name_not_fetched">A megjelenítendő név nem kérhető le, megszakítás</string>
     <string name="nc_display_name_not_stored">A megjelenítendő név nem tárolható, megszakítás</string>
     <string name="nc_draft_prefix">Vázlat: %1$s</string>
@@ -401,6 +405,7 @@
     <string name="nc_remove_from_favorites">Eltávolítás a kedvencekből</string>
     <string name="nc_remove_group_and_members">Csoport és tagok eltávolítása</string>
     <string name="nc_remove_participant">Résztvevő eltávolítása</string>
+    <string name="nc_remove_participant_named">%1$s eltávolítása</string>
     <string name="nc_remove_password">Jelszó eltávolítása</string>
     <string name="nc_remove_team_and_members">Csapat és tagok eltávolítása</string>
     <string name="nc_rename">Beszélgetés átnevezése</string>

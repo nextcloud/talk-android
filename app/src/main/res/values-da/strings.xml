@@ -223,6 +223,9 @@
     <string name="nc_contact_chat_start_message">Du har endnu ingen samtale med %1$s. Hvis du starter en, bliver den føjet til samtalelisten hos jer begge.</string>
     <string name="nc_contact_chat_start_title">Vil du starte samtalen?</string>
     <string name="nc_contacts_done">Færdig</string>
+    <string name="nc_contacts_section_emails">E-mailadresser</string>
+    <string name="nc_contacts_section_groups">Grupper</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Nogle deltagere kunne ikke tilføjes</string>
     <string name="nc_conversation_created_invalid_participants_named">Disse deltagere kunne ikke tilføjes: %1$s</string>
     <string name="nc_conversation_created_public">Gæster kan deltage i samtalen via dens link. Del det nu eller senere fra samtaleindstillingerne.</string>
@@ -301,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">Nej</string>
     <string name="nc_dialog_save_to_storage_title">Gem på lageret?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Kassér</string>
     <string name="nc_display_name_not_fetched">Visningsnavnet kunne ikke hentes. Afbryder</string>
     <string name="nc_display_name_not_stored">Visningsnavnet kunne ikke gemmes, afbryder</string>
     <string name="nc_draft_prefix">Kladde: %1$s</string>
@@ -500,6 +504,7 @@
     <string name="nc_remove_from_favorites">Fjern fra favoritter</string>
     <string name="nc_remove_group_and_members">Fjern gruppe og medlemmer</string>
     <string name="nc_remove_participant">Fjern deltager</string>
+    <string name="nc_remove_participant_named">Fjern %1$s</string>
     <string name="nc_remove_password">Fjern adgangskode</string>
     <string name="nc_remove_team_and_members">Fjern team og medlemmer</string>
     <string name="nc_rename">Omdøb samtale</string>
@@ -801,6 +806,7 @@
     <string name="shared_items_poll">Afstemning</string>
     <string name="shared_items_recording">Opkaldsoptagelser</string>
     <string name="shared_items_voice">Talebeskeder</string>
+    <string name="show_all_threads">Vis alle tråde</string>
     <string name="show_banned_participants">Vis udelukkede deltagere</string>
     <string name="silent_message_hint">Lydløs besked</string>
     <string name="starred">Favorit</string>

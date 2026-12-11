@@ -222,6 +222,9 @@
     <string name="nc_contact_chat_start_message">Níl aon chomhrá agat le %1$s go fóill. Má chuireann tú ceann ar bun, cuirfear leis an liosta comhráite agaibh beirt é.</string>
     <string name="nc_contact_chat_start_title">Cuir tús le comhrá?</string>
     <string name="nc_contacts_done">Déanta</string>
+    <string name="nc_contacts_section_emails">Seoltaí ríomhphoist</string>
+    <string name="nc_contacts_section_groups">Grúpaí</string>
+    <string name="nc_contacts_section_teams">Foirne</string>
     <string name="nc_conversation_created_invalid_participants">Níorbh fhéidir roinnt rannpháirtithe a chur leis.</string>
     <string name="nc_conversation_created_invalid_participants_named">Níorbh fhéidir na rannpháirtithe seo a chur leis: %1$s</string>
     <string name="nc_conversation_created_public">Is féidir le haíonna páirt a ghlacadh sa chomhrá seo tríd an nasc a úsáid. Roinn é anois nó níos déanaí trí shocruithe an chomhrá.</string>
@@ -300,6 +303,7 @@
     <string name="nc_dialog_save_to_storage_no">Níl</string>
     <string name="nc_dialog_save_to_storage_title">Sábháil go stóras?</string>
     <string name="nc_dialog_save_to_storage_yes">Tá</string>
+    <string name="nc_discard">Caith amach</string>
     <string name="nc_display_name_not_fetched">Níorbh fhéidir an t-ainm taispeána a fháil, ag éirí as</string>
     <string name="nc_display_name_not_stored">Níorbh fhéidir an t-ainm taispeána a stóráil, ag cur deireadh leis</string>
     <string name="nc_draft_prefix">Dréacht: %1$s</string>
@@ -499,6 +503,7 @@
     <string name="nc_remove_from_favorites">Bain ó cheanáin</string>
     <string name="nc_remove_group_and_members">Bain grúpa agus baill</string>
     <string name="nc_remove_participant">Bain rannpháirtí</string>
+    <string name="nc_remove_participant_named">Bain %1$s</string>
     <string name="nc_remove_password">Bain Pasfhocal</string>
     <string name="nc_remove_team_and_members">Bain foireann agus baill</string>
     <string name="nc_rename">Fuaim iargúlta múchta</string>
