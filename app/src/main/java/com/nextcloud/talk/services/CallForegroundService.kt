@@ -52,6 +52,7 @@ import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.ConversationUtils
 import com.nextcloud.talk.utils.ConversationUtils.checkIfVoiceRoom
 import com.nextcloud.talk.utils.NotificationUtils
+import com.nextcloud.talk.utils.ParticipantPermissions
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_VOICE_ONLY
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_INTERNAL_USER_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_VIDEO
@@ -238,16 +239,18 @@ class CallForegroundService : Service() {
     fun onConversationUpdated(conversation: ConversationDto) {
         val isOneToOne = conversation.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL
         session.update {
+            val user = it.conversationUser
+            val model = user?.let { ConversationModel.mapToConversationModel(conversation, user) }
+            val permissions = model?.let { ParticipantPermissions(user.capabilities?.spreedCapability, model) }
             it.copy(
                 currentConversation = conversation,
                 callSession = conversation.sessionId.ifEmpty { it.callSession },
                 recordingState = conversation.callRecording,
                 // a call answered before the server told the conversation started with guessed values
                 isOneToOneConversation = isOneToOne,
-                isModerator = it.conversationUser
-                    ?.let { user -> ConversationModel.mapToConversationModel(conversation, user) }
-                    ?.let(ConversationUtils::isParticipantOwnerOrModerator)
-                    ?: it.isModerator
+                isModerator = model?.let(ConversationUtils::isParticipantOwnerOrModerator) ?: it.isModerator,
+                canPublishAudioStream = permissions?.canPublishAudio() ?: it.canPublishAudioStream,
+                canPublishVideoStream = permissions?.canPublishVideo() ?: it.canPublishVideoStream
             )
         }
         val holder = ApplicationWideCurrentRoomHolder.getInstance()
