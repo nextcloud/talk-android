@@ -383,7 +383,8 @@ object NotificationUtils {
     fun applyCallDismissal(
         builder: NotificationCompat.Builder,
         userId: Long,
-        serverNotificationId: Long?
+        serverNotificationId: Long?,
+        timeoutMs: Long = CALL_NOTIFICATION_TIMEOUT_MS
     ): NotificationCompat.Builder =
         builder
             .addExtras(
@@ -392,7 +393,7 @@ object NotificationUtils {
                     serverNotificationId?.let { putLong(BundleKeys.KEY_NOTIFICATION_ID, it) }
                 }
             )
-            .setTimeoutAfter(CALL_NOTIFICATION_TIMEOUT_MS)
+            .setTimeoutAfter(timeoutMs)
 
     fun cancelAllNotificationsForAccount(context: Context?, conversationUser: User) {
         scanNotifications(context, conversationUser) { notificationManager, statusBarNotification, notification ->

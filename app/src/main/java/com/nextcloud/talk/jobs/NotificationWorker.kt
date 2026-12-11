@@ -337,9 +337,13 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             null
         }
 
+    /** When the call of the push stops ringing on its own. */
+    private val ringEndsAt: Long
+        get() = pushMessage.timestamp + NotificationUtils.CALL_NOTIFICATION_TIMEOUT_MS
+
     /** When a call push stops asking the server: shortly before the ring times out on its own. */
     private val roomRequestsEndAt: Long
-        get() = pushMessage.timestamp + NotificationUtils.CALL_NOTIFICATION_TIMEOUT_MS - ROOM_RETRY_DELAY_MS
+        get() = ringEndsAt - ROOM_RETRY_DELAY_MS
 
     /**
      * Asks the server for the room. A request without an answer, e.g. while the network of the process is blocked,
@@ -496,7 +500,9 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         val notification = NotificationUtils.applyCallDismissal(
             notificationBuilder.addExtras(call.toNotificationExtras(user.id!!, pushMessage.timestamp.toInt())),
             user.id!!,
-            pushMessage.notificationId
+            pushMessage.notificationId,
+            // posting it again must not let the call ring longer than from its push on
+            timeoutMs = (ringEndsAt - System.currentTimeMillis()).coerceAtLeast(1L)
         ).build()
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
 
@@ -1423,7 +1429,13 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             .repeatWhen { completed ->
                 completed.zipWith(Observable.range(TIMER_START, TIMER_COUNT)) { _, i -> i }
                     .flatMap { Observable.timer(TIMER_DELAY, TimeUnit.SECONDS) }
-                    .takeWhile { isCallWaitingForUser && hasParticipantsInCall && !inCallOnDifferentDevice }
+                    .takeWhile {
+                        isCallWaitingForUser &&
+                            hasParticipantsInCall &&
+                            !inCallOnDifferentDevice &&
+                            // a call the server confirmed late must still end before its ring times out
+                            System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(TIMER_DELAY) < roomRequestsEndAt
+                    }
             }
             .subscribeOn(Schedulers.io())
             .subscribe(object : Observer<ParticipantsOverall> {
