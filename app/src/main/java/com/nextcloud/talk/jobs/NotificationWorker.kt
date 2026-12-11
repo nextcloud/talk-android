@@ -309,8 +309,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
             CallPushPayload.CallState.MISSED -> {
                 val notificationId = pushMessage.timestamp.toInt()
-                val isRemovedByServer = NotificationUtils.isCallNotificationRemovedByServer(notificationId)
-                showMissedCallNotification(knownDisplayName, requireRingingCall = !isStale && !isRemovedByServer)
+                showMissedCallNotification(knownDisplayName, requireRingingCall = !isStale && !isCallStillRinging())
                 removeNotification(notificationId)
                 NotificationUtils.forgetCallNotification(notificationId)
             }
@@ -1402,11 +1401,12 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             }
             isWithdrawn = true
             isCallWaitingForUser = false
-            val isRemovedByServer = NotificationUtils.isCallNotificationRemovedByServer(notificationId)
+            val isRingingWithoutNotification = NotificationUtils.isCallNotificationRemovedByServer(notificationId) ||
+                !canShowCallNotification()
             NotificationUtils.forgetCallNotification(notificationId)
             // the user picked up via Telecom, so the call was not missed
             if (reportMissed && !telecomManager.isAnsweredNotTakenOver(telecomRegistrationId)) {
-                showMissedCallNotification(conversation.displayName, requireRingingCall = !isRemovedByServer)
+                showMissedCallNotification(conversation.displayName, requireRingingCall = !isRingingWithoutNotification)
             }
             telecomManager.endUnattendedIncomingCall(telecomRegistrationId, disconnectCause)
             removeNotification(notificationId)
