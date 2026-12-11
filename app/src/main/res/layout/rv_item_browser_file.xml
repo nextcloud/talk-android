@@ -12,8 +12,7 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/standard_margin"
     android:layout_marginStart="@dimen/standard_margin"
-    android:layout_marginBottom="@dimen/standard_margin"
-    android:background="@color/bg_default">
+    android:layout_marginBottom="@dimen/standard_margin">
 
     <CheckBox
         android:id="@+id/select_file_checkbox"

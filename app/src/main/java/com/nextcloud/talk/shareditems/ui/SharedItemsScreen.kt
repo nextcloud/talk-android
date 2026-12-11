@@ -211,7 +211,7 @@ fun SharedItemsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(colorResource(R.color.bg_default))
+                .background(MaterialTheme.colorScheme.surface)
         ) {
             when (viewState) {
                 SharedItemsViewModel.TypesErrorState,

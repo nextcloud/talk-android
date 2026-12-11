@@ -31,7 +31,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -81,7 +80,7 @@ class ThreadsOverviewActivity : BaseActivity() {
         appbarTitle = extras?.getString(KEY_APPBAR_TITLE).orEmpty()
 
         setContent {
-            val backgroundColor = colorResource(id = R.color.bg_default)
+            val backgroundColor = colorScheme.surface
 
             MaterialTheme(
                 colorScheme = colorScheme
