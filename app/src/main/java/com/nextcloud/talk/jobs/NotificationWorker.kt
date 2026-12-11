@@ -259,9 +259,13 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     private fun handleCallPushMessage() {
         val userBeingCalled = runBlocking { userManager.getUserWithId(user.id!!) }
+        if (userBeingCalled == null) {
+            Log.w(TAG, "Account of the call push not found, not showing the call")
+            return
+        }
         val roomToken = pushMessage.id!!
         val cachedConversation = readCachedConversation(roomToken)
-        val capabilities = userBeingCalled?.capabilities?.spreedCapability
+        val capabilities = userBeingCalled.capabilities?.spreedCapability
         val pushedCall = (
             cachedConversation
                 ?.let { CallPushPayload.IncomingCall.fromConversation(it, pushMessage.subject, capabilities) }
@@ -351,12 +355,12 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
      * never runs past [roomRequestsEndAt].
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun fetchRoom(userBeingCalled: User?, roomToken: String): ConversationModel? {
+    private fun fetchRoom(userBeingCalled: User, roomToken: String): ConversationModel? {
         val timeoutMs = minOf(ROOM_REQUEST_TIMEOUT_MS, roomRequestsEndAt - System.currentTimeMillis())
         return try {
             runBlocking {
                 withTimeoutOrNull(timeoutMs) {
-                    chatNetworkDataSource?.getRoom(userBeingCalled!!, roomToken = roomToken)
+                    chatNetworkDataSource?.getRoom(userBeingCalled, roomToken = roomToken)
                 }
             }.also { if (it == null) Log.w(TAG, "No room from the server within $timeoutMs ms") }
         } catch (e: Exception) {
@@ -369,7 +373,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
      * Asks the server again while it can't be reached and the call still rings, until [roomRequestsEndAt].
      * Returns null if the server never answered or the call stopped ringing on this device.
      */
-    private fun retryRoomWhileRinging(userBeingCalled: User?, roomToken: String): ConversationModel? {
+    private fun retryRoomWhileRinging(userBeingCalled: User, roomToken: String): ConversationModel? {
         var room: ConversationModel? = null
         while (room == null && System.currentTimeMillis() + ROOM_RETRY_DELAY_MS < roomRequestsEndAt) {
             SystemClock.sleep(ROOM_RETRY_DELAY_MS)
