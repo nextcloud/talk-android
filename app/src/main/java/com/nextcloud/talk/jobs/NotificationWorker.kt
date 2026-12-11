@@ -308,8 +308,11 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             }
 
             CallPushPayload.CallState.MISSED -> {
-                showMissedCallNotification(knownDisplayName, requireRingingCall = !isStale)
-                removeNotification(pushMessage.timestamp.toInt())
+                val notificationId = pushMessage.timestamp.toInt()
+                val isRemovedByServer = NotificationUtils.isCallNotificationRemovedByServer(notificationId)
+                showMissedCallNotification(knownDisplayName, requireRingingCall = !isStale && !isRemovedByServer)
+                removeNotification(notificationId)
+                NotificationUtils.forgetCallNotification(notificationId)
             }
 
             CallPushPayload.CallState.UNKNOWN ->
@@ -318,8 +321,10 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                     Log.d(TAG, "Call state still unknown, showing the call as missed")
                     showMissedCallNotification(knownDisplayName, requireRingingCall = false)
                     removeNotification(pushMessage.timestamp.toInt())
+                    NotificationUtils.forgetCallNotification(pushMessage.timestamp.toInt())
                 } else {
                     Log.d(TAG, "Call state unknown and the call notification is gone")
+                    NotificationUtils.forgetCallNotification(pushMessage.timestamp.toInt())
                 }
         }
     }
@@ -379,9 +384,16 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             !NotificationUtils.isCallNotificationHandledByUser(notificationId)
     }
 
-    /** Whether the call still rings on this device, also when its notification can't be shown at all. */
-    private fun isCallStillRinging(): Boolean =
-        !canShowCallNotification() || NotificationUtils.isNotificationVisible(context, pushMessage.timestamp.toInt())
+    /**
+     * Whether the call still waits for the user on this device, also when its notification can't be shown at all or
+     * a delete push of the server took it down.
+     */
+    private fun isCallStillRinging(): Boolean {
+        val notificationId = pushMessage.timestamp.toInt()
+        return !canShowCallNotification() ||
+            NotificationUtils.isNotificationVisible(context, notificationId) ||
+            NotificationUtils.isCallNotificationRemovedByServer(notificationId)
+    }
 
     /** The answer and decline actions of a ringing call notification, which Telecom uses as well. */
     private class CallActions(val answer: PendingIntent, val decline: PendingIntent)
