@@ -7,24 +7,17 @@
 package com.nextcloud.talk.models.json.opengraph
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.LenientStringSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class OpenGraphObjectDto(
-    @JsonField(name = ["id"])
-    var id: String,
-    @JsonField(name = ["name"])
-    var name: String,
-    @JsonField(name = ["description"])
+    @Serializable(with = LenientStringSerializer::class)
+    var id: String = "",
+    var name: String = "",
     var description: String? = null,
-    @JsonField(name = ["thumb"])
     var thumb: String? = null,
-    @JsonField(name = ["link"])
     var link: String? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this("", "", null, null)
-}
+) : Parcelable

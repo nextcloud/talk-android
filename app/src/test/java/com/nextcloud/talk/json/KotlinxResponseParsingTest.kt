@@ -17,6 +17,7 @@ import com.nextcloud.talk.models.json.hovercard.HoverCardActionDto
 import com.nextcloud.talk.models.json.hovercard.HoverCardOverall
 import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.mention.MentionOverall
+import com.nextcloud.talk.models.json.opengraph.OpenGraphOverall
 import com.nextcloud.talk.models.json.participants.TalkBanOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
 import com.nextcloud.talk.models.json.profile.ProfileOverall
@@ -419,6 +420,55 @@ class KotlinxResponseParsingTest {
         )
 
         assertEquals("""{"filePath":"/Talk/Room/a.jpg","referenceId":"ref","allowUpdate":false}""", json)
+    }
+
+    @Test
+    fun parsesOpenGraphReference() {
+        val overall = parse<OpenGraphOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"references":{"https://nextcloud.com":{
+              "richObjectType":"open-graph",
+              "richObject":{"id":"https://nextcloud.com","name":"Nextcloud","description":null},
+              "openGraphObject":{"id":"https://nextcloud.com","name":"Nextcloud","description":null,
+                "thumb":"https://nextcloud.com/thumb.png","link":"https://nextcloud.com"},
+              "accessible":true
+            }}}}}
+            """
+        )
+
+        val reference = overall.ocs!!.data!!.references!!["https://nextcloud.com"]!!
+        assertTrue(reference.accessible)
+        assertEquals("open-graph", reference.richObjectType)
+        assertEquals("Nextcloud", reference.openGraphObject!!.name)
+        assertEquals("https://nextcloud.com/thumb.png", reference.openGraphObject!!.thumb)
+    }
+
+    @Test
+    fun parsesOpenGraphReferenceWithProviderSpecificRichObject() {
+        val overall = parse<OpenGraphOverall>(
+            """
+            {"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"references":{"https://cloud/f/42":{
+              "richObjectType":"file","richObject":{"id":42,"name":"a.txt","description":{"format":"markdown"}},
+              "openGraphObject":{"id":42,"name":"a.txt"},"accessible":true
+            }}}}}
+            """
+        )
+
+        assertEquals("42", overall.ocs!!.data!!.references!!["https://cloud/f/42"]!!.openGraphObject!!.id)
+    }
+
+    @Test
+    fun parsesOpenGraphWithoutResolvedReference() {
+        val unresolved = parse<OpenGraphOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"references":{"https://example.com":null}}}}"""
+        )
+        val none = parse<OpenGraphOverall>(
+            """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":{"references":[]}}}"""
+        )
+
+        assertTrue(unresolved.ocs!!.data!!.references!!.containsKey("https://example.com"))
+        assertNull(unresolved.ocs!!.data!!.references!!["https://example.com"])
+        assertTrue(none.ocs!!.data!!.references!!.isEmpty())
     }
 
     @Test
