@@ -2380,8 +2380,8 @@ class CallActivity : CallBaseActivity() {
         if (uiState.isLeaving) {
             return
         }
-        if (webSocketCommunicationEvent.getHashMap() != null) {
-            when (webSocketCommunicationEvent.getType()) {
+        if (webSocketCommunicationEvent.hashMap != null) {
+            when (webSocketCommunicationEvent.type) {
                 "hello" -> {
                     Log.d(TAG, "onMessageEvent 'hello'")
 
@@ -2394,7 +2394,7 @@ class CallActivity : CallBaseActivity() {
 
                     messageSender = createMessageSender()
 
-                    if (!webSocketCommunicationEvent.getHashMap()!!.containsKey("oldResumeId")) {
+                    if (!webSocketCommunicationEvent.hashMap.containsKey("oldResumeId")) {
                         if (uiState.status === CallStatus.RECONNECTING) {
                             callForegroundService?.hangup(shutDownView = false, endCallForAll = false)
                         } else {
@@ -2416,7 +2416,7 @@ class CallActivity : CallBaseActivity() {
                         return
                     }
                     startSendingNick()
-                    if (webSocketCommunicationEvent.getHashMap()!!["roomToken"] == state.roomToken) {
+                    if (webSocketCommunicationEvent.hashMap["roomToken"] == state.roomToken) {
                         if (state.status === CallStatus.IN_CONVERSATION) {
                             Log.d(
                                 TAG,
@@ -2445,8 +2445,8 @@ class CallActivity : CallBaseActivity() {
 
                 "recordingStatus" -> {
                     Log.d(TAG, "onMessageEvent 'recordingStatus'")
-                    if (webSocketCommunicationEvent.getHashMap()!!.containsKey(KEY_RECORDING_STATE)) {
-                        val recordingStateString = webSocketCommunicationEvent.getHashMap()!![KEY_RECORDING_STATE]
+                    if (webSocketCommunicationEvent.hashMap.containsKey(KEY_RECORDING_STATE)) {
+                        val recordingStateString = webSocketCommunicationEvent.hashMap[KEY_RECORDING_STATE]
                         if (recordingStateString != null) {
                             runOnUiThread { callRecordingViewModel!!.setRecordingState(recordingStateString.toInt()) }
                         }
