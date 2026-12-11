@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -266,7 +267,7 @@ private fun ContactsContent(
     val isAddParticipants by contactsViewModel.isAddParticipantsView.collectAsStateWithLifecycle()
     val isCompact = isAddParticipants && isCompactHeight()
 
-    Column(Modifier.background(colorResource(id = R.color.bg_default)).then(modifier)) {
+    Column(Modifier.background(MaterialTheme.colorScheme.surface).then(modifier)) {
         if (isAddParticipants && !isCompact) {
             ParticipantSearchField(
                 initialQuery = searchQuery,
