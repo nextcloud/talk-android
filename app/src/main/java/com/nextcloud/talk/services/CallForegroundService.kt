@@ -138,6 +138,7 @@ class CallForegroundService : Service() {
             telecomManager.markIncomingCallAnswered(initialState.roomToken)
         }
         if (initialState.notificationId != 0) {
+            NotificationUtils.markCallNotificationHandledByUser(initialState.notificationId)
             NotificationManagerCompat.from(this).cancel(initialState.notificationId)
         }
 

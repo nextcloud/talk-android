@@ -38,7 +38,7 @@ class NotificationUtilsCallDismissalTest {
     @Before
     fun setUp() {
         notificationManager.cancelAll()
-        NotificationUtils.forgetCallNotificationRemovedByServer(SYSTEM_ID)
+        NotificationUtils.forgetCallNotification(SYSTEM_ID)
     }
 
     @Test
@@ -84,8 +84,17 @@ class NotificationUtilsCallDismissalTest {
         NotificationUtils.cancelNotification(context, user, SERVER_ID)
 
         assertTrue(NotificationUtils.isCallNotificationRemovedByServer(SYSTEM_ID))
-        assertTrue(NotificationUtils.forgetCallNotificationRemovedByServer(SYSTEM_ID))
+        NotificationUtils.forgetCallNotification(SYSTEM_ID)
         assertFalse(NotificationUtils.isCallNotificationRemovedByServer(SYSTEM_ID))
+    }
+
+    @Test
+    fun declinedOrAnsweredCallIsRememberedUntilTheCallIsOver() {
+        NotificationUtils.markCallNotificationHandledByUser(SYSTEM_ID)
+
+        assertTrue(NotificationUtils.isCallNotificationHandledByUser(SYSTEM_ID))
+        NotificationUtils.forgetCallNotification(SYSTEM_ID)
+        assertFalse(NotificationUtils.isCallNotificationHandledByUser(SYSTEM_ID))
     }
 
     @Test

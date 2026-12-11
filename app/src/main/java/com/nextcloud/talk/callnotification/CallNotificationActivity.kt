@@ -262,7 +262,10 @@ class CallNotificationActivity : CallBaseActivity() {
     }
 
     private fun dismissCallNotification() {
-        notificationTimestamp?.let { NotificationManagerCompat.from(context).cancel(it) }
+        notificationTimestamp?.let {
+            NotificationUtils.markCallNotificationHandledByUser(it)
+            NotificationManagerCompat.from(context).cancel(it)
+        }
     }
 
     public override fun onDestroy() {

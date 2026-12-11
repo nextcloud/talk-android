@@ -60,6 +60,7 @@ object NotificationUtils {
     const val CALL_NOTIFICATION_TIMEOUT_MS = 90_000L
 
     private val callNotificationsRemovedByServer: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val callNotificationsHandledByUser: MutableSet<Int> = ConcurrentHashMap.newKeySet()
     const val DEFAULT_MESSAGE_RINGTONE_URI =
         "android.resource://" + BuildConfig.APPLICATION_ID + "/raw/librem_by_feandesign_message"
 
@@ -418,9 +419,21 @@ object NotificationUtils {
     fun isCallNotificationRemovedByServer(notificationId: Int): Boolean =
         notificationId in callNotificationsRemovedByServer
 
-    /** Like [isCallNotificationRemovedByServer], and forgets [notificationId] once the call is over. */
-    fun forgetCallNotificationRemovedByServer(notificationId: Int): Boolean =
+    /**
+     * The user declined or answered the call of the ringing notification [notificationId]. Unlike the notification
+     * itself, which is gone at once, this lets a worker that is about to post it again tell that it must not ring.
+     */
+    fun markCallNotificationHandledByUser(notificationId: Int) {
+        callNotificationsHandledByUser.add(notificationId)
+    }
+
+    fun isCallNotificationHandledByUser(notificationId: Int): Boolean = notificationId in callNotificationsHandledByUser
+
+    /** Forgets what ended the ring of the call notification [notificationId], once the call is over. */
+    fun forgetCallNotification(notificationId: Int) {
         callNotificationsRemovedByServer.remove(notificationId)
+        callNotificationsHandledByUser.remove(notificationId)
+    }
 
     fun findNotificationForRoom(
         context: Context?,

@@ -303,6 +303,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                 } else {
                     // declined, answered or deleted while the server was asked: do not ring again
                     Log.d(TAG, "Call notification is gone, not showing it again")
+                    NotificationUtils.forgetCallNotification(pushMessage.timestamp.toInt())
                 }
             }
 
@@ -370,6 +371,12 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             room = fetchRoom(userBeingCalled, roomToken)
         }
         return room
+    }
+
+    private fun isCallNotificationShown(): Boolean {
+        val notificationId = pushMessage.timestamp.toInt()
+        return NotificationUtils.isNotificationVisible(context, notificationId) &&
+            !NotificationUtils.isCallNotificationHandledByUser(notificationId)
     }
 
     /** Whether the call still rings on this device, also when its notification can't be shown at all. */
@@ -482,10 +489,16 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         ).build()
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
 
-        if (onlyIfStillShown && !NotificationUtils.isNotificationVisible(context, pushMessage.timestamp.toInt())) {
+        val notificationId = pushMessage.timestamp.toInt()
+        if (onlyIfStillShown && !isCallNotificationShown()) {
             return null
         }
-        sendNotification(pushMessage.timestamp.toInt(), notification)
+        sendNotification(notificationId, notification)
+        // the user may have declined or answered right before it was posted again: it must not ring then
+        if (onlyIfStillShown && NotificationUtils.isCallNotificationHandledByUser(notificationId)) {
+            removeNotification(notificationId)
+            return null
+        }
 
         return CallActions(answer = primaryAnswerIntent, decline = declinePendingIntent)
     }
@@ -1377,7 +1390,8 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             }
             isWithdrawn = true
             isCallWaitingForUser = false
-            val isRemovedByServer = NotificationUtils.forgetCallNotificationRemovedByServer(notificationId)
+            val isRemovedByServer = NotificationUtils.isCallNotificationRemovedByServer(notificationId)
+            NotificationUtils.forgetCallNotification(notificationId)
             // the user picked up via Telecom, so the call was not missed
             if (reportMissed && !telecomManager.isAnsweredNotTakenOver(telecomRegistrationId)) {
                 showMissedCallNotification(conversation.displayName, requireRingingCall = !isRemovedByServer)
