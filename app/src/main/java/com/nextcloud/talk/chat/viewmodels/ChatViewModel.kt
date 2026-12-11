@@ -30,6 +30,9 @@ import com.nextcloud.talk.BuildConfig
 import com.nextcloud.talk.R
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.arbitrarystorage.ArbitraryStorageManager
+import com.nextcloud.talk.chat.RecordInputMode
+import com.nextcloud.talk.chat.releasesVideoAudioFocusOnClear
+import com.nextcloud.talk.chat.VideoMessageRecorder
 import com.nextcloud.talk.chat.data.ChatMessageRepository
 import com.nextcloud.talk.chat.data.LinkPreviewCache
 import com.nextcloud.talk.chat.data.io.AudioFocusRequestManager
@@ -510,13 +513,6 @@ class ChatViewModel @AssistedInject constructor(
         // A stopped chat keeps a voice recording running: it ends when the chat is left (onCleared) or by
         // interruptAudioRecording, not when a rotation or another Talk screen like the media viewer covers the chat.
         chatRepository.handleOnStop()
-    }
-
-    override fun onCleared() {
-        // the recording can not be shown again once the chat is gone
-        if (mediaRecorderManager.mediaRecorderState == MediaRecorderManager.MediaRecorderState.RECORDING) {
-            stopAndDiscardAudioRecording()
-        }
     }
 
     /**
@@ -2423,6 +2419,7 @@ class ChatViewModel @AssistedInject constructor(
     private fun reactionLockFor(messageId: Int): Mutex = reactionLocks.getOrPut(messageId) { Mutex() }
 
     fun startAudioRecording(context: Context, currentConversation: ConversationModel) {
+        activeRecordingMode = RecordInputMode.VOICE
         audioFocusRequestManager.audioFocusRequest(true) {
             Log.d(TAG, "Recording Started")
             mediaRecorderManager.start(context, currentConversation, onSilenced = ::interruptAudioRecording)
@@ -2459,6 +2456,73 @@ class ChatViewModel @AssistedInject constructor(
                 displayName = displayName
             )
         }
+    }
+
+    private var storedRecordInputMode: RecordInputMode? = null
+
+    /**
+     * What the record button records while held. Persisted, so the choice survives leaving the chat.
+     */
+    val recordInputMode: RecordInputMode
+        get() = storedRecordInputMode
+            ?: RecordInputMode.fromVideoFlag(appPreferences.videoRecordMode).also { storedRecordInputMode = it }
+
+    /**
+     * What the recording that is currently in progress (or was last started) records.
+     */
+    var activeRecordingMode: RecordInputMode = RecordInputMode.VOICE
+        private set
+
+    fun toggleRecordInputMode(): RecordInputMode {
+        val newMode = recordInputMode.toggled()
+        storedRecordInputMode = newMode
+        appPreferences.videoRecordMode = newMode == RecordInputMode.VIDEO
+        return newMode
+    }
+
+    /**
+     * @return true if the audio focus was granted and the recording state was set
+     */
+    fun onVideoRecordingStarted(): Boolean {
+        activeRecordingMode = RecordInputMode.VIDEO
+        var granted = false
+        audioFocusRequestManager.audioFocusRequest(true) {
+            granted = true
+            _getVoiceRecordingInProgress.value = true
+        }
+        return granted
+    }
+
+    private var videoRecorder: VideoMessageRecorder? = null
+
+    /**
+     * The recorder of the video messages of this room. It lives here, not in the activity, so that it survives the
+     * recreation of the activity like the voice recorder does.
+     */
+    fun videoMessageRecorder(context: Context): VideoMessageRecorder =
+        videoRecorder ?: VideoMessageRecorder(context).also { videoRecorder = it }
+
+    val activeVideoMessageRecorder: VideoMessageRecorder?
+        get() = videoRecorder
+
+    override fun onCleared() {
+        // the recording can not be shown again once the chat is gone
+        if (mediaRecorderManager.mediaRecorderState == MediaRecorderManager.MediaRecorderState.RECORDING) {
+            stopAndDiscardAudioRecording()
+        }
+        videoRecorder?.let {
+            // the released recorder reports nothing, so nobody else gives the audio focus back
+            if (releasesVideoAudioFocusOnClear(activeRecordingMode, _getVoiceRecordingInProgress.value == true)) {
+                onVideoRecordingEnded()
+            }
+            it.release()
+        }
+        videoRecorder = null
+    }
+
+    fun onVideoRecordingEnded() {
+        audioFocusRequestManager.audioFocusRequest(false) {}
+        _getVoiceRecordingInProgress.value = false
     }
 
     fun stopAndDiscardAudioRecording() {
