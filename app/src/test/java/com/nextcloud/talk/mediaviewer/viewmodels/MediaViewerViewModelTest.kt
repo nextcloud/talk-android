@@ -8,6 +8,8 @@
 package com.nextcloud.talk.mediaviewer.viewmodels
 
 import com.nextcloud.talk.application.NextcloudTalkApplication
+import com.nextcloud.talk.data.database.dao.ChatMessagesDao
+import com.nextcloud.talk.conversationlist.data.OfflineConversationsRepository
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.mediaviewer.model.MediaViewerItem
 import com.nextcloud.talk.shareditems.model.SharedFileItem
@@ -15,9 +17,11 @@ import com.nextcloud.talk.shareditems.model.SharedItemType
 import com.nextcloud.talk.shareditems.model.SharedItems
 import com.nextcloud.talk.shareditems.repositories.SharedItemsRepository
 import com.nextcloud.talk.utils.FileUtils
+import com.nextcloud.talk.data.network.NetworkMonitor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -43,7 +47,11 @@ class MediaViewerViewModelTest {
     val cacheDir = TemporaryFolder()
 
     private val repository: SharedItemsRepository = mock()
-    private val viewModel = MediaViewerViewModel(repository)
+    private val chatMessagesDao: ChatMessagesDao = mock()
+    private val conversationsRepository: OfflineConversationsRepository = mock()
+    private val networkMonitor: NetworkMonitor = mock()
+    private val viewModel =
+        MediaViewerViewModel(repository, chatMessagesDao, conversationsRepository, networkMonitor)
     private var previousApplication: NextcloudTalkApplication? = null
 
     // the setter of the singleton is protected: only the real application sets it
@@ -54,6 +62,7 @@ class MediaViewerViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        whenever(networkMonitor.isOnline).thenReturn(MutableStateFlow(true))
         previousApplication = sharedApplicationField.get(null) as NextcloudTalkApplication?
         val application = mock<NextcloudTalkApplication>()
         whenever(application.cacheDir).thenReturn(cacheDir.root)
