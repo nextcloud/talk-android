@@ -140,6 +140,9 @@
     <string name="nc_connecting_call">连接中……</string>
     <string name="nc_contact_chat_start">起点</string>
     <string name="nc_contacts_done">完成</string>
+    <string name="nc_contacts_section_emails">邮箱地址</string>
+    <string name="nc_contacts_section_groups">群组</string>
+    <string name="nc_contacts_section_teams">团队</string>
     <string name="nc_conversation_description">对话描述</string>
     <string name="nc_conversation_menu_conversation_go_to_file">前往文件</string>
     <string name="nc_conversation_menu_conversation_info">对话信息</string>
@@ -190,6 +193,7 @@
     <string name="nc_dialog_save_to_storage_no">否</string>
     <string name="nc_dialog_save_to_storage_title">保存到存储空间中？</string>
     <string name="nc_dialog_save_to_storage_yes">是</string>
+    <string name="nc_discard">丢弃</string>
     <string name="nc_display_name_not_fetched">无法获取显示名，中止</string>
     <string name="nc_display_name_not_stored">无法储存显示名称，正在终止</string>
     <string name="nc_edit_icon">编辑</string>
@@ -323,6 +327,7 @@
     <string name="nc_remove_from_favorites">取消收藏</string>
     <string name="nc_remove_group_and_members">移除群组和成员</string>
     <string name="nc_remove_participant">移除参与者</string>
+    <string name="nc_remove_participant_named">移除 %1$s</string>
     <string name="nc_remove_team_and_members">移除团队和成员</string>
     <string name="nc_rename">重命名对话</string>
     <string name="nc_rename_confirm">重命名</string>

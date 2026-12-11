@@ -223,6 +223,9 @@
     <string name="nc_contact_chat_start_message">Je hebt nog geen gesprek met %1$s. Als je er een start, komt het in de gesprekkenlijst van jullie allebei.</string>
     <string name="nc_contact_chat_start_title">Gesprek starten?</string>
     <string name="nc_contacts_done">Gereed</string>
+    <string name="nc_contacts_section_emails">E-mail adressen</string>
+    <string name="nc_contacts_section_groups">Groepen</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Sommige deelnemers kunnen niet worden toegevoegd</string>
     <string name="nc_conversation_created_invalid_participants_named">Deze deelnemers kunnen niet worden toegevoegd: %1$s</string>
     <string name="nc_conversation_created_public">Gasten kunnen via de link aan dit gesprek deelnemen. Deel de link nu of later via de gespreksinstellingen.</string>
@@ -301,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">Nee</string>
     <string name="nc_dialog_save_to_storage_title">Opslaan naar opslag?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Weggooien</string>
     <string name="nc_display_name_not_fetched">Weergavenaam kan niet worden opgehaald, afgebroken</string>
     <string name="nc_display_name_not_stored">Kon weergavenaam niet opslaan, afbreken</string>
     <string name="nc_draft_prefix">Concept: %1$s</string>
@@ -500,6 +504,7 @@
     <string name="nc_remove_from_favorites">Verwijderen uit favorieten</string>
     <string name="nc_remove_group_and_members">Groep en leden verwijderen</string>
     <string name="nc_remove_participant">Deelnemer verwijderen</string>
+    <string name="nc_remove_participant_named">%1$s verwijderen</string>
     <string name="nc_remove_password">Wachtwoord verwijderen</string>
     <string name="nc_remove_team_and_members">Team en leden verwijderen</string>
     <string name="nc_rename">Gesprek hernoemen</string>
@@ -801,6 +806,7 @@
     <string name="shared_items_poll">Peiling</string>
     <string name="shared_items_recording">Oproepopname</string>
     <string name="shared_items_voice">Stem</string>
+    <string name="show_all_threads">Alle threads tonen</string>
     <string name="show_banned_participants">Geblokkeerde deelnemers weergeven</string>
     <string name="silent_message_hint">Stil bericht</string>
     <string name="starred">Favoriet</string>

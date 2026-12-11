@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">重試播放</string>
     <string name="nc_audio_seek">播放位置</string>
     <string name="nc_biometric_unlock">解鎖 %1$s</string>
+    <string name="nc_bluetooth_permission_hint">要啟用藍牙喇叭，請授予「鄰近裝置」權限。</string>
     <string name="nc_call_button_content_description_answer_video_call">以視訊通話方式接聽</string>
     <string name="nc_call_button_content_description_answer_voice_only">僅以語音通話方式接聽</string>
     <string name="nc_call_button_content_description_audio_output">變更聲音輸出</string>
@@ -222,6 +223,9 @@
     <string name="nc_contact_chat_start_message">您與 %1$s 尚無對話。開始一則對話後，它便會加入你們兩個的對話清單中。</string>
     <string name="nc_contact_chat_start_title">開始對話？</string>
     <string name="nc_contacts_done">完成</string>
+    <string name="nc_contacts_section_emails">電子郵件地址</string>
+    <string name="nc_contacts_section_groups">群組</string>
+    <string name="nc_contacts_section_teams">團隊</string>
     <string name="nc_conversation_created_invalid_participants">無法新增部份參與者</string>
     <string name="nc_conversation_created_invalid_participants_named">無法新增這些參與者：%1$s</string>
     <string name="nc_conversation_created_public">來賓可透過此連結加入這則對話。您可立即分享，或稍後從對話設定中分享。</string>
@@ -300,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">否</string>
     <string name="nc_dialog_save_to_storage_title">儲存到儲存裝置中？</string>
     <string name="nc_dialog_save_to_storage_yes">是</string>
+    <string name="nc_discard">放棄</string>
     <string name="nc_display_name_not_fetched">無法取得顯示名稱，將停止動作。</string>
     <string name="nc_display_name_not_stored">無法儲存顯示名稱，操作中斷。</string>
     <string name="nc_draft_prefix">草稿：%1$s</string>
@@ -499,6 +504,7 @@
     <string name="nc_remove_from_favorites">取消我的最愛</string>
     <string name="nc_remove_group_and_members">移除群組與成員</string>
     <string name="nc_remove_participant">移除參與者</string>
+    <string name="nc_remove_participant_named">刪除 %1$s</string>
     <string name="nc_remove_password">移除密碼</string>
     <string name="nc_remove_team_and_members">移除團隊與成員</string>
     <string name="nc_rename">重新命名對話</string>
@@ -655,6 +661,7 @@
     <string name="nc_shortcut_created">已建立捷徑</string>
     <string name="nc_show_ecosystem_description">帳號選擇器對話方塊中的 Nextcloud 應用程式建議</string>
     <string name="nc_show_ecosystem_title">顯示應用程式切換器</string>
+    <string name="nc_show_keyboard">顯示鍵盤</string>
     <string name="nc_show_notification_warning_description">通知未正確設定時，顯示一般警告</string>
     <string name="nc_show_notification_warning_title">顯示一般通知警告</string>
     <string name="nc_sort_by">排序</string>
@@ -684,6 +691,7 @@
     <string name="nc_voice_message">音訊訊息</string>
     <string name="nc_voice_message_hold_to_record_info">按住以錄音，放開以傳送</string>
     <string name="nc_voice_message_missing_audio_permission">需要錄音權限</string>
+    <string name="nc_voice_message_record_again">重新錄製</string>
     <string name="nc_voice_message_recording_interrupted">已停止錄製</string>
     <string name="nc_voice_message_slide_to_cancel">« 滑動取消</string>
     <string name="nc_voice_message_stop_recording">停止錄音</string>
@@ -798,6 +806,7 @@
     <string name="shared_items_poll">投票</string>
     <string name="shared_items_recording">通話錄製</string>
     <string name="shared_items_voice">語音</string>
+    <string name="show_all_threads">顯示所有討論串</string>
     <string name="show_banned_participants">顯示已封鎖的參與者</string>
     <string name="silent_message_hint">靜音訊息</string>
     <string name="starred">收藏</string>

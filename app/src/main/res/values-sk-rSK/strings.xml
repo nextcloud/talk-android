@@ -223,6 +223,9 @@
     <string name="nc_contact_chat_start_message">S používateľom %1$s zatiaľ nemáte žiadnu konverzáciu. Po jej začatí sa pridá do zoznamu konverzácií vás oboch.</string>
     <string name="nc_contact_chat_start_title">Začať konverzáciu?</string>
     <string name="nc_contacts_done">Hotovo</string>
+    <string name="nc_contacts_section_emails">E-mailové adresy</string>
+    <string name="nc_contacts_section_groups">Skupiny</string>
+    <string name="nc_contacts_section_teams">Tímy</string>
     <string name="nc_conversation_created_invalid_participants">Niektorých účastníkov sa nepodarilo pridať</string>
     <string name="nc_conversation_created_invalid_participants_named">Títo účastníci nemohli byť pridaní: %1$s</string>
     <string name="nc_conversation_created_public">Hosťovia sa môžu pripojiť k tejto konverzácii pomocou jej odkazu. Zdieľajte ho teraz alebo neskôr v nastaveniach konverzácie.</string>
@@ -301,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">Nie</string>
     <string name="nc_dialog_save_to_storage_title">Uložiť do úložiska?</string>
     <string name="nc_dialog_save_to_storage_yes">Áno</string>
+    <string name="nc_discard">Zahodiť</string>
     <string name="nc_display_name_not_fetched">Zobrazované meno sa nedalo načítať, ruším</string>
     <string name="nc_display_name_not_stored">Nedá sa uložiť zobrazované meno, ruším</string>
     <string name="nc_draft_prefix">Koncept: %1$s</string>
@@ -500,6 +504,7 @@
     <string name="nc_remove_from_favorites">Odstrániť z obľúbených</string>
     <string name="nc_remove_group_and_members">Odobrať skupinu a členov</string>
     <string name="nc_remove_participant">Odobrať účastníka</string>
+    <string name="nc_remove_participant_named">Odstrániť %1$s</string>
     <string name="nc_remove_password">Odobrať heslo</string>
     <string name="nc_remove_team_and_members">Odstrániť tím a členov.</string>
     <string name="nc_rename">Premenovať konverzáciu</string>
@@ -801,6 +806,7 @@
     <string name="shared_items_poll">Anketa</string>
     <string name="shared_items_recording">Nahrávanie hovoru</string>
     <string name="shared_items_voice">Hlas</string>
+    <string name="show_all_threads">Zobraziť všetky vlákna</string>
     <string name="show_banned_participants">Zobraziť zabanovaných účastníkov</string>
     <string name="silent_message_hint">Tichá správa</string>
     <string name="starred">Obľúbené</string>

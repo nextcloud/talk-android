@@ -179,6 +179,9 @@
     <string name="nc_connecting_call">Łączę…</string>
     <string name="nc_contact_chat_start">Start</string>
     <string name="nc_contacts_done">Gotowe</string>
+    <string name="nc_contacts_section_emails">Adresy e-mail</string>
+    <string name="nc_contacts_section_groups">Grupy</string>
+    <string name="nc_contacts_section_teams">Zespoły</string>
     <string name="nc_conversation_description">Opis rozmowy</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Przejdź do pliku</string>
     <string name="nc_conversation_menu_conversation_info">Informacje o rozmowie</string>
@@ -235,6 +238,7 @@
     <string name="nc_dialog_save_to_storage_no">Nie</string>
     <string name="nc_dialog_save_to_storage_title">Zapisać w pamięci?</string>
     <string name="nc_dialog_save_to_storage_yes">Tak</string>
+    <string name="nc_discard">Odrzuć</string>
     <string name="nc_display_name_not_fetched">Nie udało się pobrać nazwy, przerwano żądanie</string>
     <string name="nc_display_name_not_stored">Nie można zapisać wyświetlanej nazwy, przerwano żądanie</string>
     <string name="nc_draft_prefix">Szkic: %1$s</string>
@@ -393,6 +397,7 @@
     <string name="nc_remove_from_favorites">Usuń z ulubionych</string>
     <string name="nc_remove_group_and_members">Usuń grupę i członków</string>
     <string name="nc_remove_participant">Usuń uczestnika</string>
+    <string name="nc_remove_participant_named">Usuń %1$s</string>
     <string name="nc_remove_password">Usuń hasło</string>
     <string name="nc_remove_team_and_members">Usuń zespół i członków</string>
     <string name="nc_rename">Zmień nazwę rozmowy</string>

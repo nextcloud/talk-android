@@ -223,6 +223,8 @@
     <string name="nc_contact_chat_start_message">Sie haben noch keine Unterhaltung mit %1$s geführt. Wenn Sie eine starten, wird sie zur Unterhaltungsliste von beiden hinzugefügt.</string>
     <string name="nc_contact_chat_start_title">Unterhaltung beginnen?</string>
     <string name="nc_contacts_done">Fertig</string>
+    <string name="nc_contacts_section_emails">E-Mail-Adressen</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Einige Teilnehmer konnten nicht hinzugefügt werden</string>
     <string name="nc_conversation_created_invalid_participants_named">Diese Teilnehmer konnten nicht hinzugefügt werden: %1$s</string>
     <string name="nc_conversation_created_public">Gäste können über den Link an dieser Unterhaltung teilnehmen. Dies jetzt oder später aus den Unterhaltungseinstellungen heraus teilen.</string>
@@ -500,6 +502,7 @@
     <string name="nc_remove_from_favorites">Von Favoriten entfernen</string>
     <string name="nc_remove_group_and_members">Gruppe und Mitglieder entfernen</string>
     <string name="nc_remove_participant">Teilnehmer entfernen</string>
+    <string name="nc_remove_participant_named">%1$s entfernen</string>
     <string name="nc_remove_password">Passwort entfernen</string>
     <string name="nc_remove_team_and_members">Team und Mitglieder entfernen</string>
     <string name="nc_rename">Unterhaltung umbenennen</string>
@@ -793,7 +796,7 @@
     <string name="set">Setzen</string>
     <string name="set_avatar_from_camera">Avatar mit der Kamera setzen</string>
     <string name="set_status_message">Statusnachricht setzen</string>
-    <string name="share">Freigabe</string>
+    <string name="share">Teilen</string>
     <string name="shared_items_audio">Audio</string>
     <string name="shared_items_file">Datei</string>
     <string name="shared_items_media">Medien</string>
@@ -801,6 +804,7 @@
     <string name="shared_items_poll">Umfrage</string>
     <string name="shared_items_recording">Anrufaufnahmen</string>
     <string name="shared_items_voice">Sprachnachrichten</string>
+    <string name="show_all_threads">Alle Themen anzeigen</string>
     <string name="show_banned_participants">Gesperrte Teilnehmer anzeigen</string>
     <string name="silent_message_hint">Stille Nachricht</string>
     <string name="starred">Favorit</string>

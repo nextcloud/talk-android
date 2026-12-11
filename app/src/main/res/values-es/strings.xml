@@ -168,6 +168,7 @@
     <string name="nc_connecting_call">Conectando …</string>
     <string name="nc_contact_chat_start">Iniciar</string>
     <string name="nc_contacts_done">Hecho</string>
+    <string name="nc_contacts_section_teams">Equipos</string>
     <string name="nc_conversation_description">Descripción de la conversación</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Ir al archivo</string>
     <string name="nc_conversation_menu_conversation_info">Información de la conversación</string>
@@ -223,6 +224,7 @@
     <string name="nc_dialog_save_to_storage_no">No</string>
     <string name="nc_dialog_save_to_storage_title">¿Guardar al almacenamiento?</string>
     <string name="nc_dialog_save_to_storage_yes">Sí</string>
+    <string name="nc_discard">Descartar</string>
     <string name="nc_display_name_not_fetched">Nombre para mostrar no pudo ser obtenido, abortando</string>
     <string name="nc_display_name_not_stored">No se ha podido almacenar el nombre para mostrar. Abortando</string>
     <string name="nc_edit_icon">Editar</string>
@@ -378,6 +380,7 @@
     <string name="nc_remove_from_favorites">Eliminar de favoritos</string>
     <string name="nc_remove_group_and_members">Eliminar grupo y miembros</string>
     <string name="nc_remove_participant">Eliminar participante</string>
+    <string name="nc_remove_participant_named">Eliminar %1$s</string>
     <string name="nc_remove_password">Quitar Contraseña</string>
     <string name="nc_remove_team_and_members">Eliminar equipo y miembros</string>
     <string name="nc_rename">Renombrar conversación</string>

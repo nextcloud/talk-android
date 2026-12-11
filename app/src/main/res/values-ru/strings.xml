@@ -223,6 +223,9 @@
     <string name="nc_contact_chat_start_message">Вы ещё не общались с %1$s. Новое обсуждение будет добавлено в список у обоих участников.</string>
     <string name="nc_contact_chat_start_title">Начать обсуждение?</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_emails">Адреса электронной почты</string>
+    <string name="nc_contacts_section_groups">Группы</string>
+    <string name="nc_contacts_section_teams">Команды</string>
     <string name="nc_conversation_created_invalid_participants">Не удалось добавить некоторых участников</string>
     <string name="nc_conversation_created_invalid_participants_named">Не удалось добавить этих участников: %1$s</string>
     <string name="nc_conversation_created_public">Гости могут присоединиться к обсуждению по ссылке. Поделитесь ею сейчас или позже в настройках обсуждения.</string>
@@ -301,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">Нет</string>
     <string name="nc_dialog_save_to_storage_title">Сохранить в хранилище?</string>
     <string name="nc_dialog_save_to_storage_yes">Да</string>
+    <string name="nc_discard">Не сохранять</string>
     <string name="nc_display_name_not_fetched">Не удалось получить отображаемое имя</string>
     <string name="nc_display_name_not_stored">Не удалось сохранить отображаемое имя</string>
     <string name="nc_draft_prefix">Черновик: %1$s</string>
@@ -500,6 +504,7 @@
     <string name="nc_remove_from_favorites">Удалить из избранного</string>
     <string name="nc_remove_group_and_members">Удалить группу и её участников</string>
     <string name="nc_remove_participant">Удалить участника</string>
+    <string name="nc_remove_participant_named">Удалить %1$s</string>
     <string name="nc_remove_password">Удалить пароль</string>
     <string name="nc_remove_team_and_members">Удалить команду и её участников</string>
     <string name="nc_rename">Переименовать обсуждение</string>
@@ -801,6 +806,7 @@
     <string name="shared_items_poll">Опрос</string>
     <string name="shared_items_recording">Запись звонка</string>
     <string name="shared_items_voice">Голосовые сообщения</string>
+    <string name="show_all_threads">Показать все темы</string>
     <string name="show_banned_participants">Показать заблокированных участников</string>
     <string name="silent_message_hint">Беззвучное сообщение</string>
     <string name="starred">Избранное</string>

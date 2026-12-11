@@ -166,6 +166,9 @@
     <string name="nc_connecting_call">Conectando…</string>
     <string name="nc_contact_chat_start">Iniciar</string>
     <string name="nc_contacts_done">Feito</string>
+    <string name="nc_contacts_section_emails">Enderezos de correo</string>
+    <string name="nc_contacts_section_groups">Grupos</string>
+    <string name="nc_contacts_section_teams">Equipos</string>
     <string name="nc_conversation_description">Descrición da conversa</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Ir ao ficheiro</string>
     <string name="nc_conversation_menu_conversation_info">Información da conversa</string>
@@ -221,6 +224,7 @@
     <string name="nc_dialog_save_to_storage_no">Non</string>
     <string name="nc_dialog_save_to_storage_title">Quere gardalo no almacenamento?</string>
     <string name="nc_dialog_save_to_storage_yes">Si</string>
+    <string name="nc_discard">Desbotar</string>
     <string name="nc_display_name_not_fetched">Non foi posíbel recuperar o nome para amosar, interrompendo</string>
     <string name="nc_display_name_not_stored">Non foi posíbel almacenar o nome para amosar, interrompendo</string>
     <string name="nc_edit_icon">Editar</string>
@@ -378,6 +382,7 @@
     <string name="nc_remove_from_favorites">Retirar de favoritos</string>
     <string name="nc_remove_group_and_members">Retirar grupo e membros</string>
     <string name="nc_remove_participant">Retirar participante</string>
+    <string name="nc_remove_participant_named">Retirar %1$s</string>
     <string name="nc_remove_password">Retirar o contrasinal</string>
     <string name="nc_remove_team_and_members">Retirar equipo e membros</string>
     <string name="nc_rename">Cambiar o nome da conversa</string>

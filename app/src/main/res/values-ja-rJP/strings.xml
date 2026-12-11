@@ -144,6 +144,9 @@
     <string name="nc_connecting_call">接続中 …</string>
     <string name="nc_contact_chat_start">開始する</string>
     <string name="nc_contacts_done">完了</string>
+    <string name="nc_contacts_section_emails">メールアドレス</string>
+    <string name="nc_contacts_section_groups">グループ</string>
+    <string name="nc_contacts_section_teams">チーム</string>
     <string name="nc_conversation_description">会話概要</string>
     <string name="nc_conversation_menu_conversation_go_to_file">ファイルへ移動</string>
     <string name="nc_conversation_menu_conversation_info">会話情報</string>
@@ -198,6 +201,7 @@
     <string name="nc_dialog_save_to_storage_no">いいえ</string>
     <string name="nc_dialog_save_to_storage_title">ストレージに保存しますか？</string>
     <string name="nc_dialog_save_to_storage_yes">はい</string>
+    <string name="nc_discard">破棄</string>
     <string name="nc_display_name_not_fetched">表示名を取得できませんでした。</string>
     <string name="nc_display_name_not_stored">表示名を保存できませんでした。</string>
     <string name="nc_edit_icon">編集</string>
@@ -332,6 +336,7 @@
     <string name="nc_remove_from_favorites">お気に入りから削除</string>
     <string name="nc_remove_group_and_members">メンバーとグループを削除</string>
     <string name="nc_remove_participant">参加者を削除</string>
+    <string name="nc_remove_participant_named">%1$sを削除</string>
     <string name="nc_remove_team_and_members">チーム・グループとメンバーを削除</string>
     <string name="nc_rename">会話の名前を変更する</string>
     <string name="nc_rename_confirm">名前を変更</string>

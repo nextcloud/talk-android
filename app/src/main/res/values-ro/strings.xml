@@ -213,6 +213,9 @@
     <string name="nc_connecting_call">Se conectează…</string>
     <string name="nc_contact_chat_start">Plecare</string>
     <string name="nc_contacts_done">Gata</string>
+    <string name="nc_contacts_section_emails">Adrese de e-mail</string>
+    <string name="nc_contacts_section_groups">Grupuri</string>
+    <string name="nc_contacts_section_teams">Echipe</string>
     <string name="nc_conversation_created_invalid_participants">Unii participanți nu au putut fi adăugați</string>
     <string name="nc_conversation_created_invalid_participants_named">Acești participanți nu au putut fi adăugați: %1$s</string>
     <string name="nc_conversation_created_public">Invitații se pot alătura acestei conversații prin linkul ei. Partajează-l acum sau mai târziu din setările conversației.</string>
@@ -288,6 +291,7 @@
     <string name="nc_dialog_save_to_storage_no">Nu</string>
     <string name="nc_dialog_save_to_storage_title">Salvezi în spațiul de stocare?</string>
     <string name="nc_dialog_save_to_storage_yes">Da</string>
+    <string name="nc_discard">Renunță</string>
     <string name="nc_display_name_not_fetched">Numele afișat nu a putut fi preluat, se abandonează</string>
     <string name="nc_display_name_not_stored">Numele afișat nu a putut fi salvat, se abandonează</string>
     <string name="nc_draft_prefix">Schiță: %1$s</string>
@@ -483,6 +487,7 @@
     <string name="nc_remove_from_favorites">Elimină din favorite</string>
     <string name="nc_remove_group_and_members">Elimină grupul și membrii</string>
     <string name="nc_remove_participant">Elimină participantul</string>
+    <string name="nc_remove_participant_named">Elimină %1$s</string>
     <string name="nc_remove_password">Elimină parola</string>
     <string name="nc_remove_team_and_members">Elimină echipa și membrii</string>
     <string name="nc_rename">Redenumește conversația</string>

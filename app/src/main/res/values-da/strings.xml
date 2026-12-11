@@ -223,6 +223,8 @@
     <string name="nc_contact_chat_start_message">Du har endnu ingen samtale med %1$s. Hvis du starter en, bliver den føjet til samtalelisten hos jer begge.</string>
     <string name="nc_contact_chat_start_title">Vil du starte samtalen?</string>
     <string name="nc_contacts_done">Færdig</string>
+    <string name="nc_contacts_section_emails">E-mailadresser</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Nogle deltagere kunne ikke tilføjes</string>
     <string name="nc_conversation_created_invalid_participants_named">Disse deltagere kunne ikke tilføjes: %1$s</string>
     <string name="nc_conversation_created_public">Gæster kan deltage i samtalen via dens link. Del det nu eller senere fra samtaleindstillingerne.</string>
@@ -801,6 +803,7 @@
     <string name="shared_items_poll">Afstemning</string>
     <string name="shared_items_recording">Opkaldsoptagelser</string>
     <string name="shared_items_voice">Talebeskeder</string>
+    <string name="show_all_threads">Vis alle tråde</string>
     <string name="show_banned_participants">Vis udelukkede deltagere</string>
     <string name="silent_message_hint">Lydløs besked</string>
     <string name="starred">Favorit</string>

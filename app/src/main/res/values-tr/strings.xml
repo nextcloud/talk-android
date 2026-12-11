@@ -222,6 +222,9 @@
     <string name="nc_contact_chat_start_message">Henüz %1$s ile bir görüşmeniz yok. Bir görüşme başlatmak onu ikinizin de görüşme listesine ekler.</string>
     <string name="nc_contact_chat_start_title">Görüşme başlatılsın mı?</string>
     <string name="nc_contacts_done">Tamam</string>
+    <string name="nc_contacts_section_emails">E-posta adresleri</string>
+    <string name="nc_contacts_section_groups">Gruplar</string>
+    <string name="nc_contacts_section_teams">Takımlar</string>
     <string name="nc_conversation_created_invalid_participants">Bazı katılımcılar eklenemedi</string>
     <string name="nc_conversation_created_invalid_participants_named">Şu katılımcılar eklenemedi: %1$s</string>
     <string name="nc_conversation_created_public">Konuklar bu görüşmeye bağlantısı ile katılabilir. Şimdi ya da daha sonra konuşma ayarlarından paylaşın.</string>
@@ -300,6 +303,7 @@
     <string name="nc_dialog_save_to_storage_no">Hayır</string>
     <string name="nc_dialog_save_to_storage_title">Depolama alanına kaydedilsin mi?</string>
     <string name="nc_dialog_save_to_storage_yes">Evet</string>
+    <string name="nc_discard">Yok say</string>
     <string name="nc_display_name_not_fetched">Görüntülenecek ad alınamadı, vazgeçiliyor</string>
     <string name="nc_display_name_not_stored">Görüntülenecek ad kaydedilemedi, vazgeçiliyor</string>
     <string name="nc_draft_prefix">Taslak: %1$s</string>
@@ -499,6 +503,7 @@
     <string name="nc_remove_from_favorites">Sık kullanılanlardan kaldır</string>
     <string name="nc_remove_group_and_members">Grup ve üyelerini sil</string>
     <string name="nc_remove_participant">Katılımcıyı çıkar</string>
+    <string name="nc_remove_participant_named">%1$s sil</string>
     <string name="nc_remove_password">Parolayı kaldır</string>
     <string name="nc_remove_team_and_members">Takımı ve üyelerini kaldır</string>
     <string name="nc_rename">Görüşmeyi yeniden adlandır</string>

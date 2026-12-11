@@ -181,6 +181,7 @@
     <string name="nc_connecting_call">در حال اتصال …</string>
     <string name="nc_contact_chat_start">شروع</string>
     <string name="nc_contacts_done">انجام شد</string>
+    <string name="nc_contacts_section_teams">تیم‌ها</string>
     <string name="nc_conversation_description">توضیحات گفتگو</string>
     <string name="nc_conversation_menu_conversation_go_to_file">رفتن به فایل</string>
     <string name="nc_conversation_menu_conversation_info">اطلاعات مکالمه</string>
@@ -237,6 +238,7 @@
     <string name="nc_dialog_save_to_storage_no">خیر</string>
     <string name="nc_dialog_save_to_storage_title">ذخیره در حافظه؟</string>
     <string name="nc_dialog_save_to_storage_yes">بله</string>
+    <string name="nc_discard">لغو تغییرات</string>
     <string name="nc_display_name_not_fetched">امکان دریافت نام وجود ندارد. درحال لغو</string>
     <string name="nc_display_name_not_stored">امکان ذخیره نام وجود ندارد، درحال لغو</string>
     <string name="nc_draft_prefix">پیش‌نویس: %1$s</string>
@@ -409,6 +411,7 @@
     <string name="nc_remove_from_favorites">حذف کردن از مورد علاقه‌ها</string>
     <string name="nc_remove_group_and_members">حذف گروه و اعضا</string>
     <string name="nc_remove_participant">حذف شرکت‌کننده</string>
+    <string name="nc_remove_participant_named">حذف %1$s</string>
     <string name="nc_remove_password">حذف رمز عبور</string>
     <string name="nc_remove_team_and_members">حذف تیم و اعضا</string>
     <string name="nc_rename">تغییر نام مکالمه</string>

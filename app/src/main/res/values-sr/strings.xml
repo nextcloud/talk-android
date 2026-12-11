@@ -165,6 +165,9 @@
     <string name="nc_connecting_call">Повезивање ..</string>
     <string name="nc_contact_chat_start">Почетак</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_emails">И-мејл адресе</string>
+    <string name="nc_contacts_section_groups">Групе</string>
+    <string name="nc_contacts_section_teams">Тимови</string>
     <string name="nc_conversation_description">Опис разговора</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Иди на фајл</string>
     <string name="nc_conversation_menu_conversation_info">Информације о разговору</string>
@@ -219,6 +222,7 @@
     <string name="nc_dialog_save_to_storage_no">Не</string>
     <string name="nc_dialog_save_to_storage_title">Да сачувам на складиште?`</string>
     <string name="nc_dialog_save_to_storage_yes">Да</string>
+    <string name="nc_discard">Одбаци</string>
     <string name="nc_display_name_not_fetched">Име за приказ се не може добавити. Прекидам</string>
     <string name="nc_display_name_not_stored">Не могу да сачувам име за приказ. Прекидам</string>
     <string name="nc_edit_icon">Измени</string>
@@ -369,6 +373,7 @@
     <string name="nc_remove_from_favorites">Уклони из омиљених</string>
     <string name="nc_remove_group_and_members">Уклони групу и чланове</string>
     <string name="nc_remove_participant">Уклони учесника</string>
+    <string name="nc_remove_participant_named">Уклони %1$s</string>
     <string name="nc_remove_password">Уклони лозинку</string>
     <string name="nc_remove_team_and_members">Уклони тим и чланове</string>
     <string name="nc_rename">Преименуј разговор</string>

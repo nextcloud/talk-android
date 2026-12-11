@@ -223,6 +223,8 @@
     <string name="nc_contact_chat_start_message">Sul pole kasutajaga „%1$s“ veel ühtegi vestlust. Sellise loomine lisab ta mõlema kasutaja vestluste loendisse.</string>
     <string name="nc_contact_chat_start_title">Kas alustad vestlust?</string>
     <string name="nc_contacts_done">Valmis</string>
+    <string name="nc_contacts_section_emails">E-posti aadressid</string>
+    <string name="nc_contacts_section_teams">Tiimid</string>
     <string name="nc_conversation_created_invalid_participants">Mõnede osalejate lisamine ei õnnestunud</string>
     <string name="nc_conversation_created_invalid_participants_named">Nende osalejate lisamine ei õnnestunud: %1$s</string>
     <string name="nc_conversation_created_public">Külalised saavad vestlusega liituda tema lingi alusel. Võid linki jagada kohe või teha seda hiljem vestluse seadistusest.</string>
@@ -301,6 +303,7 @@
     <string name="nc_dialog_save_to_storage_no">Ei</string>
     <string name="nc_dialog_save_to_storage_title">Kas salvestame andmeruumi?</string>
     <string name="nc_dialog_save_to_storage_yes">Jah</string>
+    <string name="nc_discard">Loobu</string>
     <string name="nc_display_name_not_fetched">Kuvatavat nime ei õnnestunud laadida, katkestan</string>
     <string name="nc_display_name_not_stored">Kuvatavat nime ei õnnestunud salvestad, katkestan</string>
     <string name="nc_draft_prefix">Kavand: %1$s</string>
@@ -407,7 +410,7 @@
     <string name="nc_media_quality_original_hint">Algse kvaliteediga saatmisel kulub rohkem ribalaiust.</string>
     <string name="nc_media_quality_reduced">Vähendatud kvaliteet</string>
     <string name="nc_meeting_ended">Kohtumine on lõppenud</string>
-    <string name="nc_mention_everyone">Igaüks</string>
+    <string name="nc_mention_everyone">Kõik</string>
     <string name="nc_message_failed">Sõnumi saatmine ei õnnestu</string>
     <string name="nc_message_failed_to_send">Sõnumi saatmine ei õnnestunud:</string>
     <string name="nc_message_not_added_to_notes">Sõnumi lisamine märkmetesse ei õnnestunud</string>
@@ -500,6 +503,7 @@
     <string name="nc_remove_from_favorites">Eemalda lemmikutest</string>
     <string name="nc_remove_group_and_members">Eemalda gruppe ja liikmeid</string>
     <string name="nc_remove_participant">Eemalda osalejaid</string>
+    <string name="nc_remove_participant_named">Eemalda fail: „%1$s“</string>
     <string name="nc_remove_password">Eemalda salasõna</string>
     <string name="nc_remove_team_and_members">Eemalda tiim ja liikmed</string>
     <string name="nc_rename">Muuda vestluse nime</string>
@@ -656,6 +660,7 @@
     <string name="nc_shortcut_created">Otselink on lisatud</string>
     <string name="nc_show_ecosystem_description">Nextcloudi rakenduste soovitused kasutajakonto valimisvaates</string>
     <string name="nc_show_ecosystem_title">Näita rakenduste vahetajat</string>
+    <string name="nc_show_keyboard">Näita klahvistikku</string>
     <string name="nc_show_notification_warning_description">Näita tavalist hoiatust, kui teavitused pole korrektselt seadistatud</string>
     <string name="nc_show_notification_warning_title">Näita tavalist teavituse hoiatust</string>
     <string name="nc_sort_by">Järjestuse alus</string>
@@ -685,6 +690,7 @@
     <string name="nc_voice_message">Häälsõnum</string>
     <string name="nc_voice_message_hold_to_record_info">Salvestamiseks hoia nupp all ja saatmiseks vabasta nupp</string>
     <string name="nc_voice_message_missing_audio_permission">Vajalikud on õigused heli salvestamiseks</string>
+    <string name="nc_voice_message_record_again">Salvesta uuesti</string>
     <string name="nc_voice_message_recording_interrupted">Salvestamine lõppes</string>
     <string name="nc_voice_message_slide_to_cancel">« Katkestamiseks viipa</string>
     <string name="nc_voice_message_stop_recording">Lõpeta salvestamine</string>
@@ -799,6 +805,7 @@
     <string name="shared_items_poll">Küsitlus</string>
     <string name="shared_items_recording">Kõnesalvestus</string>
     <string name="shared_items_voice">Hääl</string>
+    <string name="show_all_threads">Näita kõiki jutulõngu</string>
     <string name="show_banned_participants">Näita suhtluskeelu saanud osalejaid</string>
     <string name="silent_message_hint">Vaikne sõnum</string>
     <string name="starred">Lemmik</string>
