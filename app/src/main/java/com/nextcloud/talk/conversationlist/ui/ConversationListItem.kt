@@ -74,8 +74,12 @@ import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.ui.StatusDrawable
 import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
+import com.nextcloud.talk.utils.DateUtils as TalkDateUtils
 import com.nextcloud.talk.utils.DisplayUtils
 import com.nextcloud.talk.utils.SpreedFeatures
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 private const val AVATAR_SIZE_DP = 48
 private const val FAVORITE_OVERLAY_SIZE_DP = 16
@@ -88,6 +92,12 @@ private const val ICON_MSG_SPACING_DP = 2
 private const val THREAD_ICON_ID = "threadIcon"
 private const val THREAD_ICON_SIZE_SP = 14
 private const val MILLIS_PER_SECOND = 1_000L
+
+/** The start of the meeting [model] was created for, when it starts at [nowSeconds] or later; otherwise null. */
+internal fun futureMeetingStart(model: ConversationModel, nowSeconds: Long): ZonedDateTime? =
+    model.objectId.substringBefore("#").toLongOrNull()
+        ?.takeIf { model.objectType == ConversationEnums.ObjectType.EVENT && it >= nowSeconds }
+        ?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()) }
 
 /** Groups the tap callbacks for [ConversationListItem] to keep the parameter count low. */
 data class ConversationListItemCallbacks(val onClick: () -> Unit, val onLongClick: () -> Unit)
@@ -162,14 +172,26 @@ private fun RowScope.FullContent(
     chatMessage: ChatMessage?,
     searchQuery: String = ""
 ) {
+    val context = LocalContext.current
+    val meetingStart = remember(model.objectType, model.objectId) {
+        futureMeetingStart(model, System.currentTimeMillis() / MILLIS_PER_SECOND)?.let {
+            TalkDateUtils(context).getStringForMeetingStartDateTime(it, ZonedDateTime.now())
+        }
+    }
     Column(modifier = Modifier.weight(1f)) {
-        ConversationNameRow(model = model, chatMessage = chatMessage, searchQuery = searchQuery)
+        ConversationNameRow(
+            model = model,
+            chatMessage = chatMessage,
+            searchQuery = searchQuery,
+            showDate = meetingStart == null
+        )
         Spacer(Modifier.height(4.dp))
         ConversationLastMessageRow(
             model = model,
             currentUser = currentUser,
             chatMessage = chatMessage,
-            searchQuery = searchQuery
+            searchQuery = searchQuery,
+            meetingStart = meetingStart
         )
     }
 }
@@ -319,9 +341,14 @@ private fun PublicBadgeOverlay(model: ConversationModel, modifier: Modifier = Mo
 }
 
 @Composable
-private fun ConversationNameRow(model: ConversationModel, chatMessage: ChatMessage?, searchQuery: String = "") {
+private fun ConversationNameRow(
+    model: ConversationModel,
+    chatMessage: ChatMessage?,
+    searchQuery: String = "",
+    showDate: Boolean = true
+) {
     val hasDraft = model.messageDraft?.messageText?.isNotBlank() == true
-    val showDate = chatMessage != null || hasDraft
+    val isDateShown = showDate && (chatMessage != null || hasDraft)
     val primaryColor = MaterialTheme.colorScheme.primary
 
     Row(
@@ -337,7 +364,7 @@ private fun ConversationNameRow(model: ConversationModel, chatMessage: ChatMessa
             fontWeight = if (model.unreadMessages > 0) FontWeight.Bold else FontWeight.Normal,
             color = colorResource(R.color.conversation_item_header)
         )
-        if (showDate) {
+        if (isDateShown) {
             Spacer(Modifier.width(4.dp))
             val dateText = remember(model.lastActivity) {
                 if (model.lastActivity > 0L) {
@@ -366,7 +393,8 @@ private fun ConversationLastMessageRow(
     model: ConversationModel,
     currentUser: User,
     chatMessage: ChatMessage?,
-    searchQuery: String = ""
+    searchQuery: String = "",
+    meetingStart: String? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -377,7 +405,8 @@ private fun ConversationLastMessageRow(
             currentUser = currentUser,
             chatMessage = chatMessage,
             searchQuery = searchQuery,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            meetingStart = meetingStart
         )
         Spacer(Modifier.width(4.dp))
         UnreadBubble(model = model, currentUser = currentUser)
@@ -403,7 +432,8 @@ private fun LastMessageContent(
     currentUser: User,
     chatMessage: ChatMessage?,
     modifier: Modifier = Modifier,
-    searchQuery: String = ""
+    searchQuery: String = "",
+    meetingStart: String? = null
 ) {
     val isBold = model.unreadMessages > 0
     val fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal
@@ -425,6 +455,19 @@ private fun LastMessageContent(
         }
         Text(
             text = annotated,
+            modifier = modifier,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = fontWeight,
+            color = colorResource(R.color.textColorMaxContrast)
+        )
+        return
+    }
+
+    if (meetingStart != null) {
+        Text(
+            text = meetingStart,
             modifier = modifier,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
