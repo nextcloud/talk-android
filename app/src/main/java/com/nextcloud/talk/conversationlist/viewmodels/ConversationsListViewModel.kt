@@ -38,6 +38,7 @@ import com.nextcloud.talk.repositories.unifiedsearch.UnifiedSearchRepository
 import com.nextcloud.talk.threadsoverview.data.ThreadsRepository
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.DEFAULT
+import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.EVENT
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.MENTION
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.UNREAD
 import com.nextcloud.talk.users.UserManager
@@ -245,7 +246,7 @@ class ConversationsListViewModel @AssistedInject constructor(
     private var areMessagesLoaded = false
 
     private val _filterStateFlow = MutableStateFlow<Map<String, Boolean>>(
-        mapOf(MENTION to false, UNREAD to false, ARCHIVE to false, DEFAULT to true)
+        mapOf(MENTION to false, UNREAD to false, ARCHIVE to false, EVENT to false, DEFAULT to true)
     )
     val filterStateFlow: StateFlow<Map<String, Boolean>> = _filterStateFlow.asStateFlow()
 
@@ -370,10 +371,13 @@ class ConversationsListViewModel @AssistedInject constructor(
                 .blockingGet()?.value == "true"
             val archive = arbitraryStorageManager.getStorageSetting(accountId, ARCHIVE, "")
                 .blockingGet()?.value == "true"
+            val event = arbitraryStorageManager.getStorageSetting(accountId, EVENT, "")
+                .blockingGet()?.value == "true"
             _filterStateFlow.value = mapOf(
                 MENTION to mention,
                 UNREAD to unread,
                 ARCHIVE to archive,
+                EVENT to event,
                 DEFAULT to true
             )
         }
@@ -930,7 +934,7 @@ class ConversationsListViewModel @AssistedInject constructor(
     }
 
     /**
-     * Applies the hidden-room/lobby rules and the current filter chips (mention/unread/archive),
+     * Applies the hidden-room/lobby rules and the current filter chips (mention/unread/meetings/archive),
      * but not the tag filter. Shared by [buildConversationListEntries] and [visibleRoomsFlow] so
      * that both the list content and the tag-chip visibility agree on what "visible" means.
      */
@@ -942,7 +946,8 @@ class ConversationsListViewModel @AssistedInject constructor(
     ): List<ConversationModel> {
         val hasFilterEnabled = filterState[MENTION] == true ||
             filterState[UNREAD] == true ||
-            filterState[ARCHIVE] == true
+            filterState[ARCHIVE] == true ||
+            filterState[EVENT] == true
 
         var filtered = rooms
             .filter { it.token !in excludedTokens }
@@ -979,6 +984,7 @@ class ConversationsListViewModel @AssistedInject constructor(
                                 (conversation.unreadMessages > 0)
                             )
                     UNREAD -> result = result && (conversation.unreadMessages > 0)
+                    EVENT -> result = result && conversation.objectType == ConversationEnums.ObjectType.EVENT
                     DEFAULT -> result = if (filterState[ARCHIVE] == true) {
                         result && conversation.hasArchived
                     } else {
