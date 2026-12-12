@@ -223,7 +223,7 @@
     <string name="nc_contact_chat_start_message">Je hebt nog geen gesprek met %1$s. Als je er een start, komt het in de gesprekkenlijst van jullie allebei.</string>
     <string name="nc_contact_chat_start_title">Gesprek starten?</string>
     <string name="nc_contacts_done">Gereed</string>
-    <string name="nc_contacts_section_emails">E-mail adressen</string>
+    <string name="nc_contacts_section_emails">E-mailadressen</string>
     <string name="nc_contacts_section_groups">Groepen</string>
     <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Sommige deelnemers kunnen niet worden toegevoegd</string>
@@ -285,8 +285,8 @@
     <string name="nc_deleted_user">Gebruiker %1$s is verwijderd</string>
     <string name="nc_deleted_user_display_name">Verwijderde gebruiker</string>
     <string name="nc_demote">Moderatorrol afnemen</string>
-    <string name="nc_demote_owner_to_moderator">Degraderen van eigenaar naar moderator</string>
-    <string name="nc_demote_owner_to_participant">Degraderen van eigenaar naar deelnemer</string>
+    <string name="nc_demote_owner_to_moderator">Eigenaarsrol afnemen (wordt moderator)</string>
+    <string name="nc_demote_owner_to_participant">Eigenaarsrol afnemen (wordt deelnemer)</string>
     <string name="nc_description_record_voice">Spraakbericht opnemen</string>
     <string name="nc_description_send_message_button">Bericht versturen</string>
     <string name="nc_diagnosis_dialog_open_checklist">Checklist voor probleemoplossing openen</string>
@@ -367,8 +367,8 @@
     <string name="nc_invitations">Uitnodigingen</string>
     <string name="nc_join_open_conversations">Deelnemen aan open gesprekken</string>
     <string name="nc_keep">Behouden</string>
-    <string name="nc_last_moderator_cannot_be_demoted">De laatste moderator van een gesprek kan niet worden gedegradeerd</string>
-    <string name="nc_last_moderator_leaving_room_warning">Je moet een nieuwe moderator aanwijzen voordat je het gesprek kan verlaten</string>
+    <string name="nc_last_moderator_cannot_be_demoted">De moderatorrol kan niet worden afgenomen van de laatste moderator van een gesprek</string>
+    <string name="nc_last_moderator_leaving_room_warning">Je moet eerst iemand anders tot moderator bevorderen voordat je het gesprek kunt verlaten</string>
     <string name="nc_last_modified">%1$s | Laatst gewijzigd: %2$s</string>
     <string name="nc_leave">Gesprek verlaten</string>
     <string name="nc_leaving_call">Oproep verlaten …</string>
@@ -489,8 +489,8 @@
     <string name="nc_presentation">Presentatie</string>
     <string name="nc_presentation_description">Afgeschermd gesprek voor interne presentaties</string>
     <string name="nc_profile_personal_info_title">Persoonlijke info</string>
-    <string name="nc_promote">Promoveren tot moderator</string>
-    <string name="nc_promote_to_owner">Promoveren tot eigenaar</string>
+    <string name="nc_promote">Bevorderen tot moderator</string>
+    <string name="nc_promote_to_owner">Bevorderen tot eigenaar</string>
     <string name="nc_public_call_status">Openbaar gesprek</string>
     <string name="nc_push_disabled">Pushmeldingen uitgeschakeld</string>
     <string name="nc_push_notification_error">Sorry, er is iets misgegaan. De fout is %1$s</string>
@@ -517,6 +517,8 @@
     <string name="nc_retry">Opnieuw proberen</string>
     <string name="nc_room_retention">De ruimte is behouden</string>
     <string name="nc_save_message">Opslaan</string>
+    <string name="nc_save_participant_changes_text">Je hebt de geselecteerde deelnemers gewijzigd.</string>
+    <string name="nc_save_participant_changes_title">Wijzigingen opslaan?</string>
     <string name="nc_save_success">Succesvol opgeslagen</string>
     <string name="nc_schedule_message">Bericht plannen</string>
     <string name="nc_schedule_message_title">Bericht plannen</string>
@@ -558,7 +560,7 @@
     <string name="nc_sent_an_image" formatted="true">%1$s verstuurde een afbeelding.</string>
     <string name="nc_sent_an_image_you">Je verstuurde een afbeelding.</string>
     <string name="nc_server_connect">Serververbinding testen</string>
-    <string name="nc_server_db_upgrade_needed">Werk je %1$s database bij</string>
+    <string name="nc_server_db_upgrade_needed">Werk je %1$s-database bij</string>
     <string name="nc_server_failed_to_import_account">Kon het geselecteerde account niet importeren</string>
     <string name="nc_server_helper_text">De link naar je %1$s-webinterface als je die in de browser opent.</string>
     <string name="nc_server_http_fallback_confirm">HTTP gebruiken</string>
@@ -769,7 +771,7 @@
     <string name="recording_consent_all">Toestemming voor opname is vereist voor alle oproepen</string>
     <string name="recording_consent_description">De opname kan je stem, video van je camera en schermdeling bevatten. Je toestemming is nodig voordat je aan de oproep deelneemt. Geef je toestemming?</string>
     <string name="recording_consent_for_conversation_description">Toestemming voor opname vereisen voordat iemand aan een oproep in dit gesprek deelneemt</string>
-    <string name="recording_consent_for_conversation_title">Toestemming opname</string>
+    <string name="recording_consent_for_conversation_title">Toestemming voor opname</string>
     <string name="recording_consent_title">De oproep kan worden opgenomen.</string>
     <string name="recording_settings_title">Opnemen</string>
     <string name="renamed_conversation">Gesprek %1$s is hernoemd</string>
@@ -805,7 +807,7 @@
     <string name="shared_items_other">Overige</string>
     <string name="shared_items_poll">Peiling</string>
     <string name="shared_items_recording">Oproepopname</string>
-    <string name="shared_items_voice">Stem</string>
+    <string name="shared_items_voice">Spraakberichten</string>
     <string name="show_all_threads">Alle threads tonen</string>
     <string name="show_banned_participants">Geblokkeerde deelnemers weergeven</string>
     <string name="silent_message_hint">Stil bericht</string>
@@ -879,6 +881,10 @@
     <string name="voice_room">Spraakruimte</string>
     <string name="voice_room_preset">Direct deelnemen aan de oproep, ideaal voor bijpraten of spontane overleggen</string>
     <string name="whats_your_status">Wat is jouw status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">%d deelnemer toevoegen</item>
+        <item quantity="other">%d deelnemers toevoegen</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d nieuw bericht</item>
         <item quantity="other">%d nieuwe berichten</item>

@@ -517,6 +517,8 @@
     <string name="nc_retry">Zopakovať</string>
     <string name="nc_room_retention">Miestnosť bola úspešne uchovaná</string>
     <string name="nc_save_message">Uložiť</string>
+    <string name="nc_save_participant_changes_text">Zmenili ste vybraných účastníkov.</string>
+    <string name="nc_save_participant_changes_title">Uložiť zmeny?</string>
     <string name="nc_save_success">Úspešne uložené</string>
     <string name="nc_schedule_message">Naplánovať správu</string>
     <string name="nc_schedule_message_title">Naplánovať správu</string>
@@ -879,6 +881,12 @@
     <string name="voice_room">Hlasová miestnosť</string>
     <string name="voice_room_preset">Pripojte sa k hovoru priamo, ideálne na krátke alebo spontánne stretnutia</string>
     <string name="whats_your_status">Aký je váš stav?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Pridať %d účastníka</item>
+        <item quantity="few">Pridať %d účastníkov</item>
+        <item quantity="many">Pridať %d účastníka</item>
+        <item quantity="other">Pridať %d účastníkov</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d nová správa</item>
         <item quantity="few">%d nové správy</item>

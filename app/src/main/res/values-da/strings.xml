@@ -517,6 +517,8 @@
     <string name="nc_retry">Prøv igen</string>
     <string name="nc_room_retention">Samtalen er bevaret</string>
     <string name="nc_save_message">Gem</string>
+    <string name="nc_save_participant_changes_text">Du har ændret de valgte deltagere.</string>
+    <string name="nc_save_participant_changes_title">Vil du gemme ændringerne?</string>
     <string name="nc_save_success">Gemt</string>
     <string name="nc_schedule_message">Planlæg besked</string>
     <string name="nc_schedule_message_title">Planlæg besked</string>
@@ -879,6 +881,10 @@
     <string name="voice_room">Lydrum</string>
     <string name="voice_room_preset">Deltag direkte i opkaldet – ideelt til en hurtig snak eller spontane møder</string>
     <string name="whats_your_status">Hvad er din status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Tilføj %d deltager</item>
+        <item quantity="other">Tilføj %d deltagere</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d ny besked</item>
         <item quantity="other">%d nye beskeder</item>

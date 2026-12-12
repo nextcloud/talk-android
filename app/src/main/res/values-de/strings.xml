@@ -517,6 +517,8 @@
     <string name="nc_retry">Wiederholen</string>
     <string name="nc_room_retention">Raum wird beibehalten</string>
     <string name="nc_save_message">Speichern</string>
+    <string name="nc_save_participant_changes_text">Die ausgewählten Teilnehmer wurden geändert.</string>
+    <string name="nc_save_participant_changes_title">Änderungen speichern?</string>
     <string name="nc_save_success">Gespeichert</string>
     <string name="nc_schedule_message">Nachricht planen</string>
     <string name="nc_schedule_message_title">Nachricht planen</string>
@@ -879,6 +881,10 @@
     <string name="voice_room">Sprachraum</string>
     <string name="voice_room_preset">Direkt am Anruf teilnehmen, ideal für Nachholtermine oder spontane Treffen</string>
     <string name="whats_your_status">Wie ist Ihr Status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">%d Teilnehmer hinzufügen</item>
+        <item quantity="other">%d Teilnehmer hinzufügen</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d neue Nachricht</item>
         <item quantity="other">%d neue Nachrichten</item>
