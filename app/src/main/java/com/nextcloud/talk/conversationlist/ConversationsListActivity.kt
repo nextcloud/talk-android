@@ -69,6 +69,7 @@ import com.nextcloud.talk.chat.audio.openMessageIntent
 import com.nextcloud.talk.contacts.ContactsActivity
 import com.nextcloud.talk.contacts.ContactsViewModel
 import com.nextcloud.talk.conversation.RenameConversationDialogFragment
+import com.nextcloud.talk.conversationlist.data.ConversationListOrder
 import com.nextcloud.talk.conversationlist.ui.ConversationOpsAction
 import com.nextcloud.talk.conversationlist.ui.ConversationsListScreen
 import com.nextcloud.talk.conversationlist.ui.ConversationsListScreenCallbacks
@@ -95,10 +96,7 @@ import com.nextcloud.talk.threadsoverview.ThreadsOverviewActivity
 import com.nextcloud.talk.ui.chat.ChatAudioPlayerHost
 import com.nextcloud.talk.ui.chat.chatAudioPlayerCallbacks
 import com.nextcloud.talk.ui.chooseaccount.ChooseAccountShareToDialogFragment
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.MENTION
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.UNREAD
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.ARCHIVE
 import com.nextcloud.talk.utils.AccountUtils
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.AppTasks
@@ -543,14 +541,7 @@ class ConversationsListActivity : BaseActivity() {
                 intent.putExtra(KEY_INTERNAL_USER_ID, currentUser.id)
                 startActivity(intent)
             },
-            onFilterClick = {
-                FilterConversationFragment
-                    .newInstance(
-                        conversationsListViewModel.filterStateFlow.value.toMutableMap(),
-                        conversationsListViewModel.currentUser
-                    )
-                    .show(supportFragmentManager, FilterConversationFragment.TAG)
-            },
+            onListOrderChange = ::changeListOrder,
             onThreadsClick = { openFollowedThreadsOverview() },
             onAvatarClick = {
                 if (resources.getBoolean(R.bool.multiaccount_support)) {
@@ -918,19 +909,6 @@ class ConversationsListActivity : BaseActivity() {
         }
     }
 
-    fun showOnlyNearFutureEvents() {
-        // Reset all filters so the ViewModel's default view (non-archived, non-future-events) is shown
-        conversationsListViewModel.applyFilter(
-            mapOf(
-                MENTION to false,
-                UNREAD to false,
-                ARCHIVE to false,
-                FilterConversationFragment.EVENT to false,
-                FilterConversationFragment.DEFAULT to true
-            )
-        )
-    }
-
     private fun handleConversationLongClick(model: ConversationModel) {
         if (!isPickingConversation && networkMonitor.isOnline.value) {
             conversationsListViewModel.setSelectedConversationForOps(model)
@@ -961,8 +939,38 @@ class ConversationsListActivity : BaseActivity() {
         startActivity(key.openMessageIntent(this, threadId))
     }
 
-    fun filterConversation() {
-        conversationsListViewModel.reloadFilterFromStorage(UserIdUtils.getIdForUser(currentUser))
+    /** Orders the list as the capabilities of the server, stored after a fetch, say, e.g. after a change on the web. */
+    private fun applyListOrderOfServer() {
+        lifecycleScope.launch {
+            val capabilities = userManager.getUserWithId(currentUser.id!!)?.capabilities ?: return@launch
+            currentUser.capabilities = capabilities
+            ConversationListOrder.from(capabilities.spreedCapability)?.let(conversationsListViewModel::setListOrder)
+        }
+    }
+
+    /**
+     * Stores [value] as the conversation list preference [key] of the account on the server, and once stored orders
+     * the list by it.
+     */
+    fun changeListOrder(key: String, value: String) {
+        lifecycleScope.launch {
+            runCatching {
+                ncApiCoroutines.setUserConfig(
+                    credentials!!,
+                    ApiUtils.getUrlForUserConfig(currentUser.baseUrl!!, key),
+                    value
+                )
+            }.onSuccess {
+                val spreedCapability = currentUser.capabilities?.spreedCapability
+                ConversationListOrder.store(spreedCapability, key, value)
+                userManager.updateCapabilities(currentUser.id!!, currentUser.capabilities, currentUser.serverVersion)
+                ConversationListOrder.from(spreedCapability)?.let(conversationsListViewModel::setListOrder)
+            }.onFailure { e ->
+                Log.e(TAG, "Failed to store the conversation list order", e)
+                Toast.makeText(this@ConversationsListActivity, R.string.nc_common_error_sorry, Toast.LENGTH_SHORT)
+                    .show()
+            }
+        }
     }
 
     private fun showChooseAccountDialog() {
@@ -1496,6 +1504,10 @@ class ConversationsListActivity : BaseActivity() {
             when (eventStatus.eventType) {
                 EventStatus.EventType.CONVERSATION_UPDATE -> if (eventStatus.isAllGood && !isRefreshingState.value) {
                     fetchRooms()
+                }
+
+                EventStatus.EventType.CAPABILITIES_FETCH -> if (eventStatus.isAllGood) {
+                    applyListOrderOfServer()
                 }
 
                 else -> {}

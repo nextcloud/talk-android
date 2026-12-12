@@ -694,6 +694,14 @@ interface NcApiCoroutines {
     suspend fun getUserProfile(@Header("Authorization") authorization: String, @Url url: String): UserProfileOverall
 
     @FormUrlEncoded
+    @POST
+    suspend fun setUserConfig(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Field("configValue") value: String
+    ): GenericOverall
+
+    @FormUrlEncoded
     @PUT
     suspend fun setUserData(
         @Header("Authorization") authorization: String,
