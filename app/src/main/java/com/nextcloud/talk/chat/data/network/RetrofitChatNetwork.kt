@@ -123,7 +123,8 @@ class RetrofitChatNetwork(private val ncApiCoroutines: NcApiCoroutines) : ChatNe
         replyTo: Int,
         sendWithoutNotification: Boolean,
         referenceId: String,
-        threadTitle: String?
+        threadTitle: String?,
+        replyToToken: String?
     ): ChatOverallSingleMessage =
         ncApiCoroutines.sendChatMessage(
             credentials,
@@ -133,7 +134,8 @@ class RetrofitChatNetwork(private val ncApiCoroutines: NcApiCoroutines) : ChatNe
             replyTo,
             sendWithoutNotification,
             referenceId,
-            threadTitle
+            threadTitle,
+            replyToToken
         )
 
     override suspend fun pullChatMessages(

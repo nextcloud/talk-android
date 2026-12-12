@@ -123,7 +123,9 @@ class UnsentMessageResendIntegrationTest {
         viewModel = MessageInputViewModel().apply { setData(repository) }
 
         wheneverBlocking { userManager.getUserWithId(ACCOUNT_ID) }.thenReturn(user)
-        wheneverBlocking { network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenReturn(ChatOverallSingleMessage())
         workManager = initWorkManager()
     }
@@ -191,6 +193,7 @@ class UnsentMessageResendIntegrationTest {
                 any(),
                 any(),
                 any(),
+                anyOrNull(),
                 anyOrNull()
             )
             verify(network).sendChatMessage(
@@ -201,6 +204,7 @@ class UnsentMessageResendIntegrationTest {
                 any(),
                 any(),
                 eq(row.referenceId!!),
+                anyOrNull(),
                 anyOrNull()
             )
         }
@@ -224,6 +228,7 @@ class UnsentMessageResendIntegrationTest {
                 any(),
                 any(),
                 eq(referenceId),
+                anyOrNull(),
                 anyOrNull()
             )
         }
@@ -249,6 +254,7 @@ class UnsentMessageResendIntegrationTest {
                 any(),
                 any(),
                 posted.capture(),
+                anyOrNull(),
                 anyOrNull()
             )
         }
@@ -275,6 +281,7 @@ class UnsentMessageResendIntegrationTest {
                 any(),
                 any(),
                 posted.capture(),
+                anyOrNull(),
                 anyOrNull()
             )
         }
@@ -325,6 +332,7 @@ class UnsentMessageResendIntegrationTest {
                 any(),
                 any(),
                 any(),
+                anyOrNull(),
                 anyOrNull()
             )
             verify(network, times(times)).sendChatMessage(
@@ -335,6 +343,7 @@ class UnsentMessageResendIntegrationTest {
                 any(),
                 any(),
                 eq(referenceId),
+                anyOrNull(),
                 anyOrNull()
             )
         }

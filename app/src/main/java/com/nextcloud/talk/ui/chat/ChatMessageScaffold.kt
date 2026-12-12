@@ -850,27 +850,27 @@ fun CommonMessageQuote(message: ChatMessageUi, contentMinWidth: Dp = 0.dp) {
         when (val c = message.content) {
             is MessageTypeContent.Media -> QuoteMediaRow(message, c)
             is MessageTypeContent.Voice -> QuoteIconRow(
-                actorDisplayName = message.actorDisplayName,
+                actorDisplayName = message.quoteAuthor,
                 iconRes = R.drawable.ic_baseline_mic_24,
                 label = stringResource(R.string.nc_voice_message)
             )
             is MessageTypeContent.AudioFile -> QuoteIconRow(
-                actorDisplayName = message.actorDisplayName,
+                actorDisplayName = message.quoteAuthor,
                 iconRes = R.drawable.ic_mimetype_audio,
                 label = c.fileName
             )
             is MessageTypeContent.Poll -> QuoteIconRow(
-                actorDisplayName = message.actorDisplayName,
+                actorDisplayName = message.quoteAuthor,
                 iconRes = R.drawable.ic_baseline_bar_chart_24,
                 label = c.pollName
             )
             is MessageTypeContent.Deck -> QuoteIconRow(
-                actorDisplayName = message.actorDisplayName,
+                actorDisplayName = message.quoteAuthor,
                 iconRes = R.drawable.deck,
                 label = c.cardName
             )
             is MessageTypeContent.Geolocation -> QuoteIconRow(
-                actorDisplayName = message.actorDisplayName,
+                actorDisplayName = message.quoteAuthor,
                 iconRes = R.drawable.baseline_location_pin_24,
                 label = c.name
             )
@@ -883,7 +883,7 @@ fun CommonMessageQuote(message: ChatMessageUi, contentMinWidth: Dp = 0.dp) {
 private fun QuoteTextContent(message: ChatMessageUi, onClick: () -> Unit) {
     Column(modifier = Modifier.combinedClickable(onClick = onClick)) {
         Text(
-            message.actorDisplayName,
+            message.quoteAuthor,
             fontSize = authorTextSize,
             color = colorResource(R.color.no_emphasis_text)
         )
@@ -945,7 +945,7 @@ private fun QuoteMediaRow(message: ChatMessageUi, content: MessageTypeContent.Me
                 )
             }
         }
-        QuoteIconRowText(author = message.actorDisplayName, label = label)
+        QuoteIconRowText(author = message.quoteAuthor, label = label)
     }
 }
 
