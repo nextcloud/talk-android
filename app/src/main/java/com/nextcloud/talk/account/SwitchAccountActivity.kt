@@ -84,6 +84,7 @@ class SwitchAccountActivity : BaseActivity() {
         supportActionBar?.setDisplayShowHomeEnabled(true)
         supportActionBar?.setIcon(resources!!.getColor(R.color.transparent, null).toDrawable())
         supportActionBar?.title = resources!!.getString(R.string.nc_select_an_account)
+        viewThemeUtils.material.themeToolbar(binding.toolbar)
     }
 
     private fun switchToAccount(user: User) {

@@ -15,9 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
-import com.nextcloud.talk.R
 
 @Composable
 fun Header(header: String, modifier: Modifier = Modifier) {
@@ -25,7 +23,7 @@ fun Header(header: String, modifier: Modifier = Modifier) {
         text = header,
         modifier = modifier
             .fillMaxWidth()
-            .background(colorResource(id = R.color.bg_default))
+            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleSmall

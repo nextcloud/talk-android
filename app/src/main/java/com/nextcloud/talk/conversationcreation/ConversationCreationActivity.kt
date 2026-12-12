@@ -218,7 +218,7 @@ fun ConversationCreationScreen(
         content = { paddingValues ->
             Column(
                 modifier = Modifier
-                    .background(colorResource(id = R.color.bg_default))
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(0.dp, paddingValues.calculateTopPadding(), 0.dp, paddingValues.calculateBottomPadding())
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())

@@ -26,7 +26,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -169,7 +168,7 @@ private fun DiagnosisScreen(
     onCopyClick: (String) -> Unit,
     onShareReportClick: () -> Unit
 ) {
-    val backgroundColor = colorResource(id = R.color.bg_default)
+    val backgroundColor = colorScheme.surface
 
     val menuItems = listOf(
         stringResource(R.string.nc_common_copy) to { onCopyClick(diagnosisData.toMarkdown()) },

@@ -24,10 +24,12 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.webkit.SslErrorHandler
 import android.widget.EditText
+import androidx.annotation.ColorInt
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.MaterialTheme
-import androidx.core.content.res.ResourcesCompat
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -366,14 +368,14 @@ open class BaseActivity : AppCompatActivity() {
      * May be aligned with android-common lib in the future: .../ui/util/extensions/AppCompatActivityExtensions.kt
      */
     fun initSystemBars() {
+        // also the color of the status bar area from API level 35 on, where the decor view draws behind it
+        window.setBackgroundDrawable(screenBackgroundColor().toDrawable())
         val decorView = window.decorView
         decorView.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 val systemBars = insets.getInsets(
                     WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
                 )
-                val color = ResourcesCompat.getColor(resources, R.color.bg_default, context.theme)
-                view.setBackgroundColor(color)
                 view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             } else {
                 colorizeStatusBar()
@@ -396,12 +398,13 @@ open class BaseActivity : AppCompatActivity() {
 
     fun colorizeNavigationBar() {
         if (resources != null) {
-            DisplayUtils.applyColorToNavigationBar(
-                this.window,
-                ResourcesCompat.getColor(resources, R.color.bg_default, null)
-            )
+            DisplayUtils.applyColorToNavigationBar(this.window, screenBackgroundColor())
         }
     }
+
+    /** The themed background of the screens, the same color as the app bars and the status bar. */
+    @ColorInt
+    private fun screenBackgroundColor(): Int = viewThemeUtils.getColorScheme(this).surface.toArgb()
 
     private fun disableKeyboardPersonalisedLearning(viewGroup: ViewGroup) {
         var view: View?
