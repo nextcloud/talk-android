@@ -195,6 +195,9 @@
     <string name="nc_contact_chat_start">ابدأ</string>
     <string name="nc_contact_chat_start_title">بدء المحادثة؟</string>
     <string name="nc_contacts_done">تم</string>
+    <string name="nc_contacts_section_emails">عنوان البريد الالكتروني</string>
+    <string name="nc_contacts_section_groups">المجموعات</string>
+    <string name="nc_contacts_section_teams">الفرق</string>
     <string name="nc_conversation_created_title">تم إنشاء المحادثة</string>
     <string name="nc_conversation_description">وصف المحادثة</string>
     <string name="nc_conversation_menu_conversation_go_to_file">الذهاب إلى ملف</string>
@@ -258,6 +261,7 @@
     <string name="nc_dialog_save_to_storage_no">لا</string>
     <string name="nc_dialog_save_to_storage_title">حفظ على وحدة التخزين؟</string>
     <string name="nc_dialog_save_to_storage_yes">نعم</string>
+    <string name="nc_discard">تجاهل</string>
     <string name="nc_display_name_not_fetched">لايمكن عرض الاسم، جارِ إلالغاء</string>
     <string name="nc_display_name_not_stored">تعذر تخزين اسم العرض ، جارِ إلالغاء</string>
     <string name="nc_draft_prefix">مسودة: %1$s</string>
@@ -430,6 +434,7 @@
     <string name="nc_remove_from_favorites">إزالتها مِن المفضلة</string>
     <string name="nc_remove_group_and_members">حذف المجموعة group و الأعضاء</string>
     <string name="nc_remove_participant">حذف مشارك</string>
+    <string name="nc_remove_participant_named">حذف %1$s</string>
     <string name="nc_remove_password">حذف كلمة المرور</string>
     <string name="nc_remove_team_and_members">إزالة الفريق و الأعضاء</string>
     <string name="nc_rename">إعادة تسمية المحادثة</string>

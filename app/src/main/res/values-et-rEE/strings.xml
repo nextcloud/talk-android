@@ -224,6 +224,7 @@
     <string name="nc_contact_chat_start_title">Kas alustad vestlust?</string>
     <string name="nc_contacts_done">Valmis</string>
     <string name="nc_contacts_section_emails">E-posti aadressid</string>
+    <string name="nc_contacts_section_groups">Grupid</string>
     <string name="nc_contacts_section_teams">Tiimid</string>
     <string name="nc_conversation_created_invalid_participants">Mõnede osalejate lisamine ei õnnestunud</string>
     <string name="nc_conversation_created_invalid_participants_named">Nende osalejate lisamine ei õnnestunud: %1$s</string>
@@ -516,6 +517,8 @@
     <string name="nc_retry">Proovi uuesti</string>
     <string name="nc_room_retention">Jututoa allesjätmine õnnestus</string>
     <string name="nc_save_message">Salvesta</string>
+    <string name="nc_save_participant_changes_text">Sa oled muutnud valitud osalejaid.</string>
+    <string name="nc_save_participant_changes_title">Kas salvestad muudatused?</string>
     <string name="nc_save_success">Salvestamine õnnestus</string>
     <string name="nc_schedule_message">Ajasta sõnum</string>
     <string name="nc_schedule_message_title">Ajasta sõnum</string>
@@ -878,6 +881,10 @@
     <string name="voice_room">Jututuba häälkõnede jaoks</string>
     <string name="voice_room_preset">Liitumine kõnega otse, ideaalne jätkusündmuste ja spontaansete kohtumiste jaoks.</string>
     <string name="whats_your_status">Mis on praegu su olek?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Lisa %d osaleja</item>
+        <item quantity="other">Lisa %d osalejat</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d uus sõnum</item>
         <item quantity="other">%d uut sõnumit</item>

@@ -517,6 +517,8 @@
     <string name="nc_retry">重試</string>
     <string name="nc_room_retention">聊天室已成功保留</string>
     <string name="nc_save_message">保存</string>
+    <string name="nc_save_participant_changes_text">您已更新所選的參與者。</string>
+    <string name="nc_save_participant_changes_title">保存更新?</string>
     <string name="nc_save_success">保存成功</string>
     <string name="nc_schedule_message">預先安排訊息</string>
     <string name="nc_schedule_message_title">預先安排訊息</string>
@@ -806,6 +808,7 @@
     <string name="shared_items_poll">民意調查</string>
     <string name="shared_items_recording">通話錄音</string>
     <string name="shared_items_voice">音頻</string>
+    <string name="show_all_threads">顯示所有討論串</string>
     <string name="show_banned_participants">顯示被封禁的參與者</string>
     <string name="silent_message_hint">靜音訊息</string>
     <string name="starred">我的最愛</string>
@@ -878,6 +881,9 @@
     <string name="voice_room">語音聊天室</string>
     <string name="voice_room_preset">直接加入通話，非常適合閒聊或臨時開會。</string>
     <string name="whats_your_status">您目前的狀態是什麼呢？</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="other">添加 %d 個參與者</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="other">%d 則新訊息</item>
     </plurals>

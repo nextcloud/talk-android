@@ -224,6 +224,7 @@
     <string name="nc_contact_chat_start_title">Start conversation?</string>
     <string name="nc_contacts_done">Done</string>
     <string name="nc_contacts_section_emails">Email addresses</string>
+    <string name="nc_contacts_section_groups">Groups</string>
     <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Some participants could not be added</string>
     <string name="nc_conversation_created_invalid_participants_named">These participants could not be added: %1$s</string>
@@ -303,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">No</string>
     <string name="nc_dialog_save_to_storage_title">Save to storage?</string>
     <string name="nc_dialog_save_to_storage_yes">Yes</string>
+    <string name="nc_discard">Discard</string>
     <string name="nc_display_name_not_fetched">Display name couldn\'t be fetched, aborting</string>
     <string name="nc_display_name_not_stored">Could not store display name, aborting</string>
     <string name="nc_draft_prefix">Draft: %1$s</string>
@@ -515,6 +517,8 @@
     <string name="nc_retry">Retry</string>
     <string name="nc_room_retention">Room is retained successfully</string>
     <string name="nc_save_message">Save</string>
+    <string name="nc_save_participant_changes_text">You changed the selected participants.</string>
+    <string name="nc_save_participant_changes_title">Save changes?</string>
     <string name="nc_save_success">Saved successfully</string>
     <string name="nc_schedule_message">Schedule message</string>
     <string name="nc_schedule_message_title">Schedule message</string>
@@ -659,6 +663,7 @@
     <string name="nc_shortcut_created">Shortcut created</string>
     <string name="nc_show_ecosystem_description">Nextcloud app suggestions in account chooser dialog</string>
     <string name="nc_show_ecosystem_title">Show app switcher</string>
+    <string name="nc_show_keyboard">Show keyboard</string>
     <string name="nc_show_notification_warning_description">When notifications are not set up correctly, show a regular warning</string>
     <string name="nc_show_notification_warning_title">Show regular notification warning</string>
     <string name="nc_sort_by">Sort by</string>
@@ -688,6 +693,7 @@
     <string name="nc_voice_message">Voice message</string>
     <string name="nc_voice_message_hold_to_record_info">Hold to record, release to send.</string>
     <string name="nc_voice_message_missing_audio_permission">Permission for audio recording is required</string>
+    <string name="nc_voice_message_record_again">Record again</string>
     <string name="nc_voice_message_recording_interrupted">Recording stopped</string>
     <string name="nc_voice_message_slide_to_cancel">« Slide to cancel</string>
     <string name="nc_voice_message_stop_recording">Stop recording</string>
@@ -802,6 +808,7 @@
     <string name="shared_items_poll">Poll</string>
     <string name="shared_items_recording">Call recording</string>
     <string name="shared_items_voice">Voice</string>
+    <string name="show_all_threads">Show all threads</string>
     <string name="show_banned_participants">Show banned participants</string>
     <string name="silent_message_hint">Silent message</string>
     <string name="starred">Favourite</string>
@@ -874,6 +881,10 @@
     <string name="voice_room">Voice room</string>
     <string name="voice_room_preset">Directly join the call, ideal for catch-ups or spontaneous meetings</string>
     <string name="whats_your_status">What is your status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Add %d participant</item>
+        <item quantity="other">Add %d participants</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d new message</item>
         <item quantity="other">%d new messages</item>

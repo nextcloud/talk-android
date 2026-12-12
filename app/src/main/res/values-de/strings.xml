@@ -224,6 +224,7 @@
     <string name="nc_contact_chat_start_title">Unterhaltung beginnen?</string>
     <string name="nc_contacts_done">Fertig</string>
     <string name="nc_contacts_section_emails">E-Mail-Adressen</string>
+    <string name="nc_contacts_section_groups">Gruppen</string>
     <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Einige Teilnehmer konnten nicht hinzugefügt werden</string>
     <string name="nc_conversation_created_invalid_participants_named">Diese Teilnehmer konnten nicht hinzugefügt werden: %1$s</string>
@@ -303,6 +304,7 @@
     <string name="nc_dialog_save_to_storage_no">Nein</string>
     <string name="nc_dialog_save_to_storage_title">Im Speicher speichern?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Verwerfen</string>
     <string name="nc_display_name_not_fetched">Anzeigename konnte nicht abgerufen werden. Breche ab.</string>
     <string name="nc_display_name_not_stored">Der Anzeigename konnte nicht gespeichert werden. Breche ab.</string>
     <string name="nc_draft_prefix">Entwurf: %1$s</string>
@@ -515,6 +517,8 @@
     <string name="nc_retry">Wiederholen</string>
     <string name="nc_room_retention">Raum wird beibehalten</string>
     <string name="nc_save_message">Speichern</string>
+    <string name="nc_save_participant_changes_text">Die ausgewählten Teilnehmer wurden geändert.</string>
+    <string name="nc_save_participant_changes_title">Änderungen speichern?</string>
     <string name="nc_save_success">Gespeichert</string>
     <string name="nc_schedule_message">Nachricht planen</string>
     <string name="nc_schedule_message_title">Nachricht planen</string>
@@ -877,6 +881,10 @@
     <string name="voice_room">Sprachraum</string>
     <string name="voice_room_preset">Direkt am Anruf teilnehmen, ideal für Nachholtermine oder spontane Treffen</string>
     <string name="whats_your_status">Wie ist Ihr Status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">%d Teilnehmer hinzufügen</item>
+        <item quantity="other">%d Teilnehmer hinzufügen</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d neue Nachricht</item>
         <item quantity="other">%d neue Nachrichten</item>
