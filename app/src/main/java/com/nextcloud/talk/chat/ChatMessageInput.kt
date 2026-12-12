@@ -456,6 +456,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasIn
             if (!hasIntentDraft) {
                 chatViewModel.updateMessageDraft()
             }
+            chatActivity.takePrivateReplyQuote()
             val state = messageInputViewModel.inputState.value
             if (state.messageText.isEmpty() && state.quotedJsonId == null && state.editMessage == null) {
                 messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
@@ -547,8 +548,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasIn
             roomToken = chatActivity.roomToken,
             message = message,
             displayName = chatActivity.conversationUser.displayName.orEmpty(),
-            replyTo = privateReplyToToken?.let { messageInputViewModel.inputState.value.quotedJsonId }
-                ?: chatActivity.getReplyToMessageId(),
+            replyTo = chatActivity.getReplyToMessageId(),
             sendWithoutNotification = sendWithoutNotification,
             threadTitle = currentThreadTitle(),
             replyToToken = privateReplyToToken
