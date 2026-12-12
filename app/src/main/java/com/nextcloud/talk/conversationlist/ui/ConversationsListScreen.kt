@@ -63,6 +63,7 @@ import com.nextcloud.talk.models.json.tags.ConversationTagDto
 import com.nextcloud.talk.chooseaccount.ChooseAccountDialogCompose
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
 import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.DEFAULT
+import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.EVENT
 import com.nextcloud.talk.ui.theme.ViewThemeUtils
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil
@@ -172,10 +173,12 @@ fun ConversationsListScreen(
 
     // Derived state
     val isArchivedFilterActive = filterState[ARCHIVE] == true
+    val isMeetingsFilterActive = filterState[EVENT] == true
 
     val effectiveShimmerVisible = isShimmerVisible
 
     val isRoomsEmpty = rooms.isEmpty() && !effectiveShimmerVisible
+    val isFilteredListEmpty = entries.isEmpty() && !effectiveShimmerVisible && !isSearchActive
     val showSearchNoResults = isSearchActive && entries.isEmpty() && searchQuery.isNotEmpty() && !isSearchLoading
     val showFilterActive = filterState.any { (k, v) -> k != DEFAULT && v }
     val showThreadsButton =
@@ -365,8 +368,13 @@ fun ConversationsListScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 ConversationsEmptyStateView(
-                                    isListEmpty = isRoomsEmpty,
+                                    isListEmpty = if (isArchivedFilterActive || isMeetingsFilterActive) {
+                                        isFilteredListEmpty
+                                    } else {
+                                        isRoomsEmpty
+                                    },
                                     showNoArchivedView = isArchivedFilterActive,
+                                    showNoMeetingsView = isMeetingsFilterActive,
                                     showLogo = state.showLogo,
                                     onCreateNewConversation = callbacks.onNewConversation
                                 )
