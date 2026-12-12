@@ -925,6 +925,7 @@ class ConversationsListActivity : BaseActivity() {
                 MENTION to false,
                 UNREAD to false,
                 ARCHIVE to false,
+                FilterConversationFragment.EVENT to false,
                 FilterConversationFragment.DEFAULT to true
             )
         )
