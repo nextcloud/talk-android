@@ -23,11 +23,11 @@ import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.openconversations.data.OpenConversationsRepository
 import com.nextcloud.talk.repositories.unifiedsearch.UnifiedSearchRepository
 import com.nextcloud.talk.threadsoverview.data.ThreadsRepository
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.DEFAULT
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.EVENT
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.MENTION
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.UNREAD
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.ARCHIVE
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.DEFAULT
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.EVENT
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.MENTION
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.UNREAD
 import com.nextcloud.talk.users.UserManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

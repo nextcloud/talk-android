@@ -357,6 +357,10 @@ object ApiUtils {
 
     fun getUrlForUserData(baseUrl: String, userId: String): String = "$baseUrl$OCS_API_VERSION/cloud/users/$userId"
 
+    /** The user config value [key] of the Talk app, e.g. the conversation list order. */
+    fun getUrlForUserConfig(baseUrl: String, key: String): String =
+        "$baseUrl$OCS_API_VERSION/apps/provisioning_api/api/v1/config/users/spreed/$key"
+
     fun getUrlForUserSettings(baseUrl: String): String {
         // FIXME Introduce API version
         return "$baseUrl$OCS_API_VERSION$SPREED_API_VERSION/settings/user"
