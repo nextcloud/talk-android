@@ -676,7 +676,6 @@ class ChatActivity :
             chatViewModel.saveMessageDraft()
             isSharedTextTaken = true
         }
-        privateReplyQuote?.let(::takePrivateReplyQuote)
 
         conversationThreadId?.let {
             val threadUrl = ApiUtils.getUrlForThread(
@@ -688,7 +687,7 @@ class ChatActivity :
             chatViewModel.getThread(conversationUser.getCredentials(), threadUrl)
         }
 
-        chatMessageInput = ChatMessageInput(this, hasIntentDraft = sharedText.isNotEmpty() || privateReplyQuote != null)
+        chatMessageInput = ChatMessageInput(this, hasIntentDraft = sharedText.isNotEmpty())
         messageInputViewModel.setData(chatViewModel.getChatRepository())
         messageInputViewModel.onTemporaryMessageAdded = chatViewModel::registerSendSequence
         if (savedInstanceState == null) {
@@ -2769,20 +2768,13 @@ class ChatActivity :
         cancelReply()
     }
 
-    /**
-     * The message to reply to. A private reply quote is not replied to, as only text messages can be sent as a private
-     * reply.
-     */
+    /** The message to reply to; while a private reply is written, the quoted message of the other conversation. */
     fun getReplyToMessageId(): Int =
-        if (getPrivateReplyToToken() != null) {
-            0
-        } else {
-            resolveReplyToMessageId(
-                messageInputViewModel.getReplyChatMessage.value?.jsonMessageId,
-                chatViewModel.messageDraft.quotedJsonId,
-                conversationThreadInfo?.thread?.id
-            )
-        }
+        resolveReplyToMessageId(
+            messageInputViewModel.getReplyChatMessage.value?.jsonMessageId,
+            chatViewModel.messageDraft.quotedJsonId,
+            conversationThreadInfo?.thread?.id
+        )
 
     /** The token of the conversation of the quoted message while a private reply is written, otherwise null. */
     fun getPrivateReplyToToken(): String? = messageInputViewModel.inputState.value.quotedConversationToken
@@ -3582,8 +3574,13 @@ class ChatActivity :
         startDirectChat(actorId, extras)
     }
 
-    /** Sets the quote of a private reply passed with [quote] as the draft of this conversation. */
-    private fun takePrivateReplyQuote(quote: Bundle) {
+    /**
+     * Adds the quote of the private reply this conversation was opened for to its draft, keeping the text already
+     * drafted. Does nothing when it was not opened for a private reply or the quote was already added.
+     */
+    fun takePrivateReplyQuote() {
+        val quote = privateReplyQuote ?: return
+        privateReplyQuote = null
         chatViewModel.messageDraft.apply {
             quotedJsonId = quote.getInt(KEY_PRIVATE_REPLY_MESSAGE_ID)
             quotedDisplayName = quote.getString(KEY_PRIVATE_REPLY_AUTHOR)

@@ -2474,6 +2474,7 @@ class ChatViewModel @AssistedInject constructor(
     @Suppress("LongParameterList")
     fun shareContact(contactUri: Uri, roomToken: String, replyToMessageId: Int?, displayName: String) {
         val context = NextcloudTalkApplication.sharedApplication!!.applicationContext
+        val replyToToken = messageDraft.quotedConversationToken
         viewModelScope.launch {
             val file = runProviderCall(onFailure = { e -> logger.e(TAG, "Failed to read contact $contactUri", e) }) {
                 ContactUtils.saveContactAsVcfFile(context, contactUri)
@@ -2488,7 +2489,8 @@ class ChatViewModel @AssistedInject constructor(
                 isVoiceMessage = false,
                 roomToken = roomToken,
                 replyToMessageId = replyToMessageId,
-                displayName = displayName
+                displayName = displayName,
+                replyToToken = replyToToken
             )
         }
     }
@@ -2503,7 +2505,8 @@ class ChatViewModel @AssistedInject constructor(
         compressImages: Boolean = false,
         uploadId: String? = null,
         order: Int = 1,
-        allowUpdate: Boolean = false
+        allowUpdate: Boolean = false,
+        replyToToken: String? = messageDraft.quotedConversationToken
     ) {
         val metaDataMap = mutableMapOf<String, Any>()
         var room = ""
@@ -2520,6 +2523,9 @@ class ChatViewModel @AssistedInject constructor(
 
         if (replyToMessageId != 0) {
             metaDataMap["replyTo"] = replyToMessageId.toString()
+            if (!replyToToken.isNullOrEmpty() && (roomToken == "" || roomToken == chatRoomToken)) {
+                metaDataMap["replyToToken"] = replyToToken
+            }
         }
 
         if (isVoiceMessage) {
