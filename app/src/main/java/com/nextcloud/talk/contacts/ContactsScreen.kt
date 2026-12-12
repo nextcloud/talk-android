@@ -35,8 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -184,7 +185,10 @@ private fun Modifier.contentPadding(paddingValues: PaddingValues, isCompact: Boo
  * the list, as on a phone in landscape.
  */
 @Composable
-private fun isCompactHeight(): Boolean = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
+private fun isCompactHeight(): Boolean {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return windowHeight < COMPACT_HEIGHT_DP.dp
+}
 
 /**
  * Asks on navigating back whether to save or discard the changed selection. Dismissing the dialog stays on the screen.
@@ -225,11 +229,11 @@ private fun UnsavedSelectionDialog(enabled: Boolean, onSave: () -> Unit, onDisca
 @Composable
 private fun RoomErrorSnackbar(contactsViewModel: ContactsViewModel, snackbarHostState: SnackbarHostState) {
     val roomUiState by contactsViewModel.roomViewState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val errorMessage = stringResource(R.string.nc_common_error_sorry)
     LaunchedEffect(roomUiState) {
         if (roomUiState is ContactsViewModel.RoomUiState.Error) {
             try {
-                snackbarHostState.showSnackbar(context.getString(R.string.nc_common_error_sorry))
+                snackbarHostState.showSnackbar(errorMessage)
             } finally {
                 contactsViewModel.clearRoomState()
             }
