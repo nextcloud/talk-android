@@ -1010,6 +1010,7 @@ class ChatMessageSyncer @Inject constructor(
             Log.w(TAG, "Skip persisting messages from signaling: conversation not in DB yet. Swallowed exception: $e")
             return emptyList()
         }
+        upsertPrivateReplyQuotes(target, chatMessages)
 
         if (emitOnIncoming) {
             val hasIncomingFromOther = chatMessages.any { msg ->
@@ -1089,6 +1090,29 @@ class ChatMessageSyncer @Inject constructor(
             }
         }
         if (needsRoomRefresh) events.onRoomRefreshNeeded()
+    }
+
+    /**
+     * Stores the quotes of private replies in the conversation of the reply. The server sends such a quote as the
+     * parent of the reply, with the token of the conversation the quoted message was written in.
+     */
+    private suspend fun upsertPrivateReplyQuotes(target: SyncTarget, chatMessages: List<ChatMessageDto>) {
+        chatMessages
+            .mapNotNull { it.parentMessage }
+            .filter { it.metaData?.replyToConversationToken != null && it.message != null }
+            .forEach { quote ->
+                val entity = quote.asEntity(target.accountId).apply {
+                    internalConversationId = target.internalConversationId
+                    internalId = "${target.internalConversationId}@$id"
+                    token = target.roomToken
+                    referenceId = null
+                }
+                try {
+                    chatDao.upsertChatMessageKeepingThreadData(entity)
+                } catch (e: SQLiteConstraintException) {
+                    Log.w(TAG, "Skip upserting private reply quote: conversation not in DB (yet). $e")
+                }
+            }
     }
 
     // the parent message is always the newest state, no matter how old the system message is.

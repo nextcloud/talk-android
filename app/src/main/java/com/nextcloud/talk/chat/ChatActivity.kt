@@ -473,6 +473,7 @@ class ChatActivity :
 
     private val filesToUpload: MutableList<String> = ArrayList()
     lateinit var sharedText: String
+    private var privateReplyQuote: Bundle? = null
     private var forwardedTexts: List<String> = emptyList()
     private var forwardSelectionJob: Job? = null
     private var deleteSelectionJob: Job? = null
@@ -686,7 +687,7 @@ class ChatActivity :
             chatViewModel.getThread(conversationUser.getCredentials(), threadUrl)
         }
 
-        chatMessageInput = ChatMessageInput(this, hasSharedText = sharedText.isNotEmpty())
+        chatMessageInput = ChatMessageInput(this, hasIntentDraft = sharedText.isNotEmpty())
         messageInputViewModel.setData(chatViewModel.getChatRepository())
         messageInputViewModel.onTemporaryMessageAdded = chatViewModel::registerSendSequence
         if (savedInstanceState == null) {
@@ -1401,11 +1402,20 @@ class ChatActivity :
         }
 
     private fun onLoadQuotedMessage(messageId: Int) {
-        chatViewModel.jumpToQuotedMessage(messageId.toLong())
+        lifecycleScope.launch {
+            val quote = chatViewModel.getChatRepository().getStoredMessage(messageId.toLong())
+            val sourceToken = quote?.replyToConversationToken
+            val sourceMessageId = quote?.replyToMessageId
+            if (quote?.isPrivateReplyQuote == true && sourceToken != null && sourceMessageId != null) {
+                startActivity(createGoToMessageIntent(context, conversationUserId, sourceToken, sourceMessageId))
+            } else {
+                chatViewModel.jumpToQuotedMessage(messageId.toLong())
+            }
+        }
     }
 
     @Suppress("Detekt.TooGenericExceptionCaught")
-    private fun startDirectChat(actorId: String) {
+    private fun startDirectChat(actorId: String, extras: Bundle? = null) {
         lifecycleScope.launch {
             try {
                 val user = conversationUser
@@ -1421,7 +1431,7 @@ class ChatActivity :
                     retrofitBucket.url,
                     retrofitBucket.queryMap
                 )
-                val chatIntent = createIntent(this@ChatActivity, user.id!!, roomOverall.ocs!!.data!!.token)
+                val chatIntent = createIntent(this@ChatActivity, user.id!!, roomOverall.ocs!!.data!!.token, extras)
                 chatIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 startActivity(chatIntent)
             } catch (e: Exception) {
@@ -1540,6 +1550,8 @@ class ChatActivity :
         backReturnsToCaller = extras?.getBoolean(KEY_BACK_RETURNS_TO_CALLER) ?: false
 
         sharedText = extras?.getString(BundleKeys.KEY_SHARED_TEXT).orEmpty()
+        privateReplyQuote = extras?.getBundle(KEY_PRIVATE_REPLY)
+        intent.removeExtra(KEY_PRIVATE_REPLY)
         // Checked by the conversation list, the only screen that shares files to the chat, and again here, so a screen
         // that passes on shared files without that check can't make the attachment preview upload another file.
         sharedFilePaths = extras?.getStringArrayList(BundleKeys.KEY_SHARED_FILE_PATHS)
@@ -2756,12 +2768,16 @@ class ChatActivity :
         cancelReply()
     }
 
+    /** The message to reply to; while a private reply is written, the quoted message of the other conversation. */
     fun getReplyToMessageId(): Int =
         resolveReplyToMessageId(
             messageInputViewModel.getReplyChatMessage.value?.jsonMessageId,
             chatViewModel.messageDraft.quotedJsonId,
             conversationThreadInfo?.thread?.id
         )
+
+    /** The token of the conversation of the quoted message while a private reply is written, otherwise null. */
+    fun getPrivateReplyToToken(): String? = messageInputViewModel.inputState.value.quotedConversationToken
 
     @Throws(IllegalStateException::class)
     private fun onPickCameraResult(intent: Intent?) {
@@ -3530,20 +3546,50 @@ class ChatActivity :
         }
     }
 
+    /**
+     * Opens the one-to-one conversation with the author of [message]. When the server supports private replies, the
+     * message is quoted there, together with the name of this conversation.
+     */
     fun replyPrivately(message: ChatMessage?) {
-        val apiVersion =
-            ApiUtils.getConversationApiVersion(conversationUser!!, intArrayOf(ApiUtils.API_V4, 1))
-        val retrofitBucket = ApiUtils.getRetrofitBucketForCreateRoom(
-            version = apiVersion,
-            baseUrl = conversationUser?.baseUrl!!,
-            roomType = "1",
-            invite = message?.actorId
-        )
-        chatViewModel.createRoom(
-            credentials!!,
-            retrofitBucket.url!!,
-            retrofitBucket.queryMap!!
-        )
+        val actorId = message?.actorId ?: return
+        val canQuote = ::spreedCapabilities.isInitialized &&
+            CapabilitiesUtil.hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.PRIVATE_REPLY) &&
+            currentConversation?.remoteServer.isNullOrEmpty()
+        val extras = if (canQuote) {
+            Bundle().apply {
+                putBundle(
+                    KEY_PRIVATE_REPLY,
+                    bundleOf(
+                        KEY_PRIVATE_REPLY_MESSAGE_ID to message.jsonMessageId,
+                        KEY_PRIVATE_REPLY_AUTHOR to message.getNullsafeActorDisplayNameWithServer(),
+                        KEY_PRIVATE_REPLY_TEXT to message.getRichText(),
+                        KEY_PRIVATE_REPLY_TOKEN to roomToken,
+                        KEY_PRIVATE_REPLY_CONVERSATION_NAME to currentConversation?.displayName
+                    )
+                )
+            }
+        } else {
+            null
+        }
+        startDirectChat(actorId, extras)
+    }
+
+    /**
+     * Adds the quote of the private reply this conversation was opened for to its draft, keeping the text already
+     * drafted. Does nothing when it was not opened for a private reply or the quote was already added.
+     */
+    fun takePrivateReplyQuote() {
+        val quote = privateReplyQuote ?: return
+        privateReplyQuote = null
+        chatViewModel.messageDraft.apply {
+            quotedJsonId = quote.getInt(KEY_PRIVATE_REPLY_MESSAGE_ID)
+            quotedDisplayName = quote.getString(KEY_PRIVATE_REPLY_AUTHOR)
+            quotedMessageText = quote.getString(KEY_PRIVATE_REPLY_TEXT)
+            quotedImageUrl = null
+            quotedConversationToken = quote.getString(KEY_PRIVATE_REPLY_TOKEN)
+            quotedConversationName = quote.getString(KEY_PRIVATE_REPLY_CONVERSATION_NAME)
+        }
+        chatViewModel.saveMessageDraft()
     }
 
     fun forwardMessage(message: ChatMessage?) {
@@ -4371,6 +4417,12 @@ class ChatActivity :
         private const val REQUEST_CAMERA_PERMISSION = 223
         private const val FILE_DATE_PATTERN = "yyyy-MM-dd HH-mm-ss"
         private const val KEY_SHARED_TEXT_TAKEN = "sharedTextTaken"
+        private const val KEY_PRIVATE_REPLY = "KEY_PRIVATE_REPLY"
+        private const val KEY_PRIVATE_REPLY_MESSAGE_ID = "messageId"
+        private const val KEY_PRIVATE_REPLY_AUTHOR = "author"
+        private const val KEY_PRIVATE_REPLY_TEXT = "text"
+        private const val KEY_PRIVATE_REPLY_TOKEN = "token"
+        private const val KEY_PRIVATE_REPLY_CONVERSATION_NAME = "conversationName"
         private const val KEY_SHARED_FILES_TAKEN = "sharedFilesTaken"
         private const val VIDEO_SUFFIX = ".mp4"
         private const val PICTURE_SUFFIX = ".jpg"

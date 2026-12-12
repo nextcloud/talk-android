@@ -138,7 +138,8 @@ class SendMessageWorker(context: Context, workerParams: WorkerParameters) : Coro
                     tempMessage.parentMessageId?.toInt() ?: 0,
                     tempMessage.silent,
                     referenceId,
-                    threadTitle
+                    threadTitle,
+                    tempMessage.replyToToken
                 )
                 updateStatus(tempMessage, SendStatus.SENT_PENDING_ACK)
                 Log.d(TAG, "sending chat message succeeded: ${tempMessage.message}")

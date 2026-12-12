@@ -78,7 +78,7 @@ import retrofit2.HttpException
  * messages recorded while the record button is held or after it was locked.
  */
 @Suppress("TooManyFunctions", "LargeClass")
-class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSharedText: Boolean) {
+class ChatMessageInput(private val chatActivity: ChatActivity, private val hasIntentDraft: Boolean) {
 
     private val chatViewModel: ChatViewModel
         get() = chatActivity.chatViewModel
@@ -142,7 +142,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
     /** Starts to follow the chat. Called once the view models of [chatActivity] are set up. */
     fun start() {
         chatActivity.lifecycle.addObserver(activityLifecycleObserver)
-        if (hasSharedText) messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
+        if (hasIntentDraft) messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
         observeInputState()
         observeInputText()
         observeChat()
@@ -185,7 +185,10 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             hasCall = hasCall,
             quotedMessage = inputState.quotedJsonId?.let {
                 QuotedMessageUi(
-                    author = inputState.quotedDisplayName ?: chatActivity.getString(R.string.nc_nick_guest),
+                    author = listOfNotNull(
+                        inputState.quotedDisplayName ?: chatActivity.getString(R.string.nc_nick_guest),
+                        inputState.quotedConversationName
+                    ).joinToString(" • "),
                     text = inputState.quotedMessageText,
                     imageUrl = inputState.quotedImageUrl
                 )
@@ -207,8 +210,10 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
                 )
             },
             canScheduleMessages = capabilities != null &&
+                inputState.quotedConversationToken == null &&
                 CapabilitiesUtil.hasSpreedFeatureCapability(capabilities, SpreedFeatures.SCHEDULED_MESSAGES),
             canScheduleSilently = capabilities != null &&
+                inputState.quotedConversationToken == null &&
                 CapabilitiesUtil.hasSpreedFeatureCapability(capabilities, SpreedFeatures.SILENT_SEND) &&
                 CapabilitiesUtil.hasSpreedFeatureCapability(capabilities, SpreedFeatures.SCHEDULED_MESSAGES),
             imageAuthorization = chatActivity.credentials
@@ -448,9 +453,10 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
     private fun initInputState() {
         chatActivity.lifecycleScope.launch {
-            if (!hasSharedText) {
+            if (!hasIntentDraft) {
                 chatViewModel.updateMessageDraft()
             }
+            chatActivity.takePrivateReplyQuote()
             val state = messageInputViewModel.inputState.value
             if (state.messageText.isEmpty() && state.quotedJsonId == null && state.editMessage == null) {
                 messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
@@ -532,6 +538,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
 
     private fun submitMessage(sendWithoutNotification: Boolean) {
         val message = inputText.messageText()
+        val privateReplyToToken = chatActivity.getPrivateReplyToToken()
         clearText()
         sendStopTypingMessage()
         reportOutgoingDirectShare()
@@ -543,7 +550,8 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasSh
             displayName = chatActivity.conversationUser.displayName.orEmpty(),
             replyTo = chatActivity.getReplyToMessageId(),
             sendWithoutNotification = sendWithoutNotification,
-            threadTitle = currentThreadTitle()
+            threadTitle = currentThreadTitle(),
+            replyToToken = privateReplyToToken
         )
         messageInputViewModel.cancelReply()
         messageInputViewModel.cancelCreateThread()

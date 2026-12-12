@@ -59,8 +59,13 @@ data class ChatMessageUi(
     val expandableChildrenAmount: Int = 0,
     val isHiddenByCollapse: Boolean = false,
     val isExpanded: Boolean = false,
-    val referenceId: String? = null
+    val referenceId: String? = null,
+    val privateReplyConversationName: String? = null
 ) {
+    /** The author shown in a quote of this message, followed by the conversation of a private reply quote. */
+    val quoteAuthor: String
+        get() = privateReplyConversationName?.let { "$actorDisplayName • $it" } ?: actorDisplayName
+
     /**
      * The avatar of the author on the account's own server, which proxies the avatar of federated authors from
      * their server. [darkTheme] picks the variant generated for authors without a picture.
@@ -189,7 +194,8 @@ fun ChatMessage.toUiModel(
         isExpandableParent = expandableParent,
         expandableChildrenAmount = expandableChildrenAmount,
         isHiddenByCollapse = hiddenByCollapse,
-        referenceId = referenceId
+        referenceId = referenceId,
+        privateReplyConversationName = replyToConversationName?.takeIf { isPrivateReplyQuote }
     )
 
 fun ChatMessage.toScheduledMessageUiModel(
