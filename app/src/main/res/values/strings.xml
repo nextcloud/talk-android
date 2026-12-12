@@ -628,6 +628,12 @@ How to translate with transifex:
     <string name="nc_file_browser_back">Back</string>
     <string name="nc_last_modified">%1$s | Last modified: %2$s</string>
     <string name="nc_sort_by">Sort by</string>
+    <string name="sort_conversations">Sort conversations</string>
+    <string name="sort_by_activity">By activity</string>
+    <string name="sort_alphabetically">Alphabetically</string>
+    <string name="group_none">No grouping</string>
+    <string name="group_private_first">Private first</string>
+    <string name="group_group_first">Group first</string>
     <string name="nc_file_browser_sort_by_key" translatable="false">file_browser_sort_by</string>
     <string name="nc_file_browser_sort_by_default" translatable="false">sort_a_to_z</string>
     <string name="menu_item_sort_by_name_a_z">A - Z</string>

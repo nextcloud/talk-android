@@ -7,11 +7,11 @@
 
 package com.nextcloud.talk.conversationlist.ui
 
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.DEFAULT
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.EVENT
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.MENTION
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.UNREAD
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.ARCHIVE
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.DEFAULT
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.EVENT
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.MENTION
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.UNREAD
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
