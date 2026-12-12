@@ -7,16 +7,18 @@
 package com.nextcloud.talk.models.json.opengraph
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.PhpArrayAsObjectSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.serializer
 
 @Parcelize
-@JsonObject
+@Serializable
 data class OpenGraphResponseDto(
-    @JsonField(name = ["references"])
-    var references: HashMap<String, ReferenceDto>?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null)
-}
+    // a reference the server could not resolve has a null value
+    @Serializable(with = ReferencesSerializer::class)
+    var references: HashMap<String, ReferenceDto?>? = null
+) : Parcelable
+
+/** Decodes the references, accepting `[]` when the server resolved none. */
+object ReferencesSerializer : PhpArrayAsObjectSerializer<HashMap<String, ReferenceDto?>>(serializer())
