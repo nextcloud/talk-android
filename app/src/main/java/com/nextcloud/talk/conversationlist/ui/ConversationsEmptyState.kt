@@ -8,6 +8,8 @@
 package com.nextcloud.talk.conversationlist.ui
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -38,17 +40,19 @@ import com.nextcloud.talk.R
 
 /**
  * Top-level wrapper rendered by the empty_state_compose_view ComposeView.
- * Shows either the no-archived view, the generic empty view, or nothing.
+ * Shows either the no-archived view, the no-meetings view, the generic empty view, or nothing.
  */
 @Composable
 fun ConversationsEmptyStateView(
     isListEmpty: Boolean,
     showNoArchivedView: Boolean,
     showLogo: Boolean,
-    onCreateNewConversation: () -> Unit
+    onCreateNewConversation: () -> Unit,
+    showNoMeetingsView: Boolean = false
 ) {
     when {
         showNoArchivedView && isListEmpty -> NoArchivedConversationsView()
+        showNoMeetingsView && isListEmpty -> NoMeetingsView()
         isListEmpty -> EmptyConversationsView(showLogo = showLogo, onCreateNewConversation = onCreateNewConversation)
     }
 }
@@ -100,6 +104,18 @@ fun EmptyConversationsView(showLogo: Boolean, onCreateNewConversation: () -> Uni
 
 @Composable
 fun NoArchivedConversationsView() {
+    NoFilteredConversationsView(R.drawable.outline_archive_24, R.string.no_conversations_archived)
+}
+
+/** Shown when the "Meetings" filter finds no conversation. */
+@Composable
+fun NoMeetingsView() {
+    NoFilteredConversationsView(R.drawable.ic_event_24px, R.string.no_meetings)
+}
+
+/** Shown when a filter finds no conversation: the [iconRes] of the filter above the [textRes] explaining it. */
+@Composable
+private fun NoFilteredConversationsView(@DrawableRes iconRes: Int, @StringRes textRes: Int) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -107,7 +123,7 @@ fun NoArchivedConversationsView() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
-            painter = painterResource(R.drawable.outline_archive_24),
+            painter = painterResource(iconRes),
             contentDescription = stringResource(R.string.nc_app_product_name),
             modifier = Modifier
                 .fillMaxWidth()
@@ -117,7 +133,7 @@ fun NoArchivedConversationsView() {
         )
 
         Text(
-            text = stringResource(R.string.no_conversations_archived),
+            text = stringResource(textRes),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp, bottom = 8.dp),
@@ -246,6 +262,18 @@ private fun NoArchivedConversationsPreview() {
     MaterialTheme(colorScheme = colorScheme) {
         Surface {
             NoArchivedConversationsView()
+        }
+    }
+}
+
+@Preview(name = "No meetings · Light")
+@Preview(name = "No meetings · Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun NoMeetingsPreview() {
+    val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    MaterialTheme(colorScheme = colorScheme) {
+        Surface {
+            NoMeetingsView()
         }
     }
 }
