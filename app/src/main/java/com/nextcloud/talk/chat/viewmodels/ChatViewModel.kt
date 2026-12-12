@@ -1325,8 +1325,8 @@ class ChatViewModel @AssistedInject constructor(
                 // Mutable so reorderKnownSendSequence() can correct send order in place, the same
                 // way applyMessageGrouping()/applySystemMessageGrouping() annotate grouping in place
                 // - all three run before mapping to ChatMessageUi below.
-                val messages = rawMessages.toMutableList()
-                val messageMap: Map<Long, ChatMessage> = messages.associateBy { it.jsonMessageId.toLong() }
+                val messages = rawMessages.filterNot { it.isPrivateReplyQuote }.toMutableList()
+                val messageMap: Map<Long, ChatMessage> = rawMessages.associateBy { it.jsonMessageId.toLong() }
                 val combinedMap: Map<Long, ChatMessage> = messageMap + parentMap
 
                 val parentIds: List<Long> = messages.mapNotNull { it.parentMessageId }

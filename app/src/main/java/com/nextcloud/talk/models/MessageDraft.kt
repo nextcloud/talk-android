@@ -34,9 +34,13 @@ data class MessageDraft(
     @JsonField(name = ["threadTitle"])
     var threadTitle: String? = null,
     @JsonField(name = ["mentions"])
-    var mentions: List<MessageDraftMention> = emptyList()
+    var mentions: List<MessageDraftMention> = emptyList(),
+    @JsonField(name = ["quotedConversationToken"])
+    var quotedConversationToken: String? = null,
+    @JsonField(name = ["quotedConversationName"])
+    var quotedConversationName: String? = null
 ) : Parcelable {
-    constructor() : this("", 0, null, null, null, null, null, emptyList())
+    constructor() : this("", 0, null, null, null, null, null, emptyList(), null, null)
 }
 
 /**

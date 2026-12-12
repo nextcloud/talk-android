@@ -83,9 +83,13 @@ class SendMessageWorkerTest {
         val workManager = initWorkManager()
         val first = addRow("ref-a", "A")
         val second = addRow("ref-b", "B")
-        wheneverBlocking { network.sendChatMessage(any(), any(), eq("A"), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), eq("A"), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenThrow(IllegalStateException("server rejected the message"))
-        wheneverBlocking { network.sendChatMessage(any(), any(), eq("B"), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), eq("B"), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenReturn(ChatOverallSingleMessage())
 
         // both are queued while the first one is still waiting for the network, so the second is
@@ -127,7 +131,9 @@ class SendMessageWorkerTest {
     @Test
     fun `a stopped run leaves the message pending for the rescheduled run`() {
         val row = addRow("ref-a", "A")
-        wheneverBlocking { network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenThrow(CancellationException("run stopped"))
 
         assertThrows(CancellationException::class.java) { runBlocking { worker("ref-a").doWork() } }
@@ -139,7 +145,9 @@ class SendMessageWorkerTest {
     fun `a message queued twice is posted once`() {
         val workManager = initWorkManager()
         val row = addRow("ref-a", "A")
-        wheneverBlocking { network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenReturn(ChatOverallSingleMessage())
 
         SendMessageWorker.enqueue(CONVERSATION_ID, "ref-a", null)
@@ -149,7 +157,7 @@ class SendMessageWorkerTest {
         awaitFinished(workManager, secondId)
 
         verifyBlocking(network, times(1)) {
-            sendChatMessage(any(), any(), any(), any(), any(), any(), eq("ref-a"), anyOrNull())
+            sendChatMessage(any(), any(), any(), any(), any(), any(), eq("ref-a"), anyOrNull(), anyOrNull())
         }
         assertEquals(SendStatus.SENT_PENDING_ACK, row.sendStatus)
     }
@@ -163,7 +171,7 @@ class SendMessageWorkerTest {
 
         assertEquals(listOf(ListenableWorker.Result.success(), ListenableWorker.Result.success()), results)
         verifyBlocking(network, never()) {
-            sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull())
+            sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
         }
     }
 
@@ -178,7 +186,9 @@ class SendMessageWorkerTest {
     fun `a conversation has an active send only while its work is waiting or running`() {
         val workManager = initWorkManager()
         addRow("ref-a", "A")
-        wheneverBlocking { network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenReturn(ChatOverallSingleMessage())
 
         assertFalse(hasActiveSend(workManager))

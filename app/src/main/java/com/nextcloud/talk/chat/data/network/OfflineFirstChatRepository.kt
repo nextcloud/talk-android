@@ -614,6 +614,9 @@ class OfflineFirstChatRepository @Inject constructor(
             messageId
         ).map(ChatMessageEntity::toDomainModel)
 
+    override suspend fun getStoredMessage(messageId: Long): ChatMessage? =
+        chatDao.getChatMessageEntity(internalConversationId, messageId)?.toDomainModel()
+
     override suspend fun fetchMissingParents(conversationId: String, parentIds: List<Long>) {
         val newIds = parentIds.filterNot { it in requestedParentIds }
 
@@ -760,7 +763,8 @@ class OfflineFirstChatRepository @Inject constructor(
         displayName: String,
         replyTo: Int,
         sendWithoutNotification: Boolean,
-        referenceId: String
+        referenceId: String,
+        replyToToken: String?
     ): Flow<Result<ChatMessage?>> =
         flow {
             try {
@@ -770,7 +774,7 @@ class OfflineFirstChatRepository @Inject constructor(
                     replyTo,
                     sendWithoutNotification,
                     referenceId
-                )
+                ).apply { this.replyToToken = replyToToken }
                 chatDao.upsertChatMessage(tempChatMessageEntity)
                 emit(Result.success(tempChatMessageEntity.toDomainModel()))
             } catch (e: CancellationException) {

@@ -58,7 +58,9 @@ class MessageInputViewModel :
         val threadTitle: String? = null,
         val editMessage: ChatMessage? = null,
         val isThreadCreationInProgress: Boolean = false,
-        val mentions: List<MessageDraftMention> = emptyList()
+        val mentions: List<MessageDraftMention> = emptyList(),
+        val quotedConversationToken: String? = null,
+        val quotedConversationName: String? = null
     )
 
     enum class LifeCycleFlag {
@@ -189,7 +191,8 @@ class MessageInputViewModel :
         displayName: String,
         replyTo: Int,
         sendWithoutNotification: Boolean,
-        threadTitle: String?
+        threadTitle: String?,
+        replyToToken: String? = null
     ) {
         val referenceId = SendMessageUtils().generateReferenceId()
         Log.d(TAG, "Random SHA-256 Hash: $referenceId")
@@ -207,7 +210,8 @@ class MessageInputViewModel :
                         displayName,
                         replyTo,
                         sendWithoutNotification,
-                        referenceId
+                        referenceId,
+                        replyToToken
                     ).collect { result ->
                         if (result.isSuccess) {
                             onTemporaryMessageAdded?.invoke(referenceId)
@@ -303,7 +307,9 @@ class MessageInputViewModel :
                 quotedImageUrl = draft.quotedImageUrl,
                 threadTitle = draft.threadTitle,
                 isThreadCreationInProgress = false,
-                mentions = draft.mentions
+                mentions = draft.mentions,
+                quotedConversationToken = draft.quotedConversationToken,
+                quotedConversationName = draft.quotedConversationName
             )
         }
     }
@@ -317,7 +323,9 @@ class MessageInputViewModel :
             quotedMessageText = _inputState.value.quotedMessageText,
             quotedImageUrl = _inputState.value.quotedImageUrl,
             threadTitle = _inputState.value.threadTitle,
-            mentions = _inputState.value.mentions
+            mentions = _inputState.value.mentions,
+            quotedConversationToken = _inputState.value.quotedConversationToken,
+            quotedConversationName = _inputState.value.quotedConversationName
         )
 
     fun reply(message: ChatMessage?) {
@@ -326,7 +334,9 @@ class MessageInputViewModel :
                 quotedJsonId = message?.jsonMessageId,
                 quotedDisplayName = message?.getNullsafeActorDisplayNameWithServer(),
                 quotedMessageText = message?.getRichText(),
-                quotedImageUrl = "" // TODO
+                quotedImageUrl = "", // TODO
+                quotedConversationToken = null,
+                quotedConversationName = null
             )
         }
         _getReplyChatMessage.postValue(message)
@@ -338,7 +348,9 @@ class MessageInputViewModel :
                 quotedJsonId = null,
                 quotedDisplayName = null,
                 quotedMessageText = null,
-                quotedImageUrl = null
+                quotedImageUrl = null,
+                quotedConversationToken = null,
+                quotedConversationName = null
             )
         }
         _getReplyChatMessage.postValue(null)

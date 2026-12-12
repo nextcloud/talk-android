@@ -59,6 +59,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.after
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.clearInvocations
@@ -657,7 +658,9 @@ class OfflineFirstChatRepositoryTest {
             assertEquals(SendStatus.PENDING, failedMessage.sendStatus)
             verify(chatDao).updateChatMessage(failedMessage)
             // resending is only a local status reset - the actual send is left to SendMessageWorker
-            verifyBlocking(network, never()) { sendChatMessage(any(), any(), any(), any(), any(), any(), any(), any()) }
+            verifyBlocking(network, never()) {
+                sendChatMessage(any(), any(), any(), any(), any(), any(), any(), any(), anyOrNull())
+            }
         }
 
     @Test

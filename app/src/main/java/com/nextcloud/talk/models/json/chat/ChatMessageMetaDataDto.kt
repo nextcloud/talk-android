@@ -19,5 +19,8 @@ data class ChatMessageMetaDataDto(
     @JsonField(name = ["pinnedActorId"]) var pinnedActorId: String? = null,
     @JsonField(name = ["pinnedActorDisplayName"]) var pinnedActorDisplayName: String? = null,
     @JsonField(name = ["pinnedAt"]) var pinnedAt: Long? = null,
-    @JsonField(name = ["pinnedUntil"]) var pinnedUntil: Long? = null
+    @JsonField(name = ["pinnedUntil"]) var pinnedUntil: Long? = null,
+    @JsonField(name = ["replyToMessageId"]) var replyToMessageId: Long? = null,
+    @JsonField(name = ["replyToConversationToken"]) var replyToConversationToken: String? = null,
+    @JsonField(name = ["replyToConversationName"]) var replyToConversationName: String? = null
 ) : Parcelable
