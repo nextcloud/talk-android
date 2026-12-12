@@ -75,6 +75,7 @@ class FilterConversationFragment : DialogFragment() {
             listOf(
                 unreadFilterChip,
                 mentionedFilterChip,
+                meetingsFilterChip,
                 archivedFilterChip
             )
         }.forEach(viewThemeUtils.talk::themeChipFilter)
@@ -95,6 +96,12 @@ class FilterConversationFragment : DialogFragment() {
             processSubmit()
         }
 
+        binding.meetingsFilterChip.setOnCheckedChangeListener { _, isChecked ->
+            filterState[EVENT] = isChecked
+            binding.meetingsFilterChip.isChecked = isChecked
+            processSubmit()
+        }
+
         binding.archivedFilterChip.setOnCheckedChangeListener { _, isChecked ->
             filterState[ARCHIVE] = isChecked
             binding.archivedFilterChip.isChecked = isChecked
@@ -102,12 +109,7 @@ class FilterConversationFragment : DialogFragment() {
         }
 
         binding.buttonClose.setOnClickListener {
-            val noFiltersActive = !(
-                filterState[MENTION] == true ||
-                    filterState[UNREAD] == true ||
-                    filterState[ARCHIVE] == true
-                )
-            if (noFiltersActive) {
+            if (noFiltersActive()) {
                 (requireActivity() as ConversationsListActivity).showOnlyNearFutureEvents()
             }
             dismiss()
@@ -117,6 +119,7 @@ class FilterConversationFragment : DialogFragment() {
     private fun setUpChips() {
         binding.unreadFilterChip.isChecked = filterState[UNREAD]!!
         binding.mentionedFilterChip.isChecked = filterState[MENTION]!!
+        binding.meetingsFilterChip.isChecked = filterState[EVENT] == true
 
         binding.archivedFilterChip.visibility = View.GONE
         user.capabilities?.spreedCapability?.let {
@@ -133,25 +136,24 @@ class FilterConversationFragment : DialogFragment() {
         val mentionValue = filterState[MENTION] == true
         val unreadValue = filterState[UNREAD] == true
         val archivedValue = filterState[ARCHIVE] == true
+        val eventValue = filterState[EVENT] == true
 
         arbitraryStorageManager.storeStorageSetting(accountId, MENTION, mentionValue.toString(), "")
         arbitraryStorageManager.storeStorageSetting(accountId, UNREAD, unreadValue.toString(), "")
         arbitraryStorageManager.storeStorageSetting(accountId, ARCHIVE, archivedValue.toString(), "")
+        arbitraryStorageManager.storeStorageSetting(accountId, EVENT, eventValue.toString(), "")
 
         (requireActivity() as ConversationsListActivity).filterConversation()
     }
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        val noFiltersActive = !(
-            filterState[MENTION] == true ||
-                filterState[UNREAD] == true ||
-                filterState[ARCHIVE] == true
-            )
-        if (noFiltersActive) {
+        if (noFiltersActive()) {
             (requireActivity() as ConversationsListActivity).showOnlyNearFutureEvents()
         }
     }
+
+    private fun noFiltersActive(): Boolean = filterState.none { (key, isActive) -> key != DEFAULT && isActive }
 
     companion object {
         private const val FILTER_STATE_ARG = "FILTER_STATE_ARG"
@@ -171,6 +173,7 @@ class FilterConversationFragment : DialogFragment() {
         const val MENTION: String = "mention"
         const val UNREAD: String = "unread"
         const val ARCHIVE: String = "archive"
+        const val EVENT: String = "event"
         const val DEFAULT: String = "default"
     }
 }
