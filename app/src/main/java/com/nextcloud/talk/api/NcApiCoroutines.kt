@@ -360,6 +360,22 @@ interface NcApiCoroutines {
     ): GenericOverall
 
     @FormUrlEncoded
+    @PUT
+    suspend fun setMentionPermissions(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Field("mentionPermissions") mentionPermissions: Int
+    ): GenericOverall
+
+    @FormUrlEncoded
+    @PUT
+    suspend fun setSipState(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Field("state") state: Int
+    ): GenericOverall
+
+    @FormUrlEncoded
     @POST
     suspend fun setNotificationLevel(
         @Header("Authorization") authorization: String,
