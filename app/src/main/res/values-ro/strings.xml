@@ -394,6 +394,7 @@
     <string name="nc_media_quality_original_hint">Trimiterea la calitatea originală folosește mai multe date mobile.</string>
     <string name="nc_media_quality_reduced">Calitate redusă</string>
     <string name="nc_meeting_ended">Întâlnirea s-a încheiat</string>
+    <string name="nc_mention_all_allowed">Permite participanților să menționeze @all</string>
     <string name="nc_mention_everyone">Toată lumea</string>
     <string name="nc_message_failed">Mesajul nu a putut fi trimis</string>
     <string name="nc_message_failed_to_send">Mesajul nu a putut fi trimis:</string>
@@ -639,6 +640,8 @@
     <string name="nc_show_ecosystem_title">Afișează comutatorul de aplicații</string>
     <string name="nc_show_notification_warning_description">Afișează un avertisment periodic când notificările nu sunt configurate corect</string>
     <string name="nc_show_notification_warning_title">Afișează avertismentul periodic despre notificări</string>
+    <string name="nc_sip_meeting_id">ID întâlnire</string>
+    <string name="nc_sip_your_pin">PIN-ul tău</string>
     <string name="nc_sort_by">Sortare după</string>
     <string name="nc_start_group_chat">Începe un chat de grup</string>
     <string name="nc_start_screen_sharing">Partajează ecranul</string>

@@ -223,6 +223,7 @@
     <string name="nc_manual">Nije postavljeno</string>
     <string name="nc_mark_as_read">Označi kao pročitano</string>
     <string name="nc_mark_as_unread">Označi kao nepročitano</string>
+    <string name="nc_mention_all_allowed">Dopusti sudionicima spominjanje @all</string>
     <string name="nc_mention_everyone">Svi</string>
     <string name="nc_message_failed_to_send">Slanje poruke nije uspjelo:</string>
     <string name="nc_message_quote_cancel_reply">Prekini odgovor</string>
@@ -422,6 +423,7 @@
     <string name="polls_add_option">Dodaj mogućnost</string>
     <string name="polls_end_poll">Završi anketu</string>
     <string name="polls_multiple_answers">Više odgovora</string>
+    <string name="polls_option_hint">Opcija %1$d</string>
     <string name="polls_options">Mogućnosti</string>
     <string name="polls_question">Pitanje</string>
     <string name="polls_results_subtitle">Rezultati</string>

@@ -401,6 +401,7 @@
     <string name="nc_media_quality_original_hint">L\'envoi en qualité originale utilise davantage de données mobiles.</string>
     <string name="nc_media_quality_reduced">Qualité réduite</string>
     <string name="nc_meeting_ended">Réunion terminée</string>
+    <string name="nc_mention_all_allowed">Permettre aux participants de mentionner @all</string>
     <string name="nc_mention_everyone">Tout le monde</string>
     <string name="nc_message_failed">Impossible d\'envoyer le message</string>
     <string name="nc_message_failed_to_send">Échec d\'envoi du message :</string>
@@ -653,6 +654,9 @@
     <string name="nc_show_ecosystem_title">Afficher le sélecteur d\'applications</string>
     <string name="nc_show_notification_warning_description">Quand les notifications ne sont pas correctement configurées, afficher un avertissement régulier</string>
     <string name="nc_show_notification_warning_title">Afficher un avertissement régulier à propos des notifications</string>
+    <string name="nc_sip_dial_in">SIP connexion </string>
+    <string name="nc_sip_meeting_id">ID de réunion</string>
+    <string name="nc_sip_your_pin">Votre PIN</string>
     <string name="nc_sort_by">Trier par</string>
     <string name="nc_start_group_chat">Démarrer une discussion de groupe</string>
     <string name="nc_start_screen_sharing">Partager l’écran</string>

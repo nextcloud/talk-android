@@ -300,6 +300,7 @@
     <string name="nc_mark_as_read">Weka alama kama iliyosomwa</string>
     <string name="nc_mark_as_unread">Weka alama kama haijasomwa</string>
     <string name="nc_meeting_ended">Mkutano umeisha</string>
+    <string name="nc_mention_all_allowed">Ruhusu washiriki kutaja @wote</string>
     <string name="nc_mention_everyone">Kila mmoja</string>
     <string name="nc_message_failed_to_send">Imeshindwa kutuma ujumbe</string>
     <string name="nc_message_quote_cancel_reply">Ghairi jibu</string>
@@ -506,6 +507,9 @@
     <string name="nc_show_ecosystem_title">Onesha kibadilisha programu</string>
     <string name="nc_show_notification_warning_description">Wakati arifa hazijawekwa vizuri, onyesha onyo la kawaida</string>
     <string name="nc_show_notification_warning_title">Onyesha onyo la arifa za kawaida</string>
+    <string name="nc_sip_dial_in">Piga simu kwa SIP</string>
+    <string name="nc_sip_meeting_id">Kitambulisho cha Mkutano</string>
+    <string name="nc_sip_your_pin">PIN yako</string>
     <string name="nc_sort_by">Panga kwa </string>
     <string name="nc_start_group_chat">Anza gumzo la kundi</string>
     <string name="nc_start_screen_sharing">Shirikisha screen</string>

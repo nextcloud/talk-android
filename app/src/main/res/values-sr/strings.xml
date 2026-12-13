@@ -302,6 +302,7 @@
     <string name="nc_mark_as_read">Означи као прочитано</string>
     <string name="nc_mark_as_unread">Означи као непрочитано</string>
     <string name="nc_meeting_ended">Састанак је завршен</string>
+    <string name="nc_mention_all_allowed">Дозволи да учесници помену @all</string>
     <string name="nc_mention_everyone">Сви</string>
     <string name="nc_message_failed_to_send">Није успело слање поруке:</string>
     <string name="nc_message_quote_cancel_reply">Откажи одговор</string>
@@ -501,6 +502,9 @@
     <string name="nc_show_ecosystem_title">Прикажи мењач апликација</string>
     <string name="nc_show_notification_warning_description">Када обавештења нису исправно подешена, прикажи уобичајено упозорење</string>
     <string name="nc_show_notification_warning_title">Прикажи уобичајено упозорење о обавештењу</string>
+    <string name="nc_sip_dial_in">SIP приступ</string>
+    <string name="nc_sip_meeting_id">ID састанка</string>
+    <string name="nc_sip_your_pin">Ваш PIN</string>
     <string name="nc_sort_by">Разврстај</string>
     <string name="nc_start_group_chat">Покрени групни чет</string>
     <string name="nc_start_screen_sharing">Подели екран</string>

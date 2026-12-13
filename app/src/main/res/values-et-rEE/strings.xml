@@ -411,6 +411,7 @@
     <string name="nc_media_quality_original_hint">Algse kvaliteediga saatmisel kulub rohkem ribalaiust.</string>
     <string name="nc_media_quality_reduced">Vähendatud kvaliteet</string>
     <string name="nc_meeting_ended">Kohtumine on lõppenud</string>
+    <string name="nc_mention_all_allowed">Luba osalejatel mainida kõiki @all stiilis</string>
     <string name="nc_mention_everyone">Kõik</string>
     <string name="nc_message_failed">Sõnumi saatmine ei õnnestu</string>
     <string name="nc_message_failed_to_send">Sõnumi saatmine ei õnnestunud:</string>
@@ -666,6 +667,9 @@
     <string name="nc_show_keyboard">Näita klahvistikku</string>
     <string name="nc_show_notification_warning_description">Näita tavalist hoiatust, kui teavitused pole korrektselt seadistatud</string>
     <string name="nc_show_notification_warning_title">Näita tavalist teavituse hoiatust</string>
+    <string name="nc_sip_dial_in">Sissehelistamine SIP-ühenduste jaoks</string>
+    <string name="nc_sip_meeting_id">Kohtumise tunnus</string>
+    <string name="nc_sip_your_pin">Sinu PIN-kood</string>
     <string name="nc_sort_by">Järjestuse alus</string>
     <string name="nc_start_group_chat">Alusta rühmavestlust</string>
     <string name="nc_start_screen_sharing">Jaga ekraanivaadet</string>

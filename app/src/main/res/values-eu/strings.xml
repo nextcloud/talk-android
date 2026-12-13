@@ -223,6 +223,7 @@
     <string name="nc_contact_chat_start_message">Oraindik ez duzu elkarrizketarik %1$s(r)ekin. Bat hasten baduzu, bion elkarrizketen zerrendara gehituko da.</string>
     <string name="nc_contact_chat_start_title">Elkarrizketa hasi nahi duzu?</string>
     <string name="nc_contacts_done">Egina</string>
+    <string name="nc_contacts_section_groups">Taldeak</string>
     <string name="nc_contacts_section_teams">Lantaldeak</string>
     <string name="nc_conversation_created_invalid_participants">Parte-hartzaile batzuk ezin izan dira gehitu</string>
     <string name="nc_conversation_created_invalid_participants_named">Parte-hartzaile hauek ezin izan dira gehitu: %1$s</string>
@@ -409,6 +410,7 @@
     <string name="nc_media_quality_original_hint">Jatorrizko kalitatean bidaltzeak datu mugikor gehiago erabiltzen ditu.</string>
     <string name="nc_media_quality_reduced">Kalitate murriztua</string>
     <string name="nc_meeting_ended">Bilera amaitu da</string>
+    <string name="nc_mention_all_allowed">Baimendu parte-hartzaileek @all aipatu dezaten</string>
     <string name="nc_mention_everyone">Guztiak</string>
     <string name="nc_message_failed">Ezin izan da mezua bidali</string>
     <string name="nc_message_failed_to_send">Mezua bidaltzeak huts egin du:</string>
@@ -662,6 +664,7 @@
     <string name="nc_show_keyboard">Erakutsi teklatua</string>
     <string name="nc_show_notification_warning_description">Jakinarazpenak behar bezala konfiguratuta ez daudenean, erakutsi aldizkako abisu bat</string>
     <string name="nc_show_notification_warning_title">Erakutsi jakinarazpenen aldizkako abisua</string>
+    <string name="nc_sip_dial_in">SIP markatzea</string>
     <string name="nc_sort_by">Ordenatu honen arabera</string>
     <string name="nc_start_group_chat">Hasi talde-txata</string>
     <string name="nc_start_screen_sharing">Partekatu pantaila</string>

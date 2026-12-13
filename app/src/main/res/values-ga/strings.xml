@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Atriail an athsheinm</string>
     <string name="nc_audio_seek">Suíomh athsheinm</string>
     <string name="nc_biometric_unlock">Díghlasáil %1$s</string>
+    <string name="nc_bluetooth_permission_hint">Chun cainteoirí Bluetooth a chumasú, tabhair cead le do thoil do \"Ghléasanna in aice láimhe\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Freagair mar fhísghlao</string>
     <string name="nc_call_button_content_description_answer_voice_only">Freagair mar ghlao gutha amháin</string>
     <string name="nc_call_button_content_description_audio_output">Athraigh aschur fuaime</string>
@@ -410,6 +411,7 @@
     <string name="nc_media_quality_original_hint">Úsáideann seoltaí de cháilíocht bhunaidh níos mó sonraí soghluaiste.</string>
     <string name="nc_media_quality_reduced">Cáilíocht laghdaithe</string>
     <string name="nc_meeting_ended">Deireadh leis an gcruinniú</string>
+    <string name="nc_mention_all_allowed">Lig do rannpháirtithe @all a lua</string>
     <string name="nc_mention_everyone">Gach duine</string>
     <string name="nc_message_failed">Theip ar an teachtaireacht a sheoladh</string>
     <string name="nc_message_failed_to_send">Theip ar an teachtaireacht a sheoladh:</string>
@@ -516,6 +518,8 @@
     <string name="nc_retry">Bain triail eile as</string>
     <string name="nc_room_retention">Coinníodh an seomra go rathúil</string>
     <string name="nc_save_message">Sábháil</string>
+    <string name="nc_save_participant_changes_text">Athraigh tú na rannpháirtithe roghnaithe.</string>
+    <string name="nc_save_participant_changes_title">Sábháil athruithe?</string>
     <string name="nc_save_success">Sábháilte go rathúil</string>
     <string name="nc_schedule_message">Teachtaireacht sceidealaithe</string>
     <string name="nc_schedule_message_title">Teachtaireacht sceidealaithe</string>
@@ -660,8 +664,12 @@
     <string name="nc_shortcut_created">Aicearra cruthaithe</string>
     <string name="nc_show_ecosystem_description">Moltaí aip Nextcloud i ndialóg roghnóra cuntais</string>
     <string name="nc_show_ecosystem_title">Taispeáin athróir aip</string>
+    <string name="nc_show_keyboard">Taispeáin an méarchlár</string>
     <string name="nc_show_notification_warning_description">Nuair nach bhfuil fógraí socraithe i gceart, taispeáin rabhadh rialta</string>
     <string name="nc_show_notification_warning_title">Taispeáin rabhadh fógra rialta</string>
+    <string name="nc_sip_dial_in">SIP dhiailiú-i</string>
+    <string name="nc_sip_meeting_id">Aitheantas an chruinnithe</string>
+    <string name="nc_sip_your_pin">Do UAP</string>
     <string name="nc_sort_by">Sórtáil de réir</string>
     <string name="nc_start_group_chat">Tosaigh comhrá grúpa</string>
     <string name="nc_start_screen_sharing">Comhroinn scáileán</string>
@@ -689,6 +697,7 @@
     <string name="nc_voice_message">Teachtaireacht gutha</string>
     <string name="nc_voice_message_hold_to_record_info">Coinnigh a thaifeadadh, scaoileadh a sheoladh.</string>
     <string name="nc_voice_message_missing_audio_permission">Tá cead taifeadta fuaime ag teastáil</string>
+    <string name="nc_voice_message_record_again">Taifead arís</string>
     <string name="nc_voice_message_recording_interrupted">Tá deireadh leis an taifeadadh</string>
     <string name="nc_voice_message_slide_to_cancel">« Sleamhnán le cur ar ceal</string>
     <string name="nc_voice_message_stop_recording">Stop taifeadadh</string>
@@ -803,6 +812,7 @@
     <string name="shared_items_poll">Vótaíocht</string>
     <string name="shared_items_recording">Taifeadadh glaonna</string>
     <string name="shared_items_voice">Guth</string>
+    <string name="show_all_threads">Taispeáin gach snáithe</string>
     <string name="show_banned_participants">Taispeáin rannpháirtithe toirmiscthe</string>
     <string name="silent_message_hint">Teachtaireacht chiúin</string>
     <string name="starred">is fearr leat</string>
@@ -875,6 +885,13 @@
     <string name="voice_room">Seomra gutha</string>
     <string name="voice_room_preset">Glac páirt go díreach sa ghlao, rud atá iontach maith le haghaidh comhráite nó cruinnithe spontáineacha</string>
     <string name="whats_your_status">Cad é do stádas?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Cuir %d rannpháirtí leis</item>
+        <item quantity="two">Cuir %d rannpháirtí leis</item>
+        <item quantity="few">Cuir %d rannpháirtí leis</item>
+        <item quantity="many">Cuir %d rannpháirtí leis</item>
+        <item quantity="other">Cuir %d rannpháirtí leis</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d teachtaireacht nua</item>
         <item quantity="two">%d teachtaireachtaí nua</item>

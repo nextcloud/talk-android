@@ -264,6 +264,7 @@
     <string name="nc_manual">未设置</string>
     <string name="nc_mark_as_read">标为已读</string>
     <string name="nc_mark_as_unread">标为未读</string>
+    <string name="nc_mention_all_allowed">允许参与者提及 @all</string>
     <string name="nc_mention_everyone">所有人</string>
     <string name="nc_message_failed_to_send">消息发送失败：</string>
     <string name="nc_message_quote_cancel_reply">取消回复</string>
@@ -445,6 +446,9 @@
     <string name="nc_shared_items_location">位置</string>
     <string name="nc_shared_location">分享的位置</string>
     <string name="nc_show_ecosystem_title">显示应用切换器</string>
+    <string name="nc_sip_dial_in">SIP 拨号</string>
+    <string name="nc_sip_meeting_id">会议ID</string>
+    <string name="nc_sip_your_pin">您的 PIN 码</string>
     <string name="nc_sort_by">排序依据</string>
     <string name="nc_start_screen_sharing">共享屏幕</string>
     <string name="nc_start_time">开始时间</string>

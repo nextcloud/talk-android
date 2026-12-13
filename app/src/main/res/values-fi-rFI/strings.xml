@@ -390,6 +390,8 @@
     <string name="nc_shared_items_location">Sijainti</string>
     <string name="nc_shared_location">Jaettu sijainti</string>
     <string name="nc_show_ecosystem_title">Näytä sovellusvaihdin</string>
+    <string name="nc_sip_meeting_id">Tapaamisen tunniste</string>
+    <string name="nc_sip_your_pin">PIN-koodisi</string>
     <string name="nc_sort_by">Lajittelujärjestys</string>
     <string name="nc_start_screen_sharing">Jaa näyttö</string>
     <string name="nc_start_time">Aloitusaika</string>
@@ -424,6 +426,7 @@
     <string name="polls_end_poll">Lopeta kysely</string>
     <string name="polls_end_poll_confirm">Haluatko varmasti lopettaa kyselyn? Toimintoa ei voi perua.</string>
     <string name="polls_multiple_answers">Useita vastauksia</string>
+    <string name="polls_option_hint">Vaihtoehto %1$d</string>
     <string name="polls_options">Valinnat</string>
     <string name="polls_private_poll">Yksityinen kysely</string>
     <string name="polls_question">Kysymys</string>

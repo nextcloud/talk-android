@@ -666,6 +666,7 @@
     <string name="nc_show_keyboard">Vis tastatur</string>
     <string name="nc_show_notification_warning_description">Vis en regelmæssig advarsel, når notifikationer ikke er opsat korrekt</string>
     <string name="nc_show_notification_warning_title">Vis regelmæssig notifikationsadvarsel</string>
+    <string name="nc_sip_meeting_id">Møde-ID</string>
     <string name="nc_sort_by">Sortér efter</string>
     <string name="nc_start_group_chat">Start gruppechat</string>
     <string name="nc_start_screen_sharing">Del skærm</string>

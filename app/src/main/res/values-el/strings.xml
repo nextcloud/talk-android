@@ -388,6 +388,8 @@
     <string name="nc_shared_items_empty">Δεν υπάρχουν κοινόχρηστα αντικείμενα</string>
     <string name="nc_shared_items_location">Τοποθεσία</string>
     <string name="nc_shared_location">Διαμοιρασμένες τοποθεσίες</string>
+    <string name="nc_sip_dial_in">SIP κλήση εισερχομένων</string>
+    <string name="nc_sip_meeting_id">Αναγνωριστικό Meeting </string>
     <string name="nc_sort_by">Ταξινόμηση κατά</string>
     <string name="nc_start_screen_sharing">Διαμοιρασμός οθόνης</string>
     <string name="nc_start_time">Ώρα έναρξης</string>

@@ -300,6 +300,7 @@
     <string name="nc_mark_as_read">Segna come letto</string>
     <string name="nc_mark_as_unread">Segna come non letto</string>
     <string name="nc_meeting_ended">Meeting terminato</string>
+    <string name="nc_mention_all_allowed">Consenti ai partecipanti di menzionare @all</string>
     <string name="nc_mention_everyone">Tutti</string>
     <string name="nc_message_failed_to_send">Invio del messaggio non riuscito:</string>
     <string name="nc_message_quote_cancel_reply">Annulla risposta</string>
@@ -510,6 +511,7 @@
     <string name="nc_show_ecosystem_title">Mostra il selettore delle applicazioni</string>
     <string name="nc_show_notification_warning_description">Quando le notifiche non sono impostate correttamente, mostra un avviso regolare</string>
     <string name="nc_show_notification_warning_title">Mostra avviso di notifica regolare</string>
+    <string name="nc_sip_dial_in">Connessione SIP</string>
     <string name="nc_sort_by">Ordina per</string>
     <string name="nc_start_group_chat">Inizia chat di gruppo</string>
     <string name="nc_start_screen_sharing">Condividi schermo</string>

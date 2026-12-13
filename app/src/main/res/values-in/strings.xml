@@ -401,6 +401,7 @@
     <string name="nc_media_quality_original_hint">Mengirim dengan kualitas asli menggunakan lebih banyak data seluler.</string>
     <string name="nc_media_quality_reduced">Kualitas lebih rendah</string>
     <string name="nc_meeting_ended">Rapat berakhir</string>
+    <string name="nc_mention_all_allowed">Izinkan peserta untuk menyebut @all</string>
     <string name="nc_mention_everyone">Semua</string>
     <string name="nc_message_failed">Gagal mengirim pesan</string>
     <string name="nc_message_failed_to_send">Gagal mengirim pesan:</string>
@@ -651,6 +652,8 @@
     <string name="nc_show_ecosystem_title">Tampilkan pengalih aplikasi</string>
     <string name="nc_show_notification_warning_description">Tampilkan peringatan secara berkala jika notifikasi belum diatur dengan benar</string>
     <string name="nc_show_notification_warning_title">Tampilkan peringatan notifikasi secara berkala</string>
+    <string name="nc_sip_meeting_id">ID rapat</string>
+    <string name="nc_sip_your_pin">PIN Anda</string>
     <string name="nc_sort_by">Urut berdasarkan</string>
     <string name="nc_start_group_chat">Mulai obrolan grup</string>
     <string name="nc_start_screen_sharing">Bagikan layar</string>
