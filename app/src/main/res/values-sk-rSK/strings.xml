@@ -411,6 +411,7 @@
     <string name="nc_media_quality_original_hint">Odosielanie v pôvodnej kvalite spotrebuje viac mobilných dát.</string>
     <string name="nc_media_quality_reduced">Znížená kvalita</string>
     <string name="nc_meeting_ended">Stretnutie sa skončilo</string>
+    <string name="nc_mention_all_allowed">Dovoliť účastníkom spomenúť @all (všetkých)</string>
     <string name="nc_mention_everyone">Všetci</string>
     <string name="nc_message_failed">Odoslanie správy zlyhalo</string>
     <string name="nc_message_failed_to_send">Chyba pri posielaní správy:</string>
@@ -666,6 +667,8 @@
     <string name="nc_show_keyboard">Zobraziť klávesnicu</string>
     <string name="nc_show_notification_warning_description">Pri nesprávne nastavených upozorneniach zobraziť štandardné upozornenie</string>
     <string name="nc_show_notification_warning_title">Zobraziť štandardné upozornenie</string>
+    <string name="nc_sip_meeting_id">ID schôdzky</string>
+    <string name="nc_sip_your_pin">Váš PIN</string>
     <string name="nc_sort_by">Zoradiť podľa</string>
     <string name="nc_start_group_chat">Začať skupinový chat</string>
     <string name="nc_start_screen_sharing">Zdieľať obrazovku</string>

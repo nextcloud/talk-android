@@ -411,6 +411,7 @@
     <string name="nc_media_quality_original_hint">Отправка в исходном качестве увеличивает расход мобильного трафика.</string>
     <string name="nc_media_quality_reduced">Сниженное качество</string>
     <string name="nc_meeting_ended">Встреча завершена</string>
+    <string name="nc_mention_all_allowed">Разрешить участникам упоминать всех (@all)</string>
     <string name="nc_mention_everyone">Для всех</string>
     <string name="nc_message_failed">Не удалось отправить сообщение</string>
     <string name="nc_message_failed_to_send">Не удалось отправить сообщение:</string>
@@ -517,6 +518,8 @@
     <string name="nc_retry">Попробовать снова</string>
     <string name="nc_room_retention">Срок хранения обсуждения сохранён</string>
     <string name="nc_save_message">Сохранить</string>
+    <string name="nc_save_participant_changes_text">Вы изменили список выбранных участников.</string>
+    <string name="nc_save_participant_changes_title">Сохранить изменения?</string>
     <string name="nc_save_success">Сохранено</string>
     <string name="nc_schedule_message">Запланировать сообщение</string>
     <string name="nc_schedule_message_title">Запланировать сообщение</string>
@@ -664,6 +667,9 @@
     <string name="nc_show_keyboard">Показать клавиатуру</string>
     <string name="nc_show_notification_warning_description">Периодически предупреждать о некорректной настройке уведомлений</string>
     <string name="nc_show_notification_warning_title">Периодически выводить предупреждение об уведомлениях</string>
+    <string name="nc_sip_dial_in">SIP-дозвон</string>
+    <string name="nc_sip_meeting_id">Идентификатор встречи (ID)</string>
+    <string name="nc_sip_your_pin">Ваш ПИН</string>
     <string name="nc_sort_by">Сортировать по</string>
     <string name="nc_start_group_chat">Начать групповое обсуждение</string>
     <string name="nc_start_screen_sharing">Поделиться экраном</string>
@@ -879,6 +885,12 @@
     <string name="voice_room">Голосовая комната</string>
     <string name="voice_room_preset">Присоединяйтесь к вызову сразу — подходит для быстрых обсуждений и спонтанных встреч</string>
     <string name="whats_your_status">Какой у вас статус?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Добавить %d участника</item>
+        <item quantity="few">Добавить %d участника</item>
+        <item quantity="many">Добавить %d участников</item>
+        <item quantity="other">Добавить %d участника</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d новое сообщение</item>
         <item quantity="few">%d новых сообщения</item>

@@ -325,6 +325,7 @@
     <string name="nc_mark_as_read">Megjelölés olvasottként</string>
     <string name="nc_mark_as_unread">Megjelölés olvasatlanként</string>
     <string name="nc_meeting_ended">A találkozó véget ért</string>
+    <string name="nc_mention_all_allowed">Engedélyezés, hogy a résztvevők megemlíthessék ezt: @all</string>
     <string name="nc_mention_everyone">Mindenki</string>
     <string name="nc_message_failed">Nem sikerült elküldeni az üzenetet</string>
     <string name="nc_message_failed_to_send">Nem sikerült elküldeni az üzenetet:</string>
@@ -549,6 +550,7 @@
     <string name="nc_show_ecosystem_title">Alkalmazásváltó megjelenítése</string>
     <string name="nc_show_notification_warning_description">Szokásos figyelmeztetés megjelenítése, ha az értesítések nincsenek helyesen beállítva</string>
     <string name="nc_show_notification_warning_title">Szokásos értesítési figyelmeztetés megjelenítése</string>
+    <string name="nc_sip_your_pin">Az Ön PIN-kódja</string>
     <string name="nc_sort_by">Rendezés elve</string>
     <string name="nc_start_group_chat">Csoportos csevegés indítása</string>
     <string name="nc_start_screen_sharing">Képernyő megosztása</string>

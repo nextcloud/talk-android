@@ -320,6 +320,7 @@
     <string name="nc_mark_as_read">Oznacz jako przeczytane</string>
     <string name="nc_mark_as_unread">Oznacz jako nieprzeczytane</string>
     <string name="nc_meeting_ended">Spotkanie zakończone</string>
+    <string name="nc_mention_all_allowed">Zezwalaj uczestnikom na wspominanie @all</string>
     <string name="nc_mention_everyone">Wszyscy</string>
     <string name="nc_message_failed">Nie udało się wysłać wiadomości</string>
     <string name="nc_message_failed_to_send">Nie udało się wysłać wiadomości:</string>
@@ -541,6 +542,8 @@
     <string name="nc_show_ecosystem_title">Pokaż przełącznik aplikacji</string>
     <string name="nc_show_notification_warning_description">Gdy powiadomienia nie są poprawnie skonfigurowane, wyświetlaj regularne ostrzeżenie</string>
     <string name="nc_show_notification_warning_title">Pokaż regularne ostrzeżenie o powiadomieniu</string>
+    <string name="nc_sip_dial_in">Połączenie telefoniczne SIP</string>
+    <string name="nc_sip_your_pin">Twój kod PIN</string>
     <string name="nc_sort_by">Sortuj według</string>
     <string name="nc_start_group_chat">Rozpocznij czat grupowy</string>
     <string name="nc_start_screen_sharing">Współdziel ekran</string>

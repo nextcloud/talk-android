@@ -181,6 +181,7 @@
     <string name="nc_connecting_call">در حال اتصال …</string>
     <string name="nc_contact_chat_start">شروع</string>
     <string name="nc_contacts_done">انجام شد</string>
+    <string name="nc_contacts_section_groups">گروه‌ها</string>
     <string name="nc_contacts_section_teams">تیم‌ها</string>
     <string name="nc_conversation_description">توضیحات گفتگو</string>
     <string name="nc_conversation_menu_conversation_go_to_file">رفتن به فایل</string>
@@ -332,6 +333,7 @@
     <string name="nc_mark_as_read">علامت به عنوان خوانده‌شده</string>
     <string name="nc_mark_as_unread">علامت به عنوان خوانده‌نشده</string>
     <string name="nc_meeting_ended">جلسه پایان یافت</string>
+    <string name="nc_mention_all_allowed">اجازه منشن کردن @all به شرکت‌کنندگان</string>
     <string name="nc_mention_everyone">همه</string>
     <string name="nc_message_failed">ارسال پیام ناموفق بود</string>
     <string name="nc_message_failed_to_send">ناتوانی در فرستادن پیام:</string>
@@ -556,6 +558,8 @@
     <string name="nc_show_ecosystem_title">نمایش تغییردهنده برنامه</string>
     <string name="nc_show_notification_warning_description">هنگامی که اعلان‌ها به درستی تنظیم نشده‌اند، یک هشدار معمولی نشان بده</string>
     <string name="nc_show_notification_warning_title">نمایش هشدار معمولی اعلان</string>
+    <string name="nc_sip_meeting_id">شناسه جلسه</string>
+    <string name="nc_sip_your_pin">PIN شما</string>
     <string name="nc_sort_by">مرتب‌سازی بر اساس</string>
     <string name="nc_start_group_chat">شروع گفتگوی گروهی</string>
     <string name="nc_start_screen_sharing">اشتراک‌گذاری صفحه</string>

@@ -354,6 +354,7 @@
     <string name="nc_media_quality_original_hint">Siunčiant originalios kokybės failus sunaudojama daugiau mobiliųjų duomenų.</string>
     <string name="nc_media_quality_reduced">Sumažinta kokybė</string>
     <string name="nc_meeting_ended">Susitikimas baigėsi</string>
+    <string name="nc_mention_all_allowed">Leisti dalyviams paminėti @all</string>
     <string name="nc_mention_everyone">Visi</string>
     <string name="nc_message_failed">Nepavyko išsiųsti pranešimo</string>
     <string name="nc_message_failed_to_send">Nepavyko išsiųsti pranešimo:</string>
@@ -585,6 +586,8 @@
     <string name="nc_show_ecosystem_title">Rodyti programėllių perjungiklį</string>
     <string name="nc_show_notification_warning_description">Jei pranešimai nėra tinkamai sukonfigūruoti, rodyti įprastą įspėjimą</string>
     <string name="nc_show_notification_warning_title">Rodyti įprastą įspėjimą</string>
+    <string name="nc_sip_meeting_id">Susitikimo ID</string>
+    <string name="nc_sip_your_pin">Jūsų PIN kodas</string>
     <string name="nc_sort_by">Rikiuoti pagal</string>
     <string name="nc_start_group_chat">Pradėti grupinį pokalbį</string>
     <string name="nc_start_screen_sharing">Bendrinti ekraną</string>

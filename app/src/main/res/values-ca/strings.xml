@@ -285,6 +285,7 @@
     <string name="nc_manual">No establert</string>
     <string name="nc_mark_as_read">Marca com a llegit</string>
     <string name="nc_mark_as_unread">Marca com a sense llegir</string>
+    <string name="nc_mention_all_allowed">Permet als participants mencionar @all</string>
     <string name="nc_mention_everyone">Tothom</string>
     <string name="nc_message_failed">No s\'ha pogut enviar el missatge</string>
     <string name="nc_message_failed_to_send">No s\'ha pogut enviar el missatge:</string>
@@ -472,6 +473,9 @@
     <string name="nc_show_ecosystem_title">Mostra el selector d\'aplicacions</string>
     <string name="nc_show_notification_warning_description">Quan les notificacions no estan configurades correctament, mostra un avís regular</string>
     <string name="nc_show_notification_warning_title">Mostra un avís regular de notificacions</string>
+    <string name="nc_sip_dial_in">Marcació SIP</string>
+    <string name="nc_sip_meeting_id">ID de la reunió</string>
+    <string name="nc_sip_your_pin">El teu PIN</string>
     <string name="nc_sort_by">Ordena per</string>
     <string name="nc_start_screen_sharing">Comparteix la pantalla</string>
     <string name="nc_start_time">Hora d\'inici</string>
@@ -516,6 +520,7 @@
     <string name="polls_end_poll_confirm">Segur que voleu finalitzar aquesta enquesta? Això no es podrà desfer.</string>
     <string name="polls_max_votes_reached">No podeu votar amb més opcions per a aquesta enquesta.</string>
     <string name="polls_multiple_answers">Respostes múltiples</string>
+    <string name="polls_option_hint">Opció %1$d</string>
     <string name="polls_options">Opcions</string>
     <string name="polls_private_poll">Enquesta privada</string>
     <string name="polls_question">Pregunta</string>

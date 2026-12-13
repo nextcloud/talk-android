@@ -410,6 +410,7 @@
     <string name="nc_media_quality_original_hint">Özgün kalitede gönderim daha fazla mobil veri kullanır.</string>
     <string name="nc_media_quality_reduced">Azaltılmış kalite</string>
     <string name="nc_meeting_ended">Toplantı sona erdi</string>
+    <string name="nc_mention_all_allowed">Katılımcılar @all anmasını kullanabilsin</string>
     <string name="nc_mention_everyone">Herkes</string>
     <string name="nc_message_failed">İleti gönderilemedi</string>
     <string name="nc_message_failed_to_send">İleti gönderilemedi.</string>
@@ -662,6 +663,9 @@
     <string name="nc_show_ecosystem_title">Uygulama değiştiriciyi görüntüle</string>
     <string name="nc_show_notification_warning_description">Bildirimler doğru olarak ayarlanmamışsa standart uyarı görüntülensin</string>
     <string name="nc_show_notification_warning_title">Standart uyarı bildirimi görüntülensin</string>
+    <string name="nc_sip_dial_in">SIP çevirme</string>
+    <string name="nc_sip_meeting_id">Toplantı kimliği</string>
+    <string name="nc_sip_your_pin">PIN kodunuz</string>
     <string name="nc_sort_by">Sıralama</string>
     <string name="nc_start_group_chat">Grup sohbeti başlat</string>
     <string name="nc_start_screen_sharing">Ekranı paylaş</string>

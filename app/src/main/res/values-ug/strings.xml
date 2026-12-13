@@ -300,6 +300,7 @@
     <string name="nc_mark_as_read">ئوقۇغاندەك بەلگە قويۇڭ</string>
     <string name="nc_mark_as_unread">ئوقۇلمىغان دەپ بەلگە قويۇڭ</string>
     <string name="nc_meeting_ended">يىغىن ئاخىرلاشتى</string>
+    <string name="nc_mention_all_allowed">قاتناشقۇچىلارنىڭ @all نى تىلغا ئېلىشىغا يول قويۇڭ</string>
     <string name="nc_mention_everyone">ھەممەيلەن</string>
     <string name="nc_message_failed_to_send">ئۇچۇر ئەۋەتمىدى:</string>
     <string name="nc_message_quote_cancel_reply">جاۋابنى ئەمەلدىن قالدۇرۇڭ</string>
@@ -499,6 +500,9 @@
     <string name="nc_show_ecosystem_title">ئەپ ئالماشتۇرغۇچنى كۆرسەت</string>
     <string name="nc_show_notification_warning_description">ئۇختۇرۇش توغرا تەڭشەلمىگەندە، ئادەتتىكى ئاگاھلاندۇرۇش كۆرسەت</string>
     <string name="nc_show_notification_warning_title">ئادەتتىكى ئاگاھلاندۇرۇش ئۇقتۇرۇشى كۆرسەت</string>
+    <string name="nc_sip_dial_in">SIP چاقىرىش</string>
+    <string name="nc_sip_meeting_id">يىغىن كىملىكى</string>
+    <string name="nc_sip_your_pin">PIN</string>
     <string name="nc_sort_by">تەرتىپلەش</string>
     <string name="nc_start_group_chat">گۇرۇپپا سۆھبىتىنى باشلا</string>
     <string name="nc_start_screen_sharing">ئېكراننى ھەمبەھىرلەش</string>

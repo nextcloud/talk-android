@@ -411,6 +411,7 @@
     <string name="nc_media_quality_original_hint">傳送原始畫質會使用較多流動數據。</string>
     <string name="nc_media_quality_reduced">較低畫質</string>
     <string name="nc_meeting_ended">會議已結束</string>
+    <string name="nc_mention_all_allowed">允許參與者提及 @all</string>
     <string name="nc_mention_everyone">所有人</string>
     <string name="nc_message_failed">傳送訊息失敗</string>
     <string name="nc_message_failed_to_send">傳送訊息失敗︰</string>
@@ -666,6 +667,9 @@
     <string name="nc_show_keyboard">顯示鍵盤</string>
     <string name="nc_show_notification_warning_description">當通知未正確設置時，顯示常規警告。</string>
     <string name="nc_show_notification_warning_title">顯示常規警告。</string>
+    <string name="nc_sip_dial_in">SIP 撥入</string>
+    <string name="nc_sip_meeting_id">會議 ID</string>
+    <string name="nc_sip_your_pin">你的 PIN</string>
     <string name="nc_sort_by">排序方式</string>
     <string name="nc_start_group_chat">開始群組聊天</string>
     <string name="nc_start_screen_sharing">分享螢幕</string>

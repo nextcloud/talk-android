@@ -411,6 +411,7 @@
     <string name="nc_media_quality_original_hint">Versturen in originele kwaliteit gebruikt meer mobiele data.</string>
     <string name="nc_media_quality_reduced">Lagere kwaliteit</string>
     <string name="nc_meeting_ended">Vergadering is beëindigd</string>
+    <string name="nc_mention_all_allowed">Deelnemers toestaan @all te vermelden</string>
     <string name="nc_mention_everyone">Iedereen</string>
     <string name="nc_message_failed">Bericht versturen mislukt</string>
     <string name="nc_message_failed_to_send">Fout bij versturen bericht:</string>
@@ -666,6 +667,9 @@
     <string name="nc_show_keyboard">Toetsenbord tonen</string>
     <string name="nc_show_notification_warning_description">Als meldingen niet goed zijn ingesteld, regelmatig een waarschuwing weergeven</string>
     <string name="nc_show_notification_warning_title">Regelmatige meldingswaarschuwing weergeven</string>
+    <string name="nc_sip_dial_in">SIP inbelfunctie</string>
+    <string name="nc_sip_meeting_id">Vergader-ID</string>
+    <string name="nc_sip_your_pin">Je pincode</string>
     <string name="nc_sort_by">Sorteren op</string>
     <string name="nc_start_group_chat">Groepschat starten</string>
     <string name="nc_start_screen_sharing">Scherm delen</string>

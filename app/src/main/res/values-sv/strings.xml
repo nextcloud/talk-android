@@ -148,6 +148,7 @@
     <string name="nc_audio_retry">Försök spela upp igen</string>
     <string name="nc_audio_seek">Uppspelningsposition</string>
     <string name="nc_biometric_unlock">Lås upp %1$s</string>
+    <string name="nc_bluetooth_permission_hint">Aktivera Bluetooth-högtalare genom att ge behörigheten ”Enheter i närheten”.</string>
     <string name="nc_call_button_content_description_answer_video_call">Svara som videosamtal</string>
     <string name="nc_call_button_content_description_answer_voice_only">Svara endast som röstsamtal</string>
     <string name="nc_call_button_content_description_audio_output">Ändra ljudutgång</string>
@@ -410,6 +411,7 @@
     <string name="nc_media_quality_original_hint">Att skicka ursprunglig kvalitet använder mer mobildata.</string>
     <string name="nc_media_quality_reduced">Reducerad kvalitet</string>
     <string name="nc_meeting_ended">Möte avslutat</string>
+    <string name="nc_mention_all_allowed">Tillåt deltagarna att nämna @all</string>
     <string name="nc_mention_everyone">Alla</string>
     <string name="nc_message_failed">Kunde inte skicka meddelandet</string>
     <string name="nc_message_failed_to_send">Kunde inte skicka meddelande:</string>
@@ -516,6 +518,8 @@
     <string name="nc_retry">Försök igen</string>
     <string name="nc_room_retention">Rummet har behållits framgångsrikt</string>
     <string name="nc_save_message">Spara</string>
+    <string name="nc_save_participant_changes_text">Du har ändrat de valda deltagarna.</string>
+    <string name="nc_save_participant_changes_title">Spara ändringar?</string>
     <string name="nc_save_success">Sparad</string>
     <string name="nc_schedule_message">Schemalägg meddelande</string>
     <string name="nc_schedule_message_title">Schemalägg meddelande</string>
@@ -660,8 +664,12 @@
     <string name="nc_shortcut_created">Genväg skapad</string>
     <string name="nc_show_ecosystem_description">Förslag på Nextcloud-appar i kontoväljardialogen</string>
     <string name="nc_show_ecosystem_title">Visa appväxlare</string>
+    <string name="nc_show_keyboard">Visa tangentbordet</string>
     <string name="nc_show_notification_warning_description">När aviseringar inte är korrekt inställda, visa en vanlig varning</string>
     <string name="nc_show_notification_warning_title">Visa vanlig varning för avisering</string>
+    <string name="nc_sip_dial_in">SIP-uppringning</string>
+    <string name="nc_sip_meeting_id">Mötes-ID</string>
+    <string name="nc_sip_your_pin">Din pinkod</string>
     <string name="nc_sort_by">Sortera efter</string>
     <string name="nc_start_group_chat">Starta gruppchatt</string>
     <string name="nc_start_screen_sharing">Dela skärm</string>
@@ -689,6 +697,7 @@
     <string name="nc_voice_message">Röstmeddelande</string>
     <string name="nc_voice_message_hold_to_record_info">Håll ned för att spela in, släpp för att skicka.</string>
     <string name="nc_voice_message_missing_audio_permission">Tillstånd för ljudinspelning krävs</string>
+    <string name="nc_voice_message_record_again">Spela in igen</string>
     <string name="nc_voice_message_recording_interrupted">Inspelningen stoppades</string>
     <string name="nc_voice_message_slide_to_cancel">« Dra för att avbryta</string>
     <string name="nc_voice_message_stop_recording">Stoppa inspelning</string>
@@ -803,6 +812,7 @@
     <string name="shared_items_poll">Omröstning</string>
     <string name="shared_items_recording">Samtalsinspelning</string>
     <string name="shared_items_voice">Röst</string>
+    <string name="show_all_threads">Visa alla trådar</string>
     <string name="show_banned_participants">Visa blockerade deltagare</string>
     <string name="silent_message_hint">Tyst meddelande</string>
     <string name="starred">Favorit</string>
@@ -875,6 +885,10 @@
     <string name="voice_room">Ljudrum</string>
     <string name="voice_room_preset">Gå direkt med i samtalet, perfekt för avstämningar eller spontana möten</string>
     <string name="whats_your_status">Vad är din status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Lägg till %d deltagare</item>
+        <item quantity="other">Lägg till %d deltagare</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d nytt meddelande</item>
         <item quantity="other">%d nya meddelanden</item>

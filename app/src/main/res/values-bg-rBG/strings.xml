@@ -386,6 +386,8 @@
     <string name="nc_shared_items_empty">Няма споделени елементи</string>
     <string name="nc_shared_items_location">Местоположение</string>
     <string name="nc_shared_location">Споделено местоположение</string>
+    <string name="nc_sip_meeting_id">Идентификатор на срещата</string>
+    <string name="nc_sip_your_pin">Вашият ПИН</string>
     <string name="nc_sort_by">Сортиране по</string>
     <string name="nc_start_screen_sharing">Споделяне на екран</string>
     <string name="nc_start_time">Начало</string>
@@ -428,6 +430,7 @@
     <string name="polls_end_poll_confirm">Наистина ли искате да прекратите тази анкета? Това не може да бъде отменено.</string>
     <string name="polls_max_votes_reached">Не можете да гласувате с повече опции за тази анкета.</string>
     <string name="polls_multiple_answers">Множество отговори</string>
+    <string name="polls_option_hint">Опция %1$d</string>
     <string name="polls_options">Опции</string>
     <string name="polls_private_poll">Частна анкета</string>
     <string name="polls_question">Въпрос</string>

@@ -411,6 +411,7 @@
     <string name="nc_media_quality_original_hint">Das Senden der Originalqualität verbraucht mehr mobile Daten.</string>
     <string name="nc_media_quality_reduced">Verminderte Qualität</string>
     <string name="nc_meeting_ended">Meeting beendet</string>
+    <string name="nc_mention_all_allowed">Teilnehmer dürfen @all erwähnen</string>
     <string name="nc_mention_everyone">Jeder</string>
     <string name="nc_message_failed">Nachricht konnte nicht gesendet werden</string>
     <string name="nc_message_failed_to_send">Fehler beim Senden der Nachricht:</string>
@@ -666,6 +667,9 @@
     <string name="nc_show_keyboard">Tastatur anzeigen</string>
     <string name="nc_show_notification_warning_description">Wenn Benachrichtigungen nicht korrekt eingerichtet sind, regelmäßig eine Warnung anzeigen</string>
     <string name="nc_show_notification_warning_title">Regelmäßige Benachrichtigungswarnung anzeigen</string>
+    <string name="nc_sip_dial_in">SIP-Einwahl</string>
+    <string name="nc_sip_meeting_id">Meeting ID</string>
+    <string name="nc_sip_your_pin">Ihre PIN</string>
     <string name="nc_sort_by">Sortieren nach</string>
     <string name="nc_start_group_chat">Gruppenchat starten</string>
     <string name="nc_start_screen_sharing">Bildschirm teilen</string>
