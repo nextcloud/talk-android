@@ -335,6 +335,7 @@
     <string name="nc_media_quality_original">Původní kvalita</string>
     <string name="nc_media_quality_reduced">Snížená kvalita</string>
     <string name="nc_meeting_ended">Schůzka skončila</string>
+    <string name="nc_mention_all_allowed">Umožnit účastníkům zmínit @all (všechny)</string>
     <string name="nc_mention_everyone">Všichni</string>
     <string name="nc_message_failed">Nepodařilo se odeslat zprávu</string>
     <string name="nc_message_failed_to_send">Odeslání zprávy se nezdařilo:</string>
@@ -558,6 +559,8 @@
     <string name="nc_show_ecosystem_title">Zobrazit přepínač aplikací</string>
     <string name="nc_show_notification_warning_description">Pokud notifikace nejsou správně nastavené, zobrazit pravidelné varování</string>
     <string name="nc_show_notification_warning_title">Zobrazovat pravidelné varování ohledně notifikací</string>
+    <string name="nc_sip_dial_in">Volání do prostřednictvím SIP</string>
+    <string name="nc_sip_your_pin">Váš PIN</string>
     <string name="nc_sort_by">Řadit podle</string>
     <string name="nc_start_group_chat">Zahájit skupinový chat</string>
     <string name="nc_start_screen_sharing">Sdílet obrazovku</string>

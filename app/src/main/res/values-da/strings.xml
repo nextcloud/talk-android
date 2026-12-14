@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU General Public License, Version 3</string>
     <string name="nc_license_title">Licens</string>
     <string name="nc_limit_hit">Grænsen på %s tegn er nået</string>
+    <string name="nc_listable_scope_failed">Det kunne ikke ændres, hvem der kan finde samtalen</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">Mødet er planlagt til %1$s</string>
     <string name="nc_lobby_start_soon">Mødet starter snart</string>
@@ -411,7 +412,9 @@
     <string name="nc_media_quality_original_hint">Afsendelse i original kvalitet bruger mere mobildata.</string>
     <string name="nc_media_quality_reduced">Reduceret kvalitet</string>
     <string name="nc_meeting_ended">Mødet er slut</string>
+    <string name="nc_mention_all_allowed">Lad deltagerne omtale @all</string>
     <string name="nc_mention_everyone">Alle</string>
+    <string name="nc_mention_permissions_failed">Det kunne ikke ændres, hvem der kan omtale @all</string>
     <string name="nc_message_failed">Beskeden kunne ikke sendes</string>
     <string name="nc_message_failed_to_send">Kunne ikke sende besked:</string>
     <string name="nc_message_not_added_to_notes">Beskeden kunne ikke tilføjes til noter</string>
@@ -666,7 +669,11 @@
     <string name="nc_show_keyboard">Vis tastatur</string>
     <string name="nc_show_notification_warning_description">Vis en regelmæssig advarsel, når notifikationer ikke er opsat korrekt</string>
     <string name="nc_show_notification_warning_title">Vis regelmæssig notifikationsadvarsel</string>
+    <string name="nc_sip_dial_in">SIP-indringning</string>
+    <string name="nc_sip_dial_in_without_pin">Tillad indringning uden PIN-kode</string>
     <string name="nc_sip_meeting_id">Møde-ID</string>
+    <string name="nc_sip_state_failed">SIP-indringning kunne ikke ændres</string>
+    <string name="nc_sip_your_pin">Din PIN</string>
     <string name="nc_sort_by">Sortér efter</string>
     <string name="nc_start_group_chat">Start gruppechat</string>
     <string name="nc_start_screen_sharing">Del skærm</string>

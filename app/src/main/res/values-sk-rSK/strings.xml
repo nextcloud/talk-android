@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU Všeobecná Verejná Licencia, Verzia 3</string>
     <string name="nc_license_title">Licencia</string>
     <string name="nc_limit_hit">Limit maximálneho počtu znakov %s dosiahnutý</string>
+    <string name="nc_listable_scope_failed">Nepodarilo sa zmeniť, kto môže nájsť konverzáciu</string>
     <string name="nc_lobby">Miestnosť</string>
     <string name="nc_lobby_start_date">Tento rozhovor je naplánovaný na %1$s</string>
     <string name="nc_lobby_start_soon">Stretnutie sa začne čoskoro</string>
@@ -411,8 +412,9 @@
     <string name="nc_media_quality_original_hint">Odosielanie v pôvodnej kvalite spotrebuje viac mobilných dát.</string>
     <string name="nc_media_quality_reduced">Znížená kvalita</string>
     <string name="nc_meeting_ended">Stretnutie sa skončilo</string>
-    <string name="nc_mention_all_allowed">Dovoliť účastníkom spomenúť @all (všetkých)</string>
+    <string name="nc_mention_all_allowed">Povoliť účastníkom spomenúť @all</string>
     <string name="nc_mention_everyone">Všetci</string>
+    <string name="nc_mention_permissions_failed">Nepodarilo sa zmeniť, kto môže spomínať @all</string>
     <string name="nc_message_failed">Odoslanie správy zlyhalo</string>
     <string name="nc_message_failed_to_send">Chyba pri posielaní správy:</string>
     <string name="nc_message_not_added_to_notes">Nepodarilo sa pridať správu do poznámok</string>
@@ -667,7 +669,10 @@
     <string name="nc_show_keyboard">Zobraziť klávesnicu</string>
     <string name="nc_show_notification_warning_description">Pri nesprávne nastavených upozorneniach zobraziť štandardné upozornenie</string>
     <string name="nc_show_notification_warning_title">Zobraziť štandardné upozornenie</string>
+    <string name="nc_sip_dial_in">Telefonické pripojenie cez SIP</string>
+    <string name="nc_sip_dial_in_without_pin">Povoliť telefonické pripojenie bez PIN-u</string>
     <string name="nc_sip_meeting_id">ID schôdzky</string>
+    <string name="nc_sip_state_failed">Nepodarilo sa zmeniť telefonické pripojenie cez SIP</string>
     <string name="nc_sip_your_pin">Váš PIN</string>
     <string name="nc_sort_by">Zoradiť podľa</string>
     <string name="nc_start_group_chat">Začať skupinový chat</string>

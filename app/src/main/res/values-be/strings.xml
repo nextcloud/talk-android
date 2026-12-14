@@ -303,6 +303,7 @@
     <string name="nc_mark_as_read">Пазначыць як прачытанае</string>
     <string name="nc_mark_as_unread">Пазначыць як непрачытанае</string>
     <string name="nc_meeting_ended">Сустрэча завершана</string>
+    <string name="nc_mention_all_allowed">Дазволіць удзельнікам згадваць @all</string>
     <string name="nc_mention_everyone">Усе</string>
     <string name="nc_message_failed">Не ўдалося адправіць паведамленне</string>
     <string name="nc_message_failed_to_send">Не атрымалася адправіць паведамленне:</string>
@@ -509,6 +510,8 @@
     <string name="nc_shortcut_conversation_deleted">Размова больш не існуе</string>
     <string name="nc_show_notification_warning_description">Калі апавяшчэнні наладжаны няправільна, паказваць звычайнае папярэджанне</string>
     <string name="nc_show_notification_warning_title">Паказваць звычайнае папярэджанне аб апавяшчэннях</string>
+    <string name="nc_sip_meeting_id">Ідэнтыфікатар сустрэчы</string>
+    <string name="nc_sip_your_pin">Ваш PIN-код</string>
     <string name="nc_sort_by">Сартаваць па</string>
     <string name="nc_start_group_chat">Пачаць групавы чат</string>
     <string name="nc_start_screen_sharing">Абагуліць экран</string>

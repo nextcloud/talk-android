@@ -129,7 +129,7 @@
     <string name="nc_all_ok_operation">Всё готово!</string>
     <string name="nc_announcement">Оповещение</string>
     <string name="nc_announcement_description">Обсуждение, в котором администраторы оповещают постоянную аудиторию; покинуть его нельзя.</string>
-    <string name="nc_attendee_pin">Пин: %1$s</string>
+    <string name="nc_attendee_pin">PIN-код: %1$s</string>
     <string name="nc_audio_error_generic">Не удалось воспроизвести аудиозапись</string>
     <string name="nc_audio_error_network">Не удалось загрузить аудиозапись. Проверьте соединение.</string>
     <string name="nc_audio_error_unavailable">Аудиофайл недоступен</string>
@@ -258,8 +258,8 @@
     <string name="nc_conversation_type_mentions_moderators">Упоминать всех могут только модераторы</string>
     <string name="nc_conversation_type_message_expiration">Срок хранения сообщений: %1$s</string>
     <string name="nc_conversation_type_message_expiration_custom">Включено удаление сообщений по сроку</string>
-    <string name="nc_conversation_type_sip">Включён вход по телефону и SIP</string>
-    <string name="nc_conversation_type_sip_no_pin">Разрешён вход без PIN-кода</string>
+    <string name="nc_conversation_type_sip">Включены входящие вызовы по телефону и SIP</string>
+    <string name="nc_conversation_type_sip_no_pin">Разрешены входящие вызовы без PIN-кода</string>
     <string name="nc_conversation_types_error">Не удалось загрузить типы обсуждений</string>
     <string name="nc_conversations_empty">Присоединитесь к обсуждению или начните новое</string>
     <string name="nc_conversations_empty_details">Поприветствуйте своих друзей и коллег.</string>
@@ -375,6 +375,7 @@
     <string name="nc_license_summary">Стандартная общественная лицензия GNU, версия 3</string>
     <string name="nc_license_title">Лицензия</string>
     <string name="nc_limit_hit">Достигнуто ограничение в %s знаков</string>
+    <string name="nc_listable_scope_failed">Не удалось изменить, кто может найти обсуждение</string>
     <string name="nc_lobby">Лобби</string>
     <string name="nc_lobby_start_date">Эта встреча запланирована на %1$s</string>
     <string name="nc_lobby_start_soon">Встреча скоро начнётся</string>
@@ -413,6 +414,7 @@
     <string name="nc_meeting_ended">Встреча завершена</string>
     <string name="nc_mention_all_allowed">Разрешить участникам упоминать всех (@all)</string>
     <string name="nc_mention_everyone">Для всех</string>
+    <string name="nc_mention_permissions_failed">Не удалось изменить, кто может упоминать всех (@all)</string>
     <string name="nc_message_failed">Не удалось отправить сообщение</string>
     <string name="nc_message_failed_to_send">Не удалось отправить сообщение:</string>
     <string name="nc_message_not_added_to_notes">Не удалось добавить сообщение в заметки</string>
@@ -667,9 +669,11 @@
     <string name="nc_show_keyboard">Показать клавиатуру</string>
     <string name="nc_show_notification_warning_description">Периодически предупреждать о некорректной настройке уведомлений</string>
     <string name="nc_show_notification_warning_title">Периодически выводить предупреждение об уведомлениях</string>
-    <string name="nc_sip_dial_in">SIP-дозвон</string>
+    <string name="nc_sip_dial_in">Входящие SIP-вызовы</string>
+    <string name="nc_sip_dial_in_without_pin">Разрешить входящие вызовы без PIN-кода</string>
     <string name="nc_sip_meeting_id">Идентификатор встречи (ID)</string>
-    <string name="nc_sip_your_pin">Ваш ПИН</string>
+    <string name="nc_sip_state_failed">Не удалось изменить параметр входящих SIP-вызовов</string>
+    <string name="nc_sip_your_pin">Ваш PIN-код</string>
     <string name="nc_sort_by">Сортировать по</string>
     <string name="nc_start_group_chat">Начать групповое обсуждение</string>
     <string name="nc_start_screen_sharing">Поделиться экраном</string>

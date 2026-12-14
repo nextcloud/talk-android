@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU Üldine Avalik Litsents, versioon 3</string>
     <string name="nc_license_title">Litsents</string>
     <string name="nc_limit_hit">Käes on %s tähemärgi ülempiir</string>
+    <string name="nc_listable_scope_failed">Ei õnnestunud muuta neid, kes võivad vestlust leida</string>
     <string name="nc_lobby">Ooteruum</string>
     <string name="nc_lobby_start_date">Selle kohtumise algusaeg on %1$s</string>
     <string name="nc_lobby_start_soon">Kohtumine algab õige pea</string>
@@ -413,6 +414,7 @@
     <string name="nc_meeting_ended">Kohtumine on lõppenud</string>
     <string name="nc_mention_all_allowed">Luba osalejatel mainida kõiki @all stiilis</string>
     <string name="nc_mention_everyone">Kõik</string>
+    <string name="nc_mention_permissions_failed">Ei õnnestunud muuta neid, kes võivad mainida kõiki @all stiilis</string>
     <string name="nc_message_failed">Sõnumi saatmine ei õnnestu</string>
     <string name="nc_message_failed_to_send">Sõnumi saatmine ei õnnestunud:</string>
     <string name="nc_message_not_added_to_notes">Sõnumi lisamine märkmetesse ei õnnestunud</string>
@@ -668,7 +670,9 @@
     <string name="nc_show_notification_warning_description">Näita tavalist hoiatust, kui teavitused pole korrektselt seadistatud</string>
     <string name="nc_show_notification_warning_title">Näita tavalist teavituse hoiatust</string>
     <string name="nc_sip_dial_in">Sissehelistamine SIP-ühenduste jaoks</string>
+    <string name="nc_sip_dial_in_without_pin">Luba sissehelistamise võimalus ilma PIN-koodita</string>
     <string name="nc_sip_meeting_id">Kohtumise tunnus</string>
+    <string name="nc_sip_state_failed">SIP-i põhise sissehelistamise muutmine ei õnnestunud.</string>
     <string name="nc_sip_your_pin">Sinu PIN-kood</string>
     <string name="nc_sort_by">Järjestuse alus</string>
     <string name="nc_start_group_chat">Alusta rühmavestlust</string>
