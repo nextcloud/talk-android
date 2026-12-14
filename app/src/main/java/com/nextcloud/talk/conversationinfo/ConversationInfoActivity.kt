@@ -247,7 +247,8 @@ class ConversationInfoActivity : BaseActivity() {
                     callbacks = buildCallbacks(
                         onPasswordRequest = { passwordRequest = it },
                         onLobbyTimerRequest = { showLobbyTimerPicker = true }
-                    )
+                    ),
+                    snackbarHostState = snackbarHostState
                 )
                 if (showLobbyTimerPicker) {
                     LobbyTimerPicker(uiState.conversation?.lobbyTimer ?: 0L) { showLobbyTimerPicker = false }
