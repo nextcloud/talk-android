@@ -222,24 +222,7 @@ class ConversationInfoViewModel @Inject constructor(
         val apiVersion = ApiUtils.getConversationApiVersion(user, intArrayOf(ApiUtils.API_V4, 1))
         val url = getUrlForRooms(apiVersion, user.baseUrl!!)
         val credentials = ApiUtils.getCredentials(user.username, user.token)!!
-        val participantsBody = convertAutocompleteUserToParticipant(autocompleteUsers)
-        val body = CreateRoomRequestDto(
-            roomName = createConversationNameByParticipants(
-                userItems.map { it.displayName },
-                autocompleteUsers.map { it.label }
-            ),
-            roomType = GROUP_CONVERSATION_TYPE,
-            readOnly = 0,
-            listable = 1,
-            lobbyTimer = 0,
-            sipEnabled = 0,
-            permissions = 0,
-            recordingConsent = 0,
-            mentionPermissions = 0,
-            participants = participantsBody,
-            objectType = EXTENDED_CONVERSATION,
-            objectId = roomToken
-        )
+        val body = extendedConversationRequest(userItems.map { it.displayName }, autocompleteUsers, roomToken)
         viewModelScope.launch {
             try {
                 val roomOverall = conversationsRepository.createRoom(credentials, url, body)
@@ -255,21 +238,6 @@ class ConversationInfoViewModel @Inject constructor(
                 _uiEvent.emit(ConversationInfoUiEvent.ShowSnackbar(R.string.nc_common_error_sorry))
             }
         }
-    }
-
-    private fun convertAutocompleteUserToParticipant(autocompleteUsers: List<AutocompleteUserDto>): ParticipantsDto {
-        val participants = ParticipantsDto()
-        autocompleteUsers.forEach { autocompleteUser ->
-            when (autocompleteUser.source) {
-                GROUPS.name.lowercase() -> participants.groups.add(autocompleteUser.id!!)
-                EMAILS.name.lowercase() -> participants.emails.add(autocompleteUser.id!!)
-                CIRCLES.name.lowercase() -> participants.teams.add(autocompleteUser.id!!)
-                FEDERATED.name.lowercase() -> participants.federatedUsers.add(autocompleteUser.id!!)
-                "phones".lowercase() -> participants.phones.add(autocompleteUser.id!!)
-                else -> participants.users.add(autocompleteUser.id!!)
-            }
-        }
-        return participants
     }
 
     @Suppress("Detekt.TooGenericExceptionCaught")
@@ -1322,6 +1290,51 @@ class ConversationInfoViewModel @Inject constructor(
             { it.participant.type !in MODERATOR_PARTICIPANT_TYPES },
             { it.participant.displayName!!.lowercase(Locale.ROOT) }
         )
+
+        /**
+         * The request that turns the one-to-one conversation [oneToOneToken] into a new group conversation with
+         * [addedParticipants], named after [originalParticipantNames] followed by the added participants.
+         */
+        fun extendedConversationRequest(
+            originalParticipantNames: List<String?>,
+            addedParticipants: List<AutocompleteUserDto>,
+            oneToOneToken: String
+        ): CreateRoomRequestDto =
+            CreateRoomRequestDto(
+                roomName = createConversationNameByParticipants(
+                    originalParticipantNames,
+                    addedParticipants.map { it.label }
+                ),
+                roomType = GROUP_CONVERSATION_TYPE,
+                readOnly = 0,
+                listable = 1,
+                lobbyTimer = 0,
+                sipEnabled = 0,
+                permissions = 0,
+                recordingConsent = 0,
+                mentionPermissions = 0,
+                participants = convertAutocompleteUserToParticipant(addedParticipants),
+                objectType = EXTENDED_CONVERSATION,
+                objectId = oneToOneToken
+            )
+
+        private fun convertAutocompleteUserToParticipant(
+            autocompleteUsers: List<AutocompleteUserDto>
+        ): ParticipantsDto {
+            val participants = ParticipantsDto()
+            autocompleteUsers.forEach { autocompleteUser ->
+                when (autocompleteUser.source) {
+                    GROUPS.name.lowercase() -> participants.groups.add(autocompleteUser.id!!)
+                    EMAILS.name.lowercase() -> participants.emails.add(autocompleteUser.id!!)
+                    CIRCLES.name.lowercase() -> participants.teams.add(autocompleteUser.id!!)
+                    FEDERATED.name.lowercase() -> participants.federatedUsers.add(autocompleteUser.id!!)
+                    "phones".lowercase() -> participants.phones.add(autocompleteUser.id!!)
+                    else -> participants.users.add(autocompleteUser.id!!)
+                }
+            }
+            return participants
+        }
+
         fun createConversationNameByParticipants(
             originalParticipants: List<String?>,
             allParticipants: List<String?>

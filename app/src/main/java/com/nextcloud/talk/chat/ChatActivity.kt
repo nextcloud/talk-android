@@ -445,6 +445,7 @@ class ChatActivity :
     private var lastMessageId = 0
     var pullChatMessagesPending = false
     var startCallFromRoomSwitch: Boolean = false
+    private var silentForFromRoomSwitch: ArrayList<String>? = null
 
     var voiceOnly: Boolean = true
     private lateinit var path: String
@@ -1497,9 +1498,10 @@ class ChatActivity :
             val newRoomToken = extras?.getString(KEY_ROOM_TOKEN).orEmpty()
             val startCallAfterRoomSwitch = extras?.getBoolean(KEY_START_CALL_AFTER_ROOM_SWITCH, false) == true
             val isVoiceOnlyCall = extras?.getBoolean(KEY_CALL_VOICE_ONLY, false) == true
+            val silentFor = extras?.getStringArrayList(BundleKeys.KEY_CALL_SILENT_FOR)
 
             if (newRoomToken != roomToken && DeepLinkHandler.isValidToken(newRoomToken)) {
-                switchToRoom(newRoomToken, startCallAfterRoomSwitch, isVoiceOnlyCall)
+                switchToRoom(newRoomToken, startCallAfterRoomSwitch, isVoiceOnlyCall, silentFor)
             }
         } else {
             handleIntent(intent)
@@ -1556,6 +1558,7 @@ class ChatActivity :
         }
 
         startCallFromRoomSwitch = extras?.getBoolean(KEY_START_CALL_AFTER_ROOM_SWITCH, false) == true
+        silentForFromRoomSwitch = extras?.getStringArrayList(BundleKeys.KEY_CALL_SILENT_FOR)
 
         voiceOnly = extras?.getBoolean(KEY_CALL_VOICE_ONLY, false) == true
 
@@ -1812,7 +1815,7 @@ class ChatActivity :
 
                     if (startCallFromRoomSwitch) {
                         startCallFromRoomSwitch = false
-                        startACall(voiceOnly, true)
+                        startACall(voiceOnly, silentForFromRoomSwitch == null, silentForFromRoomSwitch)
                     }
                 }
 
@@ -2462,12 +2465,19 @@ class ChatActivity :
         )
     }
 
-    private fun switchToRoom(token: String, startCallAfterRoomSwitch: Boolean, isVoiceOnlyCall: Boolean) {
+    private fun switchToRoom(
+        token: String,
+        startCallAfterRoomSwitch: Boolean,
+        isVoiceOnlyCall: Boolean,
+        silentFor: ArrayList<String>? = null
+    ) {
         runOnUiThread {
-            val toastInfo = if (currentConversation?.objectType == ConversationEnums.ObjectType.ROOM) {
-                context.resources.getString(R.string.switch_to_main_room)
-            } else {
-                context.resources.getString(R.string.switch_to_breakout_room)
+            val toastInfo = when {
+                currentConversation?.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL ->
+                    context.resources.getString(R.string.switch_to_group_conversation)
+                currentConversation?.objectType == ConversationEnums.ObjectType.ROOM ->
+                    context.resources.getString(R.string.switch_to_main_room)
+                else -> context.resources.getString(R.string.switch_to_breakout_room)
             }
             // do not replace with snackbar, as it would disappear with the activity switch
             Toast.makeText(
@@ -2482,6 +2492,7 @@ class ChatActivity :
         if (startCallAfterRoomSwitch) {
             bundle.putBoolean(KEY_START_CALL_AFTER_ROOM_SWITCH, true)
             bundle.putBoolean(KEY_CALL_VOICE_ONLY, isVoiceOnlyCall)
+            silentFor?.let { bundle.putStringArrayList(BundleKeys.KEY_CALL_SILENT_FOR, it) }
         }
 
         leaveRoom {
@@ -3363,14 +3374,18 @@ class ChatActivity :
         Log.d(TAG, "search-nav: $message")
     }
 
-    private fun startACall(isVoiceOnlyCall: Boolean, callWithoutNotification: Boolean) {
+    private fun startACall(
+        isVoiceOnlyCall: Boolean,
+        callWithoutNotification: Boolean,
+        silentFor: ArrayList<String>? = null
+    ) {
         currentConversation?.let {
             val pp = ParticipantPermissions(spreedCapabilities, it)
             if (!pp.canStartCall() && currentConversation?.hasCall == false) {
                 showSnackbar(R.string.startCallForbidden)
             } else {
                 ApplicationWideCurrentRoomHolder.getInstance().isDialing = true
-                val callIntent = getIntentForCall(isVoiceOnlyCall, callWithoutNotification)
+                val callIntent = getIntentForCall(isVoiceOnlyCall, callWithoutNotification, silentFor)
                 if (callIntent != null) {
                     startActivity(callIntent)
                 }
@@ -3378,7 +3393,11 @@ class ChatActivity :
         }
     }
 
-    private fun getIntentForCall(isVoiceOnlyCall: Boolean, callWithoutNotification: Boolean): Intent? {
+    private fun getIntentForCall(
+        isVoiceOnlyCall: Boolean,
+        callWithoutNotification: Boolean,
+        silentFor: ArrayList<String>? = null
+    ): Intent? {
         currentConversation?.let {
             val bundle = Bundle()
             bundle.putString(KEY_ROOM_TOKEN, roomToken)
@@ -3403,6 +3422,7 @@ class ChatActivity :
             if (callWithoutNotification) {
                 bundle.putBoolean(BundleKeys.KEY_CALL_WITHOUT_NOTIFICATION, true)
             }
+            silentFor?.let { bundle.putStringArrayList(BundleKeys.KEY_CALL_SILENT_FOR, it) }
 
             if (it.objectType == ConversationEnums.ObjectType.ROOM) {
                 bundle.putBoolean(KEY_IS_BREAKOUT_ROOM, true)

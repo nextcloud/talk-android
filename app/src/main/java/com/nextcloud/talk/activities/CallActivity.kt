@@ -114,6 +114,10 @@ import com.nextcloud.talk.camera.BlurBackgroundViewModel
 import com.nextcloud.talk.camera.BlurBackgroundViewModel.BackgroundBlurOn
 import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.callnotification.CallNotificationActivity
+import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS
+import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_SELECTED_PARTICIPANTS
+import com.nextcloud.talk.contacts.ContactsActivity
+import com.nextcloud.talk.conversationinfo.viewmodel.ConversationInfoViewModel
 import com.nextcloud.talk.conversationlist.ConversationsListActivity
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.databinding.CallActivityBinding
@@ -121,8 +125,11 @@ import com.nextcloud.talk.events.ConfigurationChangeEvent
 import com.nextcloud.talk.events.NetworkEvent
 import com.nextcloud.talk.events.ProximitySensorEvent
 import com.nextcloud.talk.events.WebSocketCommunicationEvent
+import com.nextcloud.talk.extensions.getParcelableArrayListExtraProvider
 import com.nextcloud.talk.models.ExternalSignalingServer
+import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesOverall
+import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.conversations.RoomOverall
 import com.nextcloud.talk.models.json.generic.GenericOverall
 import com.nextcloud.talk.models.json.participants.ParticipantDto
@@ -135,6 +142,7 @@ import com.nextcloud.talk.models.json.signaling.settings.SignalingSettingsOveral
 import com.nextcloud.talk.raisehand.viewmodel.RaiseHandViewModel
 import com.nextcloud.talk.raisehand.viewmodel.RaiseHandViewModel.LoweredHandState
 import com.nextcloud.talk.raisehand.viewmodel.RaiseHandViewModel.RaisedHandState
+import com.nextcloud.talk.repositories.conversations.ConversationsRepository
 import com.nextcloud.talk.services.CallForegroundService
 import com.nextcloud.talk.services.CallOverlayUiState
 import com.nextcloud.talk.services.CallUiEffect
@@ -151,6 +159,7 @@ import com.nextcloud.talk.ui.dialog.AudioOutputDialog
 import com.nextcloud.talk.ui.dialog.MoreCallActionsDialog
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.AppTasks
+import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.taskIdCompat
 import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
 import com.nextcloud.talk.utils.NotificationUtils.getCallRingtoneUri
@@ -191,6 +200,7 @@ import io.reactivex.Observer
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -249,6 +259,9 @@ class CallActivity : CallBaseActivity() {
 
     @Inject
     lateinit var telecomManager: TelecomManager
+
+    @Inject
+    lateinit var conversationsRepository: ConversationsRepository
 
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
@@ -430,6 +443,19 @@ class CallActivity : CallBaseActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { result: ActivityResult ->
         onScreenSharingPermissionResult(result)
+    }
+
+    private val groupConversationParticipantsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result: ActivityResult ->
+        if (result.resultCode == RESULT_OK) {
+            val participants = result.data
+                ?.getParcelableArrayListExtraProvider<AutocompleteUserDto>(KEY_SELECTED_PARTICIPANTS)
+                .orEmpty()
+            if (participants.isNotEmpty()) {
+                moveCallToGroupConversation(participants)
+            }
+        }
     }
 
     private var requestPermissionLauncher = registerForActivityResult(
@@ -748,6 +774,9 @@ class CallActivity : CallBaseActivity() {
                     putBoolean(KEY_SWITCH_TO_ROOM, true)
                     putBoolean(KEY_START_CALL_AFTER_ROOM_SWITCH, true)
                     putBoolean(KEY_CALL_VOICE_ONLY, effect.isVoiceOnly)
+                    uiState.currentConversation
+                        ?.takeIf { it.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL }
+                        ?.let { putStringArrayList(BundleKeys.KEY_CALL_SILENT_FOR, arrayListOf(it.name)) }
                 }
                 startActivity(
                     ChatActivity.createIntent(context, effect.userId, effect.roomToken, bundle)
@@ -1867,6 +1896,64 @@ class CallActivity : CallBaseActivity() {
         }
     }
 
+    /**
+     * Opens the participant picker for turning the one-to-one call into a group conversation. The two participants
+     * of the call are preselected and hidden.
+     */
+    fun selectParticipantsForGroupConversation() {
+        val conversation = uiState.currentConversation ?: return
+        val callParticipants = arrayListOf(
+            AutocompleteUserDto(conversationUser.userId, conversationUser.displayName, USERS_SOURCE),
+            AutocompleteUserDto(conversation.name, conversation.displayName, USERS_SOURCE)
+        )
+        groupConversationParticipantsLauncher.launch(
+            Intent(this, ContactsActivity::class.java).apply {
+                putExtra(BundleKeys.KEY_INTERNAL_USER_ID, conversationUser.id)
+                putExtra(BundleKeys.KEY_ADD_PARTICIPANTS, true)
+                putParcelableArrayListExtra(KEY_SELECTED_PARTICIPANTS, callParticipants)
+                putExtra(KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS, true)
+                putExtra(BundleKeys.KEY_TOKEN, uiState.roomToken)
+            }
+        )
+    }
+
+    /**
+     * Creates a group conversation extending the one-to-one conversation with [participants]. With an external
+     * signaling server the server then moves everyone in the call to it; with internal signaling only this device
+     * switches.
+     */
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private fun moveCallToGroupConversation(participants: List<AutocompleteUserDto>) {
+        val state = uiState
+        val conversation = state.currentConversation ?: return
+        val apiVersion = ApiUtils.getConversationApiVersion(conversationUser, intArrayOf(ApiUtils.API_V4, 1))
+        val body = ConversationInfoViewModel.extendedConversationRequest(
+            listOf(conversationUser.displayName, conversation.displayName),
+            participants,
+            state.roomToken
+        )
+        lifecycleScope.launch {
+            val token = try {
+                conversationsRepository.createRoom(
+                    state.credentials,
+                    ApiUtils.getUrlForRooms(apiVersion, state.baseUrl),
+                    body
+                ).ocs?.data?.token
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to create the group conversation", e)
+                null
+            }
+            when {
+                token == null ->
+                    Snackbar.make(binding!!.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                !hasExternalSignalingServer ->
+                    callForegroundService?.hangup(shutDownView = true, endCallForAll = false, switchToRoomToken = token)
+            }
+        }
+    }
+
     fun clickRaiseOrLowerHandButton() {
         raiseHandViewModel!!.clickHandButton()
     }
@@ -2215,7 +2302,8 @@ class CallActivity : CallBaseActivity() {
             ApiUtils.getUrlForCall(apiVersion, state.baseUrl, state.roomToken),
             inCallFlag,
             state.isCallWithoutNotification,
-            state.recordingConsentGiven
+            state.recordingConsentGiven,
+            state.callSilentFor.ifEmpty { null }
         )
             .subscribeOn(Schedulers.io())
             .retry(API_RETRIES)
@@ -3846,6 +3934,7 @@ class CallActivity : CallBaseActivity() {
             Manifest.permission.RECORD_AUDIO
         )
         private const val MICROPHONE_PIP_INTENT_NAME = "microphone_pip_intent"
+        private const val USERS_SOURCE = "users"
         private const val MICROPHONE_PIP_INTENT_EXTRA_ACTION = "microphone_pip_action"
         private const val MICROPHONE_PIP_REQUEST_MUTE = 1
         private const val MICROPHONE_PIP_REQUEST_UNMUTE = 2
