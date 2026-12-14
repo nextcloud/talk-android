@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU General Public Lizenz, Version 3</string>
     <string name="nc_license_title">Lizenz</string>
     <string name="nc_limit_hit">%s-Zeichen-Limit wurde erreicht</string>
+    <string name="nc_listable_scope_failed">Es konnte nicht geändert werden, wer die Unterhaltung finden kann</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">Dieses Treffen ist geplant für %1$s</string>
     <string name="nc_lobby_start_soon">Das Treffen beginnt bald</string>
@@ -413,6 +414,7 @@
     <string name="nc_meeting_ended">Meeting beendet</string>
     <string name="nc_mention_all_allowed">Teilnehmer dürfen @all erwähnen</string>
     <string name="nc_mention_everyone">Jeder</string>
+    <string name="nc_mention_permissions_failed">Es konnte nicht geändert werden, wer @all erwähnen darf</string>
     <string name="nc_message_failed">Nachricht konnte nicht gesendet werden</string>
     <string name="nc_message_failed_to_send">Fehler beim Senden der Nachricht:</string>
     <string name="nc_message_not_added_to_notes">Die Nachricht konnte nicht zu den Notizen hinzugefügt werden</string>
@@ -668,7 +670,9 @@
     <string name="nc_show_notification_warning_description">Wenn Benachrichtigungen nicht korrekt eingerichtet sind, regelmäßig eine Warnung anzeigen</string>
     <string name="nc_show_notification_warning_title">Regelmäßige Benachrichtigungswarnung anzeigen</string>
     <string name="nc_sip_dial_in">SIP-Einwahl</string>
-    <string name="nc_sip_meeting_id">Meeting ID</string>
+    <string name="nc_sip_dial_in_without_pin">Einwahl ohne PIN erlauben</string>
+    <string name="nc_sip_meeting_id">Meeting-ID</string>
+    <string name="nc_sip_state_failed">SIP-Einwahldaten konnten nicht geändert werden</string>
     <string name="nc_sip_your_pin">Ihre PIN</string>
     <string name="nc_sort_by">Sortieren nach</string>
     <string name="nc_start_group_chat">Gruppenchat starten</string>

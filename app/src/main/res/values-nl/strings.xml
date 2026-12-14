@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU General Public License, versie 3</string>
     <string name="nc_license_title">Licentie</string>
     <string name="nc_limit_hit">Limiet van %s tekens bereikt</string>
+    <string name="nc_listable_scope_failed">Kan niet wijzigen wie het gesprek kan vinden</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">Deze vergadering is gepland voor %1$s</string>
     <string name="nc_lobby_start_soon">De vergadering begint zo meteen</string>
@@ -413,6 +414,7 @@
     <string name="nc_meeting_ended">Vergadering is beëindigd</string>
     <string name="nc_mention_all_allowed">Deelnemers toestaan @all te vermelden</string>
     <string name="nc_mention_everyone">Iedereen</string>
+    <string name="nc_mention_permissions_failed">Kan niet wijzigen wie @all kan vermelden</string>
     <string name="nc_message_failed">Bericht versturen mislukt</string>
     <string name="nc_message_failed_to_send">Fout bij versturen bericht:</string>
     <string name="nc_message_not_added_to_notes">Kan het bericht niet aan notities toevoegen</string>
@@ -667,8 +669,10 @@
     <string name="nc_show_keyboard">Toetsenbord tonen</string>
     <string name="nc_show_notification_warning_description">Als meldingen niet goed zijn ingesteld, regelmatig een waarschuwing weergeven</string>
     <string name="nc_show_notification_warning_title">Regelmatige meldingswaarschuwing weergeven</string>
-    <string name="nc_sip_dial_in">SIP inbelfunctie</string>
+    <string name="nc_sip_dial_in">Inbellen via SIP</string>
+    <string name="nc_sip_dial_in_without_pin">Inbellen zonder pincode toestaan</string>
     <string name="nc_sip_meeting_id">Vergader-ID</string>
+    <string name="nc_sip_state_failed">Kan inbellen via SIP niet wijzigen</string>
     <string name="nc_sip_your_pin">Je pincode</string>
     <string name="nc_sort_by">Sorteren op</string>
     <string name="nc_start_group_chat">Groepschat starten</string>
