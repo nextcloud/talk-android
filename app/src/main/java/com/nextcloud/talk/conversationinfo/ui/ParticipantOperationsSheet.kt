@@ -47,6 +47,7 @@ import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.ConversationUtils
+import com.nextcloud.talk.utils.ParticipantPermissions
 import com.nextcloud.talk.utils.ParticipantRole
 import com.nextcloud.talk.utils.ParticipantRoleUtils
 import com.nextcloud.talk.utils.SpreedFeatures
@@ -61,8 +62,28 @@ private data class ParticipantOpsVisibility(
     val showDemoteOwnerToModerator: Boolean = false,
     val showDemoteOwnerToUser: Boolean = false,
     val remove: RemoveOption? = null,
-    val showBan: Boolean = false
+    val showBan: Boolean = false,
+    val showSendCallNotification: Boolean = false
 )
+
+/**
+ * Whether the user may ring [model] for the call the user is in: another user who is not in the call yet, while the
+ * user may start calls in [conversation].
+ */
+internal fun canSendCallNotification(
+    model: ParticipantModel,
+    conversation: ConversationModel?,
+    spreedCapabilities: SpreedCapabilityDto?,
+    isSelfInCall: Boolean
+): Boolean =
+    conversation != null &&
+        spreedCapabilities != null &&
+        CapabilitiesUtil.hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.SEND_CALL_NOTIFICATION) &&
+        isSelfInCall &&
+        ParticipantPermissions(spreedCapabilities, conversation).canStartCall() &&
+        !model.isSelf &&
+        model.participant.calculatedActorType == ParticipantDto.ActorType.USERS &&
+        model.participant.inCall == ParticipantDto.InCallFlags.DISCONNECTED.toLong()
 
 @Composable
 @Suppress("LongMethod")
@@ -147,13 +168,17 @@ private fun computeVisibility(
 }
 
 @Composable
+@Suppress("LongMethod")
 fun ParticipantOperationsContent(
     model: ParticipantModel,
     conversation: ConversationModel?,
     spreedCapabilities: SpreedCapabilityDto?,
+    isSelfInCall: Boolean = false,
     onAction: (ParticipantOpsAction) -> Unit
 ) {
-    val visibility = computeVisibility(model, conversation, spreedCapabilities)
+    val visibility = computeVisibility(model, conversation, spreedCapabilities).copy(
+        showSendCallNotification = canSendCallNotification(model, conversation, spreedCapabilities, isSelfInCall)
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -163,6 +188,14 @@ fun ParticipantOperationsContent(
         ParticipantOpsHeader(model)
         visibility.infoPin?.let {
             ParticipantOpsInfoRow(R.drawable.ic_lock_grey600_24px, stringResource(R.string.nc_attendee_pin, it))
+        }
+        if (visibility.showSendCallNotification) {
+            ParticipantOpsMenuItem(
+                R.drawable.outline_notifications_active_24,
+                stringResource(R.string.nc_send_call_notification)
+            ) {
+                onAction(ParticipantOpsAction.SendCallNotification)
+            }
         }
         // The icon shows the rank the action leads to, not the action itself
         if (visibility.showPromoteToOwner) {

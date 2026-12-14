@@ -45,6 +45,8 @@ interface ConversationsRepository {
 
     suspend fun removeAttendeeFromConversation(credentials: String, url: String, attendeeId: Long): GenericOverall
 
+    suspend fun sendCallNotification(credentials: String, url: String): GenericOverall
+
     suspend fun setPassword(user: User, url: String, password: String): GenericOverall
 
     suspend fun setConversationReadOnly(user: User, url: String, state: Int): GenericOverall

@@ -785,8 +785,12 @@ class ConversationInfoActivity : BaseActivity() {
         val state = viewModel.uiState.value
         val conv = state.conversation ?: return
         val caps = state.spreedCapabilities ?: return
-        if (!ConversationUtils.canModerate(conv, caps)) return
         val participant = model.participant
+        if (action == ParticipantOpsAction.SendCallNotification) {
+            participant.attendeeId?.let { viewModel.sendCallNotification(conversationUser, conversationToken, it) }
+            return
+        }
+        if (!ConversationUtils.canModerate(conv, caps)) return
         val apiVersion = ApiUtils.getConversationApiVersion(conversationUser, intArrayOf(ApiUtils.API_V4, 1))
         when (action) {
             ParticipantOpsAction.PromoteToModerator,
@@ -808,6 +812,7 @@ class ConversationInfoActivity : BaseActivity() {
 
             ParticipantOpsAction.RemoveFromConversation -> removeAttendeeFromConversation(apiVersion, participant)
             ParticipantOpsAction.Ban -> handleBan(participant)
+            ParticipantOpsAction.SendCallNotification -> Unit
         }
     }
 

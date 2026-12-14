@@ -276,6 +276,9 @@ fun ConversationInfoScreen(
                 model = participantForOps,
                 conversation = state.conversation,
                 spreedCapabilities = state.spreedCapabilities,
+                isSelfInCall = state.participants.any {
+                    it.isSelf && it.participant.inCall != ParticipantDto.InCallFlags.DISCONNECTED.toLong()
+                },
                 onAction = { action ->
                     callbacks.onParticipantOpsDismiss()
                     callbacks.onParticipantOpsAction(action, participantForOps)
