@@ -508,6 +508,7 @@
     <string name="nc_retry">Réessayer</string>
     <string name="nc_room_retention">Salle réservée avec succès</string>
     <string name="nc_save_message">Enregistrer</string>
+    <string name="nc_save_participant_changes_title">Enregistrer les modifications ?</string>
     <string name="nc_save_success">Enregistré avec succès</string>
     <string name="nc_schedule_message">Programmer le message</string>
     <string name="nc_schedule_message_title">Programmer le message</string>
