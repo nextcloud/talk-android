@@ -46,29 +46,26 @@ class AudioOutputDialog(val callActivity: CallActivity) : BottomSheetDialog(call
     }
 
     fun updateOutputDeviceList() {
-        val activeAudioManager = callActivity.audioManager
-        if (activeAudioManager?.audioDevices?.contains(WebRtcAudioManager.AudioDevice.BLUETOOTH) != true) {
+        val audioState = callActivity.callViewModel.audio.value
+        if (!audioState.availableDevices.contains(WebRtcAudioManager.AudioDevice.BLUETOOTH)) {
             dialogAudioOutputBinding.audioOutputBluetooth.visibility = View.GONE
         } else {
             dialogAudioOutputBinding.audioOutputBluetooth.visibility = View.VISIBLE
         }
 
-        if (activeAudioManager?.audioDevices?.contains(WebRtcAudioManager.AudioDevice.EARPIECE) != true) {
+        if (!audioState.availableDevices.contains(WebRtcAudioManager.AudioDevice.EARPIECE)) {
             dialogAudioOutputBinding.audioOutputEarspeaker.visibility = View.GONE
         } else {
             dialogAudioOutputBinding.audioOutputEarspeaker.visibility = View.VISIBLE
         }
 
-        if (activeAudioManager?.audioDevices?.contains(WebRtcAudioManager.AudioDevice.SPEAKER_PHONE) != true) {
+        if (!audioState.availableDevices.contains(WebRtcAudioManager.AudioDevice.SPEAKER_PHONE)) {
             dialogAudioOutputBinding.audioOutputSpeaker.visibility = View.GONE
         } else {
             dialogAudioOutputBinding.audioOutputSpeaker.visibility = View.VISIBLE
         }
 
-        if (activeAudioManager?.currentAudioDevice?.equals(
-                WebRtcAudioManager.AudioDevice.WIRED_HEADSET
-            ) == true
-        ) {
+        if (audioState.currentDevice == WebRtcAudioManager.AudioDevice.WIRED_HEADSET) {
             dialogAudioOutputBinding.audioOutputEarspeaker.visibility = View.GONE
             dialogAudioOutputBinding.audioOutputSpeaker.visibility = View.GONE
             dialogAudioOutputBinding.audioOutputWiredHeadset.visibility = View.VISIBLE
@@ -81,7 +78,7 @@ class AudioOutputDialog(val callActivity: CallActivity) : BottomSheetDialog(call
 
     private fun highlightActiveOutputChannel() {
         viewThemeUtils.platform.themeDialogDark(dialogAudioOutputBinding.root)
-        when (callActivity.audioManager?.audioDeviceForUi) {
+        when (callActivity.callViewModel.audio.value.deviceForUi) {
             WebRtcAudioManager.AudioDevice.BLUETOOTH -> {
                 viewThemeUtils.platform.colorImageView(
                     dialogAudioOutputBinding.audioOutputBluetoothIcon,

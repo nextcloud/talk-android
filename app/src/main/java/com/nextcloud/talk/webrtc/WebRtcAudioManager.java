@@ -90,13 +90,16 @@ public class WebRtcAudioManager {
     private final Handler phoneCallPollHandler = new Handler(Looper.getMainLooper());
     private final Runnable phoneCallPollRunnable = this::pollPhoneCallState;
 
-    private final PowerManagerUtils powerManagerUtils;
+    @Nullable private final PowerManagerUtils powerManagerUtils;
 
     // Set while Android Telecom owns the call's communication route, see setExternalAudioRoute()
     @Nullable private ExternalAudioRouter externalAudioRouter = null;
     private final ExternalAudioRouteController externalRoute = new ExternalAudioRouteController();
 
-    private WebRtcAudioManager(Context context, boolean useProximitySensor) {
+    private WebRtcAudioManager(
+            Context context,
+            boolean useProximitySensor,
+            @Nullable PowerManagerUtils powerManagerUtils) {
         Log.d(TAG, "ctor");
         ThreadUtils.checkIsOnMainThread();
         this.context = context;
@@ -116,8 +119,10 @@ public class WebRtcAudioManager {
         };
         amState = AudioManagerState.UNINITIALIZED;
 
-        powerManagerUtils = new PowerManagerUtils();
-        powerManagerUtils.updatePhoneState(PowerManagerUtils.PhoneState.WITH_PROXIMITY_SENSOR_LOCK);
+        this.powerManagerUtils = powerManagerUtils;
+        if (this.powerManagerUtils != null) {
+            this.powerManagerUtils.updatePhoneState(PowerManagerUtils.PhoneState.WITH_PROXIMITY_SENSOR_LOCK);
+        }
 
         this.useProximitySensor = useProximitySensor;
 
@@ -137,11 +142,17 @@ public class WebRtcAudioManager {
     /**
      * Construction.
      */
-    public static WebRtcAudioManager create(Context context, boolean useProximitySensor) {
-       return new WebRtcAudioManager(context, useProximitySensor);
+    public static WebRtcAudioManager create(
+            Context context,
+            boolean useProximitySensor,
+            @Nullable PowerManagerUtils powerManagerUtils) {
+        return new WebRtcAudioManager(context, useProximitySensor, powerManagerUtils);
     }
 
     public void startBluetoothManager() {
+        if (externalAudioRouter != null) {
+            return;
+        }
         // Initialize and start Bluetooth if a BT device is available or initiate
         // detection of new (enabled) BT devices.
         bluetoothManager.start();
@@ -177,14 +188,18 @@ public class WebRtcAudioManager {
     }
 
     @SuppressLint("WrongConstant")
-    public void start(AudioManagerListener audioManagerListener) {
+    public void start(
+            AudioManagerListener audioManagerListener,
+            @Nullable AudioDevice initialDefaultDevice,
+            @Nullable ExternalAudioRouter initialExternalRouter,
+            @Nullable AudioDevice initialExternalDevice,
+            @Nullable Set<AudioDevice> initialExternalAvailableDevices) {
         Log.d(TAG, "start");
         ThreadUtils.checkIsOnMainThread();
         if (amState == AudioManagerState.RUNNING) {
             Log.e(TAG, "AudioManager is already active");
             return;
         }
-        // TODO(henrika): perhaps call new method called preInitAudio() here if UNINITIALIZED.
 
         Log.d(TAG, "AudioManager starts...");
         this.audioManagerListener = audioManagerListener;
@@ -194,7 +209,6 @@ public class WebRtcAudioManager {
         savedAudioMode = audioManager.getMode();
         savedIsSpeakerPhoneOn = audioManager.isSpeakerphoneOn();
         savedIsMicrophoneMute = audioManager.isMicrophoneMute();
-        hasWiredHeadset = hasWiredHeadset();
 
         audioFocusChangeListener = this::onAudioFocusChange;
 
@@ -218,7 +232,7 @@ public class WebRtcAudioManager {
         // Set initial device states.
         userSelectedAudioDevice = AudioDevice.NONE;
         currentAudioDevice = AudioDevice.NONE;
-        defaultAudioDevice = AudioDevice.NONE;
+        defaultAudioDevice = initialDefaultDevice != null ? initialDefaultDevice : AudioDevice.NONE;
         bluetoothPreferredForCall = false;
         audioFocusState.reset();
         phoneCallActive = false;
@@ -229,15 +243,40 @@ public class WebRtcAudioManager {
         wiredRouteRefreshPending = false;
 
         audioManager.registerAudioDeviceCallback(wiredAudioDeviceCallback, null);
-        hasWiredHeadset = hasWiredHeadset();
-        startBluetoothManager();
-
-        // Do initial selection of audio device. This setting can later be changed
-        // either by adding/removing a BT or wired headset or by covering/uncovering
-        // the proximity sensor.
-        updateAudioDeviceState();
-
         proximitySensor.start();
+
+        boolean startWithExternalRoute = initialExternalRouter != null
+            && initialExternalDevice != null
+            && initialExternalDevice != AudioDevice.NONE;
+        if (startWithExternalRoute) {
+            externalAudioRouter = initialExternalRouter;
+            externalRoute.reset(userSelectedAudioDevice);
+            Set<AudioDevice> available = initialExternalAvailableDevices != null
+                ? initialExternalAvailableDevices : Collections.emptySet();
+            AudioDevice deviceToRequest = externalRoute.onRouteReported(
+                initialExternalDevice,
+                available,
+                isProximityNear()
+            );
+            currentAudioDevice = initialExternalDevice;
+            audioDevices = new HashSet<>(available);
+            internalAudioDevices = new HashSet<>(available);
+            userSelectedAudioDevice = externalRoute.getUserSelectedDevice();
+            Log.d(TAG, "Starting with external route: current=" + currentAudioDevice
+                + ", available=" + audioDevices
+                + ", user selected=" + userSelectedAudioDevice
+                + ", pending=" + externalRoute.getPendingDevice());
+            requestExternalAudioDevice(deviceToRequest);
+            notifyAudioRouteStateIfChanged(true);
+        } else {
+            hasWiredHeadset = hasWiredHeadset();
+            startBluetoothManager();
+            // Do initial selection of audio device. This setting can later be changed
+            // either by adding/removing a BT or wired headset or by covering/uncovering
+            // the proximity sensor.
+            updateAudioDeviceState();
+        }
+
         // Register receiver for broadcast intents related to adding/removing a
         // wired headset.
         registerReceiver(wiredHeadsetReceiver, new IntentFilter(Intent.ACTION_HEADSET_PLUG));
@@ -440,7 +479,9 @@ public class WebRtcAudioManager {
             proximitySensor = null;
         }
 
-        powerManagerUtils.updatePhoneState(PowerManagerUtils.PhoneState.IDLE);
+        if (powerManagerUtils != null) {
+            powerManagerUtils.updatePhoneState(PowerManagerUtils.PhoneState.IDLE);
+        }
 
         audioManagerListener = null;
         Log.d(TAG, "AudioManager stopped");
@@ -1037,6 +1078,10 @@ public class WebRtcAudioManager {
                 externalAudioRouter = null;
                 userSelectedAudioDevice = externalRoute.getUserSelectedDevice();
                 externalRoute.reset(AudioDevice.NONE);
+                hasWiredHeadset = hasWiredHeadset();
+                if (!bluetoothManager.started()) {
+                    startBluetoothManager();
+                }
                 updateAudioDeviceState();
             }
             return;
