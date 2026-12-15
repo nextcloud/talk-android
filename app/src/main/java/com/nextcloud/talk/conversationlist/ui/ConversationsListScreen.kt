@@ -122,6 +122,15 @@ data class ConversationsListScreenCallbacks(
     val onConversationOpsAction: (ConversationOpsAction, ConversationModel) -> Unit
 )
 
+/**
+ * The one filter of [filterState] that narrows the conversation list, when no other filter chip and no tag
+ * ([selectedTagId]) does; otherwise null. Only then does an empty list mean that this filter found nothing.
+ */
+internal fun onlyActiveFilter(filterState: Map<String, Boolean>, selectedTagId: String?): String? =
+    filterState.filter { (key, isActive) -> key != DEFAULT && isActive }.keys
+        .singleOrNull()
+        ?.takeIf { selectedTagId == null }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
@@ -172,8 +181,10 @@ fun ConversationsListScreen(
     val opsSheetState = rememberModalBottomSheetState()
 
     // Derived state
-    val isArchivedFilterActive = filterState[ARCHIVE] == true
-    val isMeetingsFilterActive = filterState[EVENT] == true
+    // A filter's own empty text ("No archived conversations") is only true when that filter alone narrows the list
+    val onlyActiveFilter = onlyActiveFilter(filterState, selectedTagFilter)
+    val isArchivedOnlyFilter = onlyActiveFilter == ARCHIVE
+    val isMeetingsOnlyFilter = onlyActiveFilter == EVENT
 
     val effectiveShimmerVisible = isShimmerVisible
 
@@ -368,13 +379,13 @@ fun ConversationsListScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 ConversationsEmptyStateView(
-                                    isListEmpty = if (isArchivedFilterActive || isMeetingsFilterActive) {
+                                    isListEmpty = if (isArchivedOnlyFilter || isMeetingsOnlyFilter) {
                                         isFilteredListEmpty
                                     } else {
                                         isRoomsEmpty
                                     },
-                                    showNoArchivedView = isArchivedFilterActive,
-                                    showNoMeetingsView = isMeetingsFilterActive,
+                                    showNoArchivedView = isArchivedOnlyFilter,
+                                    showNoMeetingsView = isMeetingsOnlyFilter,
                                     showLogo = state.showLogo,
                                     onCreateNewConversation = callbacks.onNewConversation
                                 )
