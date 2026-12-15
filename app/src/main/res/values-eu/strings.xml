@@ -223,6 +223,7 @@
     <string name="nc_contact_chat_start_message">Oraindik ez duzu elkarrizketarik %1$s(r)ekin. Bat hasten baduzu, bion elkarrizketen zerrendara gehituko da.</string>
     <string name="nc_contact_chat_start_title">Elkarrizketa hasi nahi duzu?</string>
     <string name="nc_contacts_done">Egina</string>
+    <string name="nc_contacts_section_emails">Helbide elektronikoak</string>
     <string name="nc_contacts_section_groups">Taldeak</string>
     <string name="nc_contacts_section_teams">Lantaldeak</string>
     <string name="nc_conversation_created_invalid_participants">Parte-hartzaile batzuk ezin izan dira gehitu</string>
@@ -374,6 +375,7 @@
     <string name="nc_license_summary">GNU General Public Lizentzia, 3. bertsioa</string>
     <string name="nc_license_title">Lizentzia</string>
     <string name="nc_limit_hit">%s karaktere limitera iritsi da</string>
+    <string name="nc_listable_scope_failed">Ezin izan da aldatu nork aurki dezakeen elkarrizketa</string>
     <string name="nc_lobby">Sarrera</string>
     <string name="nc_lobby_start_date">Bilera hau %1$s(r)etarako programatuta dago</string>
     <string name="nc_lobby_start_soon">Bilera laster hasiko da</string>
@@ -412,6 +414,7 @@
     <string name="nc_meeting_ended">Bilera amaitu da</string>
     <string name="nc_mention_all_allowed">Baimendu parte-hartzaileek @all aipatu dezaten</string>
     <string name="nc_mention_everyone">Guztiak</string>
+    <string name="nc_mention_permissions_failed">Ezin izan da aldatu nork aipa dezakeen @all</string>
     <string name="nc_message_failed">Ezin izan da mezua bidali</string>
     <string name="nc_message_failed_to_send">Mezua bidaltzeak huts egin du:</string>
     <string name="nc_message_not_added_to_notes">Ezin izan da mezua oharretara gehitu</string>
@@ -517,6 +520,8 @@
     <string name="nc_retry">saiatu berriro</string>
     <string name="nc_room_retention">Gela behar bezala mantendu da</string>
     <string name="nc_save_message">Gorde</string>
+    <string name="nc_save_participant_changes_text">Hautatutako parte-hartzaileak aldatu dituzu.</string>
+    <string name="nc_save_participant_changes_title">Aldaketak gorde nahi dituzu?</string>
     <string name="nc_save_success">Ondo gorde da</string>
     <string name="nc_schedule_message">Programatu mezua</string>
     <string name="nc_schedule_message_title">Programatu mezua</string>
@@ -642,7 +647,7 @@
     <string name="nc_settings_typing_status_title">Idazte egoera</string>
     <string name="nc_settings_use_credentials_title">Proxyak egiaztagiriak behar ditu</string>
     <string name="nc_settings_warning">Oharra</string>
-    <string name="nc_settings_wrong_account">Oraingo kontua baino ezin da berbaimendu</string>
+    <string name="nc_settings_wrong_account">Oraingo kontua baino ezin da birbaimendu</string>
     <string name="nc_share_contact">Partekatu kontaktua</string>
     <string name="nc_share_contact_permission">Kontaktuak irakurtzeko baimena behar da</string>
     <string name="nc_share_current_location">Partekatu uneko kokapena</string>
@@ -665,6 +670,10 @@
     <string name="nc_show_notification_warning_description">Jakinarazpenak behar bezala konfiguratuta ez daudenean, erakutsi aldizkako abisu bat</string>
     <string name="nc_show_notification_warning_title">Erakutsi jakinarazpenen aldizkako abisua</string>
     <string name="nc_sip_dial_in">SIP markatzea</string>
+    <string name="nc_sip_dial_in_without_pin">Baimendu PINik gabeko deiak</string>
+    <string name="nc_sip_meeting_id">Bileraren IDa</string>
+    <string name="nc_sip_state_failed">Ezin izan da SIP markatzea aldatu</string>
+    <string name="nc_sip_your_pin">Zure PINa</string>
     <string name="nc_sort_by">Ordenatu honen arabera</string>
     <string name="nc_start_group_chat">Hasi talde-txata</string>
     <string name="nc_start_screen_sharing">Partekatu pantaila</string>
@@ -880,6 +889,10 @@
     <string name="voice_room">Ahots-gela</string>
     <string name="voice_room_preset">Batu zuzenean deira; bilera azkar edo ustekabekoetarako aproposa</string>
     <string name="whats_your_status">Zein da zure egoera?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Gehitu parte-hartzaile %d</item>
+        <item quantity="other">Gehitu %d parte-hartzaile</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">Mezu berri %d</item>
         <item quantity="other">%d mezu berri</item>

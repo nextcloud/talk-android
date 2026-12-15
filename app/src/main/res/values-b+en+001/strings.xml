@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU General Public Licence, Version 3</string>
     <string name="nc_license_title">Licence</string>
     <string name="nc_limit_hit">%s characters limit has been hit</string>
+    <string name="nc_listable_scope_failed">Could not change who can find the conversation</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">This meeting is scheduled for %1$s</string>
     <string name="nc_lobby_start_soon">The meeting will start soon</string>
@@ -413,6 +414,7 @@
     <string name="nc_meeting_ended">Meeting ended</string>
     <string name="nc_mention_all_allowed">Allow participants to mention @all</string>
     <string name="nc_mention_everyone">Everyone</string>
+    <string name="nc_mention_permissions_failed">Could not change who can mention @all</string>
     <string name="nc_message_failed">Failed to send message</string>
     <string name="nc_message_failed_to_send">Failed to send message:</string>
     <string name="nc_message_not_added_to_notes">Could not add the message to notes</string>
@@ -668,7 +670,9 @@
     <string name="nc_show_notification_warning_description">When notifications are not set up correctly, show a regular warning</string>
     <string name="nc_show_notification_warning_title">Show regular notification warning</string>
     <string name="nc_sip_dial_in">SIP dial-in</string>
+    <string name="nc_sip_dial_in_without_pin">Allow dial-in without a PIN</string>
     <string name="nc_sip_meeting_id">Meeting ID</string>
+    <string name="nc_sip_state_failed">Could not change SIP dial-in</string>
     <string name="nc_sip_your_pin">Your PIN</string>
     <string name="nc_sort_by">Sort by</string>
     <string name="nc_start_group_chat">Start group chat</string>

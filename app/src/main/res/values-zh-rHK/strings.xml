@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU General Public License， 第3版</string>
     <string name="nc_license_title">授權</string>
     <string name="nc_limit_hit">已達到%s個字符的限制</string>
+    <string name="nc_listable_scope_failed">無法變更可搜尋到此對話的對象</string>
     <string name="nc_lobby">等候室</string>
     <string name="nc_lobby_start_date">此次會議預定開始時間為 %1$s</string>
     <string name="nc_lobby_start_soon">會議即將開始</string>
@@ -413,6 +414,7 @@
     <string name="nc_meeting_ended">會議已結束</string>
     <string name="nc_mention_all_allowed">允許參與者提及 @all</string>
     <string name="nc_mention_everyone">所有人</string>
+    <string name="nc_mention_permissions_failed">無法變更可提及 @all 的對象</string>
     <string name="nc_message_failed">傳送訊息失敗</string>
     <string name="nc_message_failed_to_send">傳送訊息失敗︰</string>
     <string name="nc_message_not_added_to_notes">無法將訊息新增至筆記</string>
@@ -668,7 +670,9 @@
     <string name="nc_show_notification_warning_description">當通知未正確設置時，顯示常規警告。</string>
     <string name="nc_show_notification_warning_title">顯示常規警告。</string>
     <string name="nc_sip_dial_in">SIP 撥入</string>
+    <string name="nc_sip_dial_in_without_pin">允許在沒有密碼的情況下撥入</string>
     <string name="nc_sip_meeting_id">會議 ID</string>
+    <string name="nc_sip_state_failed">無法變更 SIP 撥入</string>
     <string name="nc_sip_your_pin">你的 PIN</string>
     <string name="nc_sort_by">排序方式</string>
     <string name="nc_start_group_chat">開始群組聊天</string>
