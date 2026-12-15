@@ -92,7 +92,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -735,7 +734,7 @@ class ChatActivity :
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colorResource(R.color.bg_default))
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
         ) {
             // the status bar is drawn over the top inset: it gets the color of the toolbar below it
             Box(
@@ -821,7 +820,7 @@ class ChatActivity :
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colorResource(R.color.bg_default))
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
         ) {
             Box(modifier = modifier) {
                 OutOfOfficeView(
