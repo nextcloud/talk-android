@@ -120,6 +120,11 @@ interface ChatMessageRepository : LifecycleAwareManager {
      */
     fun getMessage(messageId: Long, bundle: Bundle): Flow<ChatMessage>
 
+    /**
+     * Emits the locally stored message and again on every change of it, e.g. of its reactions.
+     */
+    fun observeMessage(messageId: Long): Flow<ChatMessage>
+
     @Deprecated("getMessage(messageId: Long, bundle: Bundle)")
     suspend fun getParentMessageById(messageId: Long): Flow<ChatMessage>
 
