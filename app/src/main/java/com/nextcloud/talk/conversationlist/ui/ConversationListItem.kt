@@ -38,7 +38,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +81,8 @@ import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
 import com.nextcloud.talk.utils.DateUtils as TalkDateUtils
 import com.nextcloud.talk.utils.DisplayUtils
 import com.nextcloud.talk.utils.SpreedFeatures
+import kotlinx.coroutines.delay
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -98,6 +104,37 @@ internal fun futureMeetingStart(model: ConversationModel, nowSeconds: Long): Zon
     model.objectId.substringBefore("#").toLongOrNull()
         ?.takeIf { model.objectType == ConversationEnums.ObjectType.EVENT && it >= nowSeconds }
         ?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()) }
+
+/**
+ * When the label of a meeting starting at [start] next changes, seen at [now]: when the meeting starts, or at
+ * midnight before that, when "Tomorrow" becomes "Today".
+ */
+internal fun nextMeetingLabelChange(start: ZonedDateTime, now: ZonedDateTime): ZonedDateTime {
+    val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+    return if (start.isBefore(nextMidnight)) start else nextMidnight
+}
+
+/**
+ * The start of the meeting [model] was created for, as "Tomorrow at 15:00", while it has not started; otherwise
+ * null. The label follows the clock: it turns from "Tomorrow" to "Today" at midnight and goes once the meeting starts.
+ */
+@Composable
+private fun rememberMeetingStartLabel(model: ConversationModel): String? {
+    val context = LocalContext.current
+    var now by remember(model.objectType, model.objectId) { mutableStateOf(ZonedDateTime.now()) }
+    val start = futureMeetingStart(model, now.toEpochSecond())
+    LaunchedEffect(start, now) {
+        if (start != null) {
+            // A second past the change, so that a meeting starting now no longer counts as future.
+            val change = nextMeetingLabelChange(start, now).plusSeconds(1)
+            delay(Duration.between(ZonedDateTime.now(), change).toMillis().coerceAtLeast(0L))
+            now = ZonedDateTime.now()
+        }
+    }
+    return remember(start, now.toLocalDate()) {
+        start?.let { TalkDateUtils(context).getStringForMeetingStartDateTime(it, now) }
+    }
+}
 
 /** Groups the tap callbacks for [ConversationListItem] to keep the parameter count low. */
 data class ConversationListItemCallbacks(val onClick: () -> Unit, val onLongClick: () -> Unit)
@@ -172,12 +209,7 @@ private fun RowScope.FullContent(
     chatMessage: ChatMessage?,
     searchQuery: String = ""
 ) {
-    val context = LocalContext.current
-    val meetingStart = remember(model.objectType, model.objectId) {
-        futureMeetingStart(model, System.currentTimeMillis() / MILLIS_PER_SECOND)?.let {
-            TalkDateUtils(context).getStringForMeetingStartDateTime(it, ZonedDateTime.now())
-        }
-    }
+    val meetingStart = rememberMeetingStartLabel(model)
     Column(modifier = Modifier.weight(1f)) {
         ConversationNameRow(
             model = model,

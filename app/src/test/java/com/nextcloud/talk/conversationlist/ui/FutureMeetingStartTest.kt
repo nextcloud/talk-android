@@ -14,8 +14,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
-/** Tests for [futureMeetingStart]. */
+/** Tests for [futureMeetingStart] and [nextMeetingLabelChange]. */
 class FutureMeetingStartTest {
 
     @Test
@@ -45,6 +47,22 @@ class FutureMeetingStartTest {
         assertNull(futureMeetingStart(meeting("invalid"), NOW))
     }
 
+    @Test
+    fun `the label of a meeting starting today changes when it starts`() {
+        val now = ZonedDateTime.of(2026, 12, 15, 9, 0, 0, 0, ZONE)
+        val start = now.plusHours(1)
+
+        assertEquals(start, nextMeetingLabelChange(start, now))
+    }
+
+    @Test
+    fun `the label of a meeting starting after today changes at midnight`() {
+        val now = ZonedDateTime.of(2026, 12, 15, 22, 0, 0, 0, ZONE)
+        val start = now.plusHours(12)
+
+        assertEquals(ZonedDateTime.of(2026, 12, 16, 0, 0, 0, 0, ZONE), nextMeetingLabelChange(start, now))
+    }
+
     private fun meeting(id: String) =
         mock<ConversationModel> {
             on { objectType } doReturn ConversationEnums.ObjectType.EVENT
@@ -54,5 +72,6 @@ class FutureMeetingStartTest {
     companion object {
         private const val NOW = 1_800_000_000L
         private const val HOUR = 3_600L
+        private val ZONE = ZoneId.of("Europe/Berlin")
     }
 }
