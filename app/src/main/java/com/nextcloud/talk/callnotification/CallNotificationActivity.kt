@@ -31,7 +31,7 @@ import com.nextcloud.talk.call.TelecomManager
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.databinding.CallNotificationActivityBinding
 import com.nextcloud.talk.extensions.loadUserAvatar
-import com.nextcloud.talk.models.json.participants.ParticipantDto
+import com.nextcloud.talk.jobs.CallPushPayload
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
 import com.nextcloud.talk.utils.NotificationUtils
@@ -81,10 +81,7 @@ class CallNotificationActivity : CallBaseActivity() {
 
         handleExtras()
 
-        setupCallTypeDescription()
-        setupCallAnswerButtons()
-        binding!!.conversationNameTextView.text = displayName
-        setupAvatar(isOneToOneCall, conversationName)
+        showCallData()
         initClickListeners()
         setupNotificationCanceledRoutine()
         // a window recreated for another call while in picture in picture gets no mode change
@@ -117,6 +114,13 @@ class CallNotificationActivity : CallBaseActivity() {
         conversationName = extras.getString(BundleKeys.KEY_CONVERSATION_NAME, "")
     }
 
+    private fun showCallData() {
+        setupCallTypeDescription()
+        setupCallAnswerButtons()
+        binding!!.conversationNameTextView.text = displayName
+        setupAvatar(isOneToOneCall, conversationName)
+    }
+
     private fun setupAvatar(isOneToOneCall: Boolean, conversationName: String?) {
         if (isOneToOneCall) {
             binding!!.avatarImageView.loadUserAvatar(
@@ -147,36 +151,24 @@ class CallNotificationActivity : CallBaseActivity() {
             )
     }
 
+    private fun callType() = CallPushPayload.callTypeOf(callFlag, hasCallFlagsCapability())
+
     private fun setupCallTypeDescription() {
-        if (hasCallFlagsCapability()) {
-            if (isInCallWithVideo(callFlag)) {
-                binding!!.incomingCallVoiceOrVideoTextView.text = String.format(
-                    resources.getString(R.string.nc_call_video),
-                    resources.getString(R.string.nc_app_product_name)
-                )
-            } else {
-                binding!!.incomingCallVoiceOrVideoTextView.text = String.format(
-                    resources.getString(R.string.nc_call_voice),
-                    resources.getString(R.string.nc_app_product_name)
-                )
-            }
-        } else {
-            val callDescriptionWithoutTypeInfo = String.format(
-                resources.getString(R.string.nc_call_unknown),
-                resources.getString(R.string.nc_app_product_name)
-            )
-            binding!!.incomingCallVoiceOrVideoTextView.text = callDescriptionWithoutTypeInfo
+        val textId = when (callType()) {
+            CallPushPayload.CallType.VIDEO -> R.string.nc_call_video
+            CallPushPayload.CallType.VOICE -> R.string.nc_call_voice
+            CallPushPayload.CallType.UNKNOWN -> R.string.nc_call_unknown
         }
+        binding!!.incomingCallVoiceOrVideoTextView.text = String.format(
+            resources.getString(textId),
+            resources.getString(R.string.nc_app_product_name)
+        )
     }
 
     private fun setupCallAnswerButtons() {
-        if (hasCallFlagsCapability()) {
-            if (isInCallWithVideo(callFlag)) {
-                binding!!.callAnswerVoiceOnlyView.visibility = View.GONE
-            } else {
-                binding!!.callAnswerCameraView.visibility = View.GONE
-            }
-        }
+        val callType = callType()
+        binding!!.callAnswerVoiceOnlyView.visibility = if (callType.showsVoiceButton) View.VISIBLE else View.GONE
+        binding!!.callAnswerCameraView.visibility = if (callType.showsVideoButton) View.VISIBLE else View.GONE
     }
 
     private fun setupNotificationCanceledRoutine() {
@@ -188,13 +180,15 @@ class CallNotificationActivity : CallBaseActivity() {
         }
         handler.post(object : Runnable {
             override fun run() {
-                if (NotificationUtils.isNotificationVisible(context, notificationId)) {
-                    handler.postDelayed(this, ONE_SECOND)
-                } else {
+                val extras = NotificationUtils.getActiveNotificationExtras(context, notificationId)
+                if (extras == null) {
                     if (!leavingScreen) {
                         telecomManager.endRingingCall(roomToken)
                     }
                     finish()
+                } else {
+                    refreshCallData(extras)
+                    handler.postDelayed(this, ONE_SECOND)
                 }
             }
         })
@@ -205,6 +199,19 @@ class CallNotificationActivity : CallBaseActivity() {
         if (!isInPictureInPictureMode) {
             wasLastShownInPip = false
         }
+    }
+
+    /**
+     * The notification is shown again with the data of the server once it answers, but this screen may be open
+     * already. The notification is the only carrier of that data, so the screen follows it.
+     */
+    private fun refreshCallData(notificationExtras: Bundle) {
+        if (!CallPushPayload.isCallDataChanged(intent.extras, notificationExtras)) {
+            return
+        }
+        intent.putExtras(CallPushPayload.pickCallData(notificationExtras))
+        handleExtras()
+        showCallData()
     }
 
     override fun onStart() {
@@ -255,10 +262,11 @@ class CallNotificationActivity : CallBaseActivity() {
     }
 
     private fun dismissCallNotification() {
-        notificationTimestamp?.let { NotificationManagerCompat.from(context).cancel(it) }
+        notificationTimestamp?.let {
+            NotificationUtils.markCallNotificationHandledByUser(it)
+            NotificationManagerCompat.from(context).cancel(it)
+        }
     }
-
-    private fun isInCallWithVideo(callFlag: Int): Boolean = (callFlag and ParticipantDto.InCallFlags.WITH_VIDEO) > 0
 
     public override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)

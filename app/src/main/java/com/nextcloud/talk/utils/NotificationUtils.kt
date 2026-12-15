@@ -15,9 +15,11 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.media.AudioAttributes
 import android.net.Uri
+import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import android.text.TextUtils
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
@@ -39,6 +41,7 @@ import com.nextcloud.talk.utils.preferences.AppPreferences
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 @Suppress("TooManyFunctions")
 object NotificationUtils {
@@ -54,6 +57,10 @@ object NotificationUtils {
 
     const val DEFAULT_CALL_RINGTONE_URI =
         "android.resource://" + BuildConfig.APPLICATION_ID + "/raw/librem_by_feandesign_call"
+    const val CALL_NOTIFICATION_TIMEOUT_MS = 90_000L
+
+    private val callNotificationsRemovedByServer: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val callNotificationsHandledByUser: MutableSet<Int> = ConcurrentHashMap.newKeySet()
     const val DEFAULT_MESSAGE_RINGTONE_URI =
         "android.resource://" + BuildConfig.APPLICATION_ID + "/raw/librem_by_feandesign_message"
 
@@ -366,18 +373,71 @@ object NotificationUtils {
         }
     }
 
+    /**
+     * Makes the incoming call notification dismissable by a server "delete" push and bounds how long it rings.
+     *
+     * The extras let [cancelNotification] find the notification. The room token is left out on purpose:
+     * [cancelExistingNotificationsForRoom] would otherwise end the ringing when the chat is opened.
+     * The timeout ends the ringing (FLAG_INSISTENT) when nothing else removes the notification.
+     */
+    fun applyCallDismissal(
+        builder: NotificationCompat.Builder,
+        userId: Long,
+        serverNotificationId: Long?,
+        timeoutMs: Long = CALL_NOTIFICATION_TIMEOUT_MS
+    ): NotificationCompat.Builder =
+        builder
+            .addExtras(
+                Bundle().apply {
+                    putLong(BundleKeys.KEY_INTERNAL_USER_ID, userId)
+                    serverNotificationId?.let { putLong(BundleKeys.KEY_NOTIFICATION_ID, it) }
+                }
+            )
+            .setTimeoutAfter(timeoutMs)
+
     fun cancelAllNotificationsForAccount(context: Context?, conversationUser: User) {
-        scanNotifications(context, conversationUser) { notificationManager, statusBarNotification, _ ->
-            notificationManager.cancel(statusBarNotification.id)
+        scanNotifications(context, conversationUser) { notificationManager, statusBarNotification, notification ->
+            cancelForServer(notificationManager, statusBarNotification.id, notification)
         }
     }
 
     fun cancelNotification(context: Context?, conversationUser: User, notificationId: Long?) {
         scanNotifications(context, conversationUser) { notificationManager, statusBarNotification, notification ->
             if (notificationId == notification.extras.getLong(BundleKeys.KEY_NOTIFICATION_ID)) {
-                notificationManager.cancel(statusBarNotification.id)
+                cancelForServer(notificationManager, statusBarNotification.id, notification)
             }
         }
+    }
+
+    private fun cancelForServer(notificationManager: NotificationManager, id: Int, notification: Notification) {
+        if (notification.category == Notification.CATEGORY_CALL) {
+            // the server took the ringing call down, not the user: it may still turn out to be missed
+            callNotificationsRemovedByServer.add(id)
+        }
+        notificationManager.cancel(id)
+    }
+
+    /**
+     * Whether a delete push took down the ringing call notification [notificationId] (see [cancelNotification]),
+     * unlike a decline or an answer of the user, which also remove it.
+     */
+    fun isCallNotificationRemovedByServer(notificationId: Int): Boolean =
+        notificationId in callNotificationsRemovedByServer
+
+    /**
+     * The user declined or answered the call of the ringing notification [notificationId]. Unlike the notification
+     * itself, which is gone at once, this lets a worker that is about to post it again tell that it must not ring.
+     */
+    fun markCallNotificationHandledByUser(notificationId: Int) {
+        callNotificationsHandledByUser.add(notificationId)
+    }
+
+    fun isCallNotificationHandledByUser(notificationId: Int): Boolean = notificationId in callNotificationsHandledByUser
+
+    /** Forgets what ended the ring of the call notification [notificationId], once the call is over. */
+    fun forgetCallNotification(notificationId: Int) {
+        callNotificationsRemovedByServer.remove(notificationId)
+        callNotificationsHandledByUser.remove(notificationId)
     }
 
     fun findNotificationForRoom(
@@ -403,19 +463,14 @@ object NotificationUtils {
         }
     }
 
-    fun isNotificationVisible(context: Context?, notificationId: Int): Boolean {
-        var isVisible = false
-
+    /** The extras of the active notification with this id, or null when it is not shown. */
+    fun getActiveNotificationExtras(context: Context?, notificationId: Int): Bundle? {
         val notificationManager = context!!.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val notifications = notificationManager.activeNotifications
-        for (notification in notifications) {
-            if (notification.id == notificationId) {
-                isVisible = true
-                break
-            }
-        }
-        return isVisible
+        return notificationManager.activeNotifications.firstOrNull { it.id == notificationId }?.notification?.extras
     }
+
+    fun isNotificationVisible(context: Context?, notificationId: Int): Boolean =
+        getActiveNotificationExtras(context, notificationId) != null
 
     fun isCallsNotificationChannelEnabled(context: Context): Boolean {
         val channel = getNotificationChannel(context, getCallsNotificationChannelId(context))
