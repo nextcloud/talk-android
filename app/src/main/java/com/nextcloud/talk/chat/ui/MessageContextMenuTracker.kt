@@ -54,6 +54,14 @@ class MessageContextMenuTracker {
     var hoveredKey by mutableStateOf<Any?>(null)
         private set
 
+    /** True while the finger of the opening gesture has moved over the menu and picks what is under it. */
+    var isDraggingOverMenu by mutableStateOf(false)
+        private set
+
+    /** Where the finger is while [isDraggingOverMenu], otherwise null. */
+    internal val dragPosition: Offset?
+        get() = pressedPosition.takeIf { isDraggingOverMenu }
+
     /** Continues the gesture that is still pressed, if any, as a drag over the menu. */
     fun startDrag() {
         val position = pressedPosition ?: return
@@ -64,7 +72,14 @@ class MessageContextMenuTracker {
 
     fun cancelDrag() {
         isDragging = false
+        isDraggingOverMenu = false
         hoveredKey = null
+    }
+
+    /** Picks the target under the resting finger again, after the targets moved below it. */
+    internal fun refreshHover() {
+        val position = dragPosition ?: return
+        hoveredKey = targetAt(position)?.key
     }
 
     internal fun toRoot(position: Offset): Offset =
@@ -84,6 +99,7 @@ class MessageContextMenuTracker {
             isPastTouchSlop = true
         }
         if (isPastTouchSlop) {
+            isDraggingOverMenu = true
             hoveredKey = targetAt(position)?.key
         }
         return true

@@ -20,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -74,7 +76,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -117,6 +123,7 @@ private const val MORE_EMOJIS_KEY = "more_emojis"
 private const val MORE_ENTRIES_KEY = "more_entries"
 private const val MAX_COLLAPSED_ENTRIES = 4
 private const val EXPAND_ON_HOVER_MILLIS = 400L
+private const val NANOS_PER_SECOND = 1_000_000_000f
 private const val HORIZONTAL_CENTER = 0.5f
 
 private val defaultReactionEmojis = listOf("👍", "👎", "❤️", "😂", "😕", "😢", "🙏", "🔥")
@@ -127,6 +134,8 @@ private val minMessageHeight = 64.dp
 private val menuMinWidth = 200.dp
 private val menuMaxWidth = 300.dp
 private val menuEntryHeight = 48.dp
+private val autoScrollEdge = 40.dp
+private val autoScrollMaxSpeed = 600.dp
 private val reactionEmojiSize = 22.sp
 private val hoveredEmojiLift = 52.dp
 
@@ -549,6 +558,26 @@ private fun MenuCard(
     var isExpanded by remember { mutableStateOf(!canCollapse) }
     val primaryEntries = if (canCollapse) entries.sortedBy { it.priority }.take(MAX_COLLAPSED_ENTRIES) else entries
     val moreEntries = entries - primaryEntries.toSet()
+    val scrollState = rememberScrollState()
+    val viewport = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val density = LocalDensity.current
+
+    // A finger held at the top or bottom edge of a menu too long for the screen scrolls it, faster closer to the edge.
+    LaunchedEffect(tracker.isDraggingOverMenu) {
+        if (!tracker.isDraggingOverMenu) return@LaunchedEffect
+        val edge = with(density) { autoScrollEdge.toPx() }
+        val maxSpeed = with(density) { autoScrollMaxSpeed.toPx() }
+        var lastFrame = withFrameNanos { it }
+        while (true) {
+            val frame = withFrameNanos { it }
+            val seconds = (frame - lastFrame) / NANOS_PER_SECOND
+            lastFrame = frame
+            // The rows were laid out at the last scroll position by now.
+            tracker.refreshHover()
+            val speed = autoScrollSpeed(tracker.dragPosition, viewport[0], edge, maxSpeed)
+            if (speed != 0f) scrollState.scrollBy(speed * seconds)
+        }
+    }
 
     LaunchedEffect(tracker.hoveredKey) {
         if (tracker.hoveredKey == MORE_ENTRIES_KEY) {
@@ -578,7 +607,8 @@ private fun MenuCard(
         Column(
             modifier = Modifier
                 .animateContentSize(tween(ANIMATION_MILLIS))
-                .verticalScroll(rememberScrollState())
+                .onPlaced { viewport[0] = it }
+                .verticalScroll(scrollState)
                 .padding(vertical = 8.dp)
         ) {
             header?.invoke()
@@ -595,6 +625,22 @@ private fun MenuCard(
                 )
             }
         }
+    }
+}
+
+/**
+ * Scroll speed in pixels per second for a finger at [position]: negative within [edge] of the top of [viewport],
+ * positive within [edge] of its bottom or below it by up to [edge], growing towards [maxSpeed] at the edge.
+ */
+private fun autoScrollSpeed(position: Offset?, viewport: LayoutCoordinates?, edge: Float, maxSpeed: Float): Float {
+    val bounds = viewport?.takeIf { it.isAttached }?.boundsInRoot()
+    if (position == null || bounds == null || position.x < bounds.left || position.x > bounds.right) return 0f
+    val upDepth = bounds.top + edge - position.y
+    val downDepth = position.y - (bounds.bottom - edge)
+    return when {
+        position.y >= bounds.top && upDepth > 0f -> -maxSpeed * min(1f, upDepth / edge)
+        position.y <= bounds.bottom + edge && downDepth > 0f -> maxSpeed * min(1f, downDepth / edge)
+        else -> 0f
     }
 }
 
