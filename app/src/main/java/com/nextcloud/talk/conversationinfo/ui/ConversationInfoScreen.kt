@@ -145,7 +145,8 @@ data class ConversationInfoScreenCallbacks(
 fun ConversationInfoScreen(
     state: ConversationInfoUiState,
     callbacks: ConversationInfoScreenCallbacks = ConversationInfoScreenCallbacks(),
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    isSelfInCallOnThisDevice: () -> Boolean = { false }
 ) {
     val participantOpsSheetState = rememberModalBottomSheetState()
     Scaffold(
@@ -281,9 +282,7 @@ fun ConversationInfoScreen(
                 model = participantForOps,
                 conversation = state.conversation,
                 spreedCapabilities = state.spreedCapabilities,
-                isSelfInCall = state.participants.any {
-                    it.isSelf && it.participant.inCall != ParticipantDto.InCallFlags.DISCONNECTED.toLong()
-                },
+                isSelfInCall = isSelfInCallOnThisDevice(),
                 onAction = { action ->
                     callbacks.onParticipantOpsDismiss()
                     callbacks.onParticipantOpsAction(action, participantForOps)
