@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">Reaktionen kunne ikke fjernes</string>
     <string name="reaction_forbidden">Du må ikke tilføje eller fjerne reaktioner i denne samtale</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_you">Du</string>
     <string name="read_storage_no_permission">Deling af filer fra lageret er ikke mulig uden tilladelser</string>
     <string name="recent_threads">Seneste tråde</string>
     <string name="record_active_info">Opkaldet optages</string>

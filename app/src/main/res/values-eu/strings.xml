@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">Ezin izan da erreakzioa kendu</string>
     <string name="reaction_forbidden">Ez duzu elkarrizketa honetan erreakzioak gehitu edo kentzeko baimenik</string>
     <string name="reactions_tab_all">Denak</string>
+    <string name="reactions_you">Zu </string>
     <string name="read_storage_no_permission">Ezin dira fitxategiak biltegitik partekatu baimenik gabe</string>
     <string name="recent_threads">Azken hariak</string>
     <string name="record_active_info">Deia grabatzen ari da</string>

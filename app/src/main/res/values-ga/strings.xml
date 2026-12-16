@@ -762,6 +762,7 @@
     <string name="reaction_delete_failed">Níorbh fhéidir an t-imoibriú a bhaint</string>
     <string name="reaction_forbidden">Ní cheadaítear duit imoibrithe a chur leis ná a bhaint sa chomhrá seo</string>
     <string name="reactions_tab_all">Gach</string>
+    <string name="reactions_you">tú</string>
     <string name="read_storage_no_permission">Ní féidir comhaid a roinnt ón stóras gan ceadanna</string>
     <string name="recent_threads">Snáitheanna le déanaí</string>
     <string name="record_active_info">Tá an glao á thaifeadadh</string>

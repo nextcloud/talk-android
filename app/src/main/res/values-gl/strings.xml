@@ -605,6 +605,7 @@
     <string name="raise_hand">Erguer a man</string>
     <string name="reaction_forbidden">Non está permitido engadir nin eliminar reaccións nesta conversa</string>
     <string name="reactions_tab_all">Todo</string>
+    <string name="reactions_you">Vde.</string>
     <string name="read_storage_no_permission">Non é posíbel compartir ficheiros desde o almacenamento sen permisos</string>
     <string name="recent_threads">Fíos recentes</string>
     <string name="record_active_info">Estase a gravar a chamada</string>

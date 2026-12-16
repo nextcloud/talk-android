@@ -749,6 +749,7 @@
     <string name="reaction_delete_failed">Impossible de supprimer la réaction</string>
     <string name="reaction_forbidden">Vous n\'êtes pas autorisé à ajouter ou à supprimer des réactions dans cette conversation</string>
     <string name="reactions_tab_all">Tout</string>
+    <string name="reactions_you">Vous</string>
     <string name="read_storage_no_permission">le partage de fichier n\'est pas possible sans les permissions</string>
     <string name="recent_threads">Conversations récentes</string>
     <string name="record_active_info">L\'appel est enregistré</string>

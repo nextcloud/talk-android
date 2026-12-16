@@ -587,6 +587,7 @@
     <string name="raise_hand">Alza la mano</string>
     <string name="reaction_forbidden">Non ti è consentito aggiungere o rimuovere reazioni in questa conversazione</string>
     <string name="reactions_tab_all">Tutti</string>
+    <string name="reactions_you">Tu</string>
     <string name="read_storage_no_permission">La condivisione dei file dall\'archiviazione non è possibile senza permessi</string>
     <string name="recent_threads">Argomenti recenti</string>
     <string name="record_active_info">La chiamata viene registrata</string>

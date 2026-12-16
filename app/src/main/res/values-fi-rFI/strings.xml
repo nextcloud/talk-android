@@ -436,6 +436,7 @@
     <string name="previously_set">Aiemmin asetettu</string>
     <string name="raise_hand">Nosta käsi</string>
     <string name="reactions_tab_all">Kaikki</string>
+    <string name="reactions_you">Sinä</string>
     <string name="record_failed_info">Tallennus epäonnistui. Ole yhteydessä ylläpitoon.</string>
     <string name="record_start_description">Käynnistä tallennus</string>
     <string name="record_stop_description">Lopeta tallennus</string>

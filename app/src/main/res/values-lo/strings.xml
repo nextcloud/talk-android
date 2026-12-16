@@ -570,6 +570,7 @@
     <string name="qr_code_error">QR code could not be read</string>
     <string name="raise_hand">Raise hand</string>
     <string name="reactions_tab_all">All</string>
+    <string name="reactions_you">ເຈົ້າ</string>
     <string name="read_storage_no_permission">Sharing files from storage is not possible without permissions</string>
     <string name="recent_threads">Recent threads</string>
     <string name="record_active_info">The call is being recorded</string>

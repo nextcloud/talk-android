@@ -432,6 +432,7 @@
     <string name="previously_set">Prethodno postavljeno</string>
     <string name="raise_hand">Podigni ruku</string>
     <string name="reactions_tab_all">Sve</string>
+    <string name="reactions_you">Vi</string>
     <string name="read_storage_no_permission">Dijeljenje datoteka iz pohrane nije moguće bez dopuštenja</string>
     <string name="recent_threads">Nedavne niti</string>
     <string name="record_cancel_start">Otkaži pokretanje snimanja</string>

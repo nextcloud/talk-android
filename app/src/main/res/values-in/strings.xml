@@ -745,6 +745,7 @@
     <string name="reaction_delete_failed">Tidak dapat menghapus reaksi</string>
     <string name="reaction_forbidden">Anda tidak diizinkan menambahkan atau menghapus reaksi dalam percakapan ini</string>
     <string name="reactions_tab_all">Semua</string>
+    <string name="reactions_you">Anda</string>
     <string name="read_storage_no_permission">Berkas dari penyimpanan tidak dapat dibagikan tanpa izin</string>
     <string name="recent_threads">Thread terbaru</string>
     <string name="record_active_info">Panggilan sedang direkam</string>

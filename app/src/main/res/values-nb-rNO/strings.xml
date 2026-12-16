@@ -515,6 +515,7 @@
     <string name="previously_set">Tidligere angitt</string>
     <string name="raise_hand">Løft hånden</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_you">Du</string>
     <string name="read_storage_no_permission">Deling av filer fra lagring er ikke mulig uten tillatelser</string>
     <string name="record_active_info">Samtalen blir tatt opp</string>
     <string name="record_cancel_start">Avbryt opptaksstart</string>

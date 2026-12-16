@@ -507,6 +507,7 @@
     <string name="previously_set">先前设定</string>
     <string name="raise_hand">举起手 </string>
     <string name="reactions_tab_all">所有</string>
+    <string name="reactions_you">您</string>
     <string name="read_storage_no_permission">如果没有权限，不能分享来自存储的文件</string>
     <string name="recent_threads">最近的帖子</string>
     <string name="record_active_info">通话正在被录制</string>
