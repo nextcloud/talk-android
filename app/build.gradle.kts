@@ -61,8 +61,8 @@ android {
 
         // mayor.minor.hotfix.increment (for increment: 01-50=Alpha / 51-89=RC / 90-99=stable)
         // xx   .xxx  .xx    .xx
-        versionCode = 250020090
-        versionName = "25.2.0"
+        versionCode = 250020190
+        versionName = "25.2.1"
 
         vectorDrawables.useSupportLibrary = true
 

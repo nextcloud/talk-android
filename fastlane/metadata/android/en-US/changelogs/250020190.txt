@@ -1,0 +1,8 @@
+## Fixed
+- Call duration sometimes shows --:-- during a call
+- Crash when opening images or videos on Android 13
+- Crash when checking the server connection
+
+Minimum: NC 17 Server, Android 8.0 Oreo
+
+For a full list, please see https://github.com/nextcloud/talk-android/milestone/122?closed=1
