@@ -8,7 +8,6 @@ package com.nextcloud.talk.ui.dialog
 
 import android.app.Dialog
 import android.content.DialogInterface
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -45,11 +44,11 @@ class FilterConversationFragment : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         binding = DialogFilterConversationBinding.inflate(layoutInflater)
         dialogView = binding.root
-        filterState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arguments?.getSerializable(FILTER_STATE_ARG, HashMap::class.java) as HashMap<String, Boolean>
-        } else {
-            arguments?.getSerializable(FILTER_STATE_ARG) as HashMap<String, Boolean>
-        }
+        filterState = BundleCompat.getSerializable(
+            requireArguments(),
+            FILTER_STATE_ARG,
+            HashMap::class.java
+        ) as HashMap<String, Boolean>
         user = BundleCompat.getParcelable(requireArguments(), USER_ARG, User::class.java)!!
         return MaterialAlertDialogBuilder(requireContext()).setView(dialogView).create()
     }
