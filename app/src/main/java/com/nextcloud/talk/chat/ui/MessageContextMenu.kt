@@ -10,6 +10,7 @@ package com.nextcloud.talk.chat.ui
 import android.content.Context
 import android.view.ContextThemeWrapper
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -81,6 +82,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -109,6 +111,7 @@ private const val SCRIM_ALPHA = 0.6f
 private const val POPUP_START_SCALE = 0.8f
 private const val HOVERED_EMOJI_SCALE = 1.6f
 private const val HOVERED_ENTRY_ALPHA = 0.12f
+private const val HOVER_ANIMATION_MILLIS = 100
 private const val ANCHOR_LOOKUP_FRAMES = 10
 private const val MORE_EMOJIS_KEY = "more_emojis"
 private const val MORE_ENTRIES_KEY = "more_entries"
@@ -251,6 +254,7 @@ fun MessageContextMenu(
                 if (reactions != null) {
                     ReactionBar(
                         tracker = tracker,
+                        hoveredEntry = (entries + moreEntriesEntry {}).firstOrNull { it.key == tracker.hoveredKey },
                         selfReactions = reactions.selfReactions,
                         onEmojiClick = react,
                         onMoreEmojiClick = { showEmojiPicker = true }
@@ -385,6 +389,7 @@ private fun MessageContextMenuLayout(
 @Composable
 private fun ReactionBar(
     tracker: MessageContextMenuTracker,
+    hoveredEntry: MessageMenuEntry?,
     selfReactions: Set<String>,
     onEmojiClick: (String) -> Unit,
     onMoreEmojiClick: () -> Unit
@@ -405,6 +410,12 @@ private fun ReactionBar(
         onEmojiClick(emoji)
     }
 
+    val labelFraction by animateFloatAsState(
+        if (hoveredEntry != null) 1f else 0f,
+        tween(HOVER_ANIMATION_MILLIS),
+        label = "hoveredEntryLabel"
+    )
+
     BoxWithConstraints {
         val slotWidth = buttonSize + spacing
         val maxVisible = max(0, ((maxWidth - barPadding * 2 - buttonSize) / slotWidth).toInt())
@@ -417,7 +428,9 @@ private fun ReactionBar(
                 content = {}
             )
             Row(
-                modifier = Modifier.padding(barPadding),
+                modifier = Modifier
+                    .padding(barPadding)
+                    .graphicsLayer { alpha = 1f - labelFraction },
                 horizontalArrangement = Arrangement.spacedBy(spacing),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -433,7 +446,43 @@ private fun ReactionBar(
                 }
                 MoreEmojisButton(tracker = tracker, onClick = onMoreEmojiClick)
             }
+            HoveredEntryLabel(hoveredEntry = hoveredEntry, modifier = Modifier.matchParentSize())
         }
+    }
+}
+
+/** While the finger is on a menu entry, the reaction bar names that entry: it is never covered by the hand. */
+@Composable
+private fun HoveredEntryLabel(hoveredEntry: MessageMenuEntry?, modifier: Modifier) {
+    Crossfade(
+        targetState = hoveredEntry,
+        modifier = modifier,
+        animationSpec = tween(HOVER_ANIMATION_MILLIS),
+        label = "hoveredEntryLabel"
+    ) { entry ->
+        if (entry != null) EntryLabel(entry)
+    }
+}
+
+@Composable
+private fun EntryLabel(entry: MessageMenuEntry) {
+    val color = if (entry.isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(painter = painterResource(entry.iconRes), contentDescription = null, tint = color)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = entry.text,
+            color = color,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -539,12 +588,7 @@ private fun MenuCard(
                 val expand = { isExpanded = true }
                 MenuEntryRow(
                     modifier = with(tracker) { Modifier.dragTarget(MORE_ENTRIES_KEY, expand) },
-                    entry = MessageMenuEntry(
-                        key = MORE_ENTRIES_KEY,
-                        iconRes = R.drawable.ic_dots_horizontal,
-                        text = stringResource(R.string.nc_common_more),
-                        onClick = expand
-                    ),
+                    entry = moreEntriesEntry(expand),
                     isHovered = tracker.hoveredKey == MORE_ENTRIES_KEY,
                     onClick = expand
                 )
@@ -552,6 +596,16 @@ private fun MenuCard(
         }
     }
 }
+
+/** The entry that shows the entries hidden in a long menu. */
+@Composable
+private fun moreEntriesEntry(onClick: () -> Unit) =
+    MessageMenuEntry(
+        key = MORE_ENTRIES_KEY,
+        iconRes = R.drawable.ic_dots_horizontal,
+        text = stringResource(R.string.nc_common_more),
+        onClick = onClick
+    )
 
 @Composable
 private fun MenuEntryRow(modifier: Modifier, entry: MessageMenuEntry, isHovered: Boolean, onClick: () -> Unit) {
