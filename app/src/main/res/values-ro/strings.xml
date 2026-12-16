@@ -730,6 +730,7 @@
     <string name="reaction_delete_failed">Reacția nu a putut fi eliminată</string>
     <string name="reaction_forbidden">Nu ai permisiunea de a adăuga sau elimina reacții în această conversație</string>
     <string name="reactions_tab_all">Toate</string>
+    <string name="reactions_you">Tu</string>
     <string name="read_storage_no_permission">Partajarea fișierelor din spațiul de stocare nu este posibilă fără permisiuni</string>
     <string name="recent_threads">Fire de discuție recente</string>
     <string name="record_active_info">Apelul este înregistrat</string>

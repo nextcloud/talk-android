@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">Не удалось удалить реакцию</string>
     <string name="reaction_forbidden">Вам не разрешено добавлять или удалять реакции в этом обсуждении</string>
     <string name="reactions_tab_all">Все</string>
+    <string name="reactions_you">Вы</string>
     <string name="read_storage_no_permission">Общий доступ к файлам из хранилища невозможен без разрешений</string>
     <string name="recent_threads">Недавние темы</string>
     <string name="record_active_info">Вызов записывается</string>

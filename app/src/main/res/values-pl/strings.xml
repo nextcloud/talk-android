@@ -627,6 +627,7 @@
     <string name="raise_hand">Podnieść rękę</string>
     <string name="reaction_forbidden">Nie masz uprawnień do dodawania ani usuwania reakcji w tej rozmowie</string>
     <string name="reactions_tab_all">Wszystkie</string>
+    <string name="reactions_you">Ty</string>
     <string name="read_storage_no_permission">Udostępnianie plików z magazynu nie jest możliwe bez uprawnień</string>
     <string name="recent_threads">Ostatnie wątki</string>
     <string name="record_active_info">Rozmowa jest nagrywana</string>

@@ -532,6 +532,7 @@
     <string name="previously_set">Definits anteriorment</string>
     <string name="raise_hand">Aixeca la mà</string>
     <string name="reactions_tab_all">Totes</string>
+    <string name="reactions_you">Vós</string>
     <string name="read_storage_no_permission">No es poden compartir fitxers des de l\'emmagatzematge sense permisos</string>
     <string name="record_active_info">La trucada està sent enregistrada</string>
     <string name="record_cancel_start">Cancel·la l\'inici de la gravació</string>

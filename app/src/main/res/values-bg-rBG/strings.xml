@@ -442,6 +442,7 @@
     <string name="previously_set">Предишно зададени</string>
     <string name="raise_hand">Вдигане на ръка</string>
     <string name="reactions_tab_all">Всички</string>
+    <string name="reactions_you">Вие</string>
     <string name="read_storage_no_permission">Споделянето на файлове от хранилище не е възможно без права</string>
     <string name="record_active_info">Разговорът се записва</string>
     <string name="record_cancel_start">Отмяна на стартирането на записа</string>

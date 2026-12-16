@@ -594,6 +594,7 @@
     <string name="raise_hand">Падняць руку</string>
     <string name="reaction_forbidden">У вас няма дазволу дадаваць або выдаляць рэакцыі ў гэтай размове</string>
     <string name="reactions_tab_all">Усе</string>
+    <string name="reactions_you">Вы</string>
     <string name="read_storage_no_permission">Абагульванне файлаў са сховішча немагчыма без дазволаў</string>
     <string name="recent_threads">Нядаўнія гутаркі</string>
     <string name="record_active_info">Выклік запісваецца</string>

@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">Nepodarilo sa odstrániť reakciu</string>
     <string name="reaction_forbidden">V tejto konverzácii nemáte povolenie pridávať ani odstraňovať reakcie</string>
     <string name="reactions_tab_all">Všetko</string>
+    <string name="reactions_you">Vy</string>
     <string name="read_storage_no_permission">Zdieľanie súborov z úložiska nie je možné bez oprávnenia</string>
     <string name="recent_threads">Nedávne vlákna</string>
     <string name="record_active_info">Hovor sa nahráva</string>

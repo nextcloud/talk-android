@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">Kan de reactie niet verwijderen</string>
     <string name="reaction_forbidden">Je mag in dit gesprek geen reacties toevoegen of verwijderen</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_you">Jij</string>
     <string name="read_storage_no_permission">Bestanden delen vanuit de opslag is niet mogelijk zonder rechten</string>
     <string name="recent_threads">Recente threads</string>
     <string name="record_active_info">De oproep wordt opgenomen</string>

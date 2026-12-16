@@ -462,6 +462,7 @@
     <string name="previously_set">Predhodno nastavljeno</string>
     <string name="raise_hand">Dvigni roko</string>
     <string name="reactions_tab_all">Vse</string>
+    <string name="reactions_you">Jaz</string>
     <string name="read_storage_no_permission">Skupna raba datotek iz pomnilnika ni mogoča brez dovoljenj</string>
     <string name="record_active_info">Klic se snema.</string>
     <string name="record_cancel_start">Prekliči začenjanje snemanja</string>

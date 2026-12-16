@@ -603,6 +603,7 @@
     <string name="raise_hand">Levantar la mano</string>
     <string name="reaction_forbidden">No está permitido agregar ni eliminar reacciones en esta conversación</string>
     <string name="reactions_tab_all">Todo</string>
+    <string name="reactions_you">Tú</string>
     <string name="read_storage_no_permission">Compartir archivos desde el almacenamiento no es posible sin permisos</string>
     <string name="recent_threads">Hilos recientes</string>
     <string name="record_active_info">La llamada está siendo grabada</string>
