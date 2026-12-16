@@ -10,6 +10,8 @@ package com.nextcloud.talk.chat.ui
 import android.content.Context
 import android.view.ContextThemeWrapper
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -92,6 +94,7 @@ import androidx.emoji2.emojipicker.RecentEmojiProvider
 import com.nextcloud.talk.R
 import com.nextcloud.talk.ui.theme.protectEmojiPickerScrollGesture
 import com.nextcloud.talk.ui.theme.themeEmojiPickerCategoryTabs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
@@ -108,6 +111,9 @@ private const val HOVERED_EMOJI_SCALE = 1.6f
 private const val HOVERED_ENTRY_ALPHA = 0.12f
 private const val ANCHOR_LOOKUP_FRAMES = 10
 private const val MORE_EMOJIS_KEY = "more_emojis"
+private const val MORE_ENTRIES_KEY = "more_entries"
+private const val MAX_COLLAPSED_ENTRIES = 4
+private const val EXPAND_ON_HOVER_MILLIS = 400L
 private const val HORIZONTAL_CENTER = 0.5f
 
 private val defaultReactionEmojis = listOf("👍", "👎", "❤️", "😂", "😕", "😢", "🙏", "🔥")
@@ -141,6 +147,8 @@ internal class ReactionRecentEmojiProvider(context: Context) : RecentEmojiProvid
 /**
  * One entry of the message context menu. The menu closes after [onClick] unless [keepsMenuOpen] is set, e.g. for an
  * entry that asks for a confirmation first.
+ *
+ * A long menu first shows only the entries with the lowest [priority], the others are behind a "More" entry.
  */
 data class MessageMenuEntry(
     val key: String,
@@ -148,6 +156,7 @@ data class MessageMenuEntry(
     val text: String,
     val isDestructive: Boolean = false,
     val keepsMenuOpen: Boolean = false,
+    val priority: Int = Int.MAX_VALUE,
     val onClick: () -> Unit
 )
 
@@ -422,20 +431,31 @@ private fun ReactionBar(
                         Text(text = emoji, fontSize = reactionEmojiSize)
                     }
                 }
-                ReactionButton(
-                    modifier = with(tracker) { Modifier.dragTarget(MORE_EMOJIS_KEY, onMoreEmojiClick) },
-                    isHovered = tracker.hoveredKey == MORE_EMOJIS_KEY,
-                    isSelected = false,
-                    onClick = onMoreEmojiClick
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_dots_horizontal),
-                        contentDescription = stringResource(R.string.emoji_more),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                MoreEmojisButton(tracker = tracker, onClick = onMoreEmojiClick)
             }
         }
+    }
+}
+
+@Composable
+private fun MoreEmojisButton(tracker: MessageContextMenuTracker, onClick: () -> Unit) {
+    val isHovered = tracker.hoveredKey == MORE_EMOJIS_KEY
+    // Lifted out of the bar, the icon is drawn over the dark scrim.
+    val tint by animateColorAsState(
+        if (isHovered) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "moreEmojisTint"
+    )
+    ReactionButton(
+        modifier = with(tracker) { Modifier.dragTarget(MORE_EMOJIS_KEY, onClick) },
+        isHovered = isHovered,
+        isSelected = false,
+        onClick = onClick
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_dots_horizontal),
+            contentDescription = stringResource(R.string.emoji_more),
+            tint = tint
+        )
     }
 }
 
@@ -475,6 +495,28 @@ private fun MenuCard(
     entries: List<MessageMenuEntry>,
     onPick: (MessageMenuEntry) -> Unit
 ) {
+    val canCollapse = entries.size > MAX_COLLAPSED_ENTRIES + 1
+    var isExpanded by remember { mutableStateOf(!canCollapse) }
+    val primaryEntries = if (canCollapse) entries.sortedBy { it.priority }.take(MAX_COLLAPSED_ENTRIES) else entries
+    val moreEntries = entries - primaryEntries.toSet()
+
+    LaunchedEffect(tracker.hoveredKey) {
+        if (tracker.hoveredKey == MORE_ENTRIES_KEY) {
+            delay(EXPAND_ON_HOVER_MILLIS)
+            isExpanded = true
+        }
+    }
+
+    @Composable
+    fun EntryRow(entry: MessageMenuEntry) {
+        MenuEntryRow(
+            modifier = with(tracker) { Modifier.dragTarget(entry.key) { onPick(entry) } },
+            entry = entry,
+            isHovered = tracker.hoveredKey == entry.key,
+            onClick = { onPick(entry) }
+        )
+    }
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -485,16 +527,26 @@ private fun MenuCard(
     ) {
         Column(
             modifier = Modifier
+                .animateContentSize(tween(ANIMATION_MILLIS))
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp)
         ) {
             header?.invoke()
-            entries.forEach { entry ->
+            primaryEntries.forEach { EntryRow(it) }
+            if (isExpanded) {
+                moreEntries.forEach { EntryRow(it) }
+            } else {
+                val expand = { isExpanded = true }
                 MenuEntryRow(
-                    modifier = with(tracker) { Modifier.dragTarget(entry.key) { onPick(entry) } },
-                    entry = entry,
-                    isHovered = tracker.hoveredKey == entry.key,
-                    onClick = { onPick(entry) }
+                    modifier = with(tracker) { Modifier.dragTarget(MORE_ENTRIES_KEY, expand) },
+                    entry = MessageMenuEntry(
+                        key = MORE_ENTRIES_KEY,
+                        iconRes = R.drawable.ic_dots_horizontal,
+                        text = stringResource(R.string.nc_common_more),
+                        onClick = expand
+                    ),
+                    isHovered = tracker.hoveredKey == MORE_ENTRIES_KEY,
+                    onClick = expand
                 )
             }
         }

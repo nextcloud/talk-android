@@ -285,6 +285,9 @@ fun MessageActionsContextMenu(
     }
 }
 
+/** Entries shown before "More" in a long menu, most important first. */
+private val primaryEntryKeys = listOf("reply", "edit", "copy", "forward")
+
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 @Composable
 internal fun messageMenuEntries(
@@ -294,7 +297,12 @@ internal fun messageMenuEntries(
 ): List<MessageMenuEntry> {
     val entries = mutableListOf<MessageMenuEntry>()
     fun add(show: Boolean, key: String, iconRes: Int, text: String, onClick: () -> Unit) {
-        if (show) entries.add(MessageMenuEntry(key = key, iconRes = iconRes, text = text, onClick = onClick))
+        if (show) {
+            val priority = primaryEntryKeys.indexOf(key).takeIf { it >= 0 } ?: Int.MAX_VALUE
+            entries.add(
+                MessageMenuEntry(key = key, iconRes = iconRes, text = text, priority = priority, onClick = onClick)
+            )
+        }
     }
     add(state.showReply, "reply", R.drawable.ic_reply, stringResource(R.string.nc_reply), callbacks.onReply)
     add(
