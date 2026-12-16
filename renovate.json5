@@ -38,6 +38,10 @@
       "matchPackageNames": ["com.github.nextcloud-deps.hwsecurity:hwsecurity-fido2", "com.github.nextcloud-deps.hwsecurity:hwsecurity-fido", "fidoVersion"],
       "automerge": false,
 	  "enabled": false
+    },
+    {
+      "matchFileNames": ["gradle/transitive.versions.toml"],
+      "enabled": false
     }
   ],
 }

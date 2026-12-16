@@ -205,7 +205,7 @@ configurations.configureEach {
 
 dependencies {
     constraints {
-        implementation("com.google.guava:guava:33.7.2-android")
+        implementation(transitive.guava)
     }
     implementation("androidx.core:core-telecom:1.0.0")
     implementation("androidx.media3:media3-session:1.11.1")
