@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +54,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -215,6 +217,7 @@ fun MessageContextMenu(
             frames++
         }
         isAnchorResolved = true
+        tracker.isMenuShown = true
         tracker.startDrag()
         progress.animateTo(1f, tween(ANIMATION_MILLIS))
     }
@@ -226,6 +229,7 @@ fun MessageContextMenu(
     val close: () -> Unit = {
         if (!isClosing) {
             isClosing = true
+            tracker.isMenuShown = false
             tracker.cancelDrag()
             scope.launch {
                 boundsRegistry.boundsInRoot(messageId)?.let { anchor = it }
@@ -244,6 +248,9 @@ fun MessageContextMenu(
     }
 
     BackHandler(onBack = close)
+    DisposableEffect(tracker) {
+        onDispose { tracker.isMenuShown = false }
+    }
 
     if (!isAnchorResolved) return
 
@@ -300,11 +307,14 @@ fun MessageContextMenu(
 private suspend fun PointerInputScope.consumeGestures(onTap: () -> Unit) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()
+        var isDragEnd: Boolean
         do {
             val event = awaitPointerEvent(PointerEventPass.Initial)
+            // The tracker consumed the lift that ended a drag started here, which is no tap.
+            isDragEnd = event.changes.any { it.isConsumed }
             event.changes.forEach { it.consume() }
         } while (event.changes.any { it.pressed })
-        onTap()
+        if (!isDragEnd) onTap()
     }
 }
 
@@ -559,25 +569,7 @@ private fun MenuCard(
     val primaryEntries = if (canCollapse) entries.sortedBy { it.priority }.take(MAX_COLLAPSED_ENTRIES) else entries
     val moreEntries = entries - primaryEntries.toSet()
     val scrollState = rememberScrollState()
-    val viewport = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val density = LocalDensity.current
-
-    // A finger held at the top or bottom edge of a menu too long for the screen scrolls it, faster closer to the edge.
-    LaunchedEffect(tracker.isDraggingOverMenu) {
-        if (!tracker.isDraggingOverMenu) return@LaunchedEffect
-        val edge = with(density) { autoScrollEdge.toPx() }
-        val maxSpeed = with(density) { autoScrollMaxSpeed.toPx() }
-        var lastFrame = withFrameNanos { it }
-        while (true) {
-            val frame = withFrameNanos { it }
-            val seconds = (frame - lastFrame) / NANOS_PER_SECOND
-            lastFrame = frame
-            // The rows were laid out at the last scroll position by now.
-            tracker.refreshHover()
-            val speed = autoScrollSpeed(tracker.dragPosition, viewport[0], edge, maxSpeed)
-            if (speed != 0f) scrollState.scrollBy(speed * seconds)
-        }
-    }
+    AutoScrollWhileDragging(tracker, scrollState)
 
     LaunchedEffect(tracker.hoveredKey) {
         if (tracker.hoveredKey == MORE_ENTRIES_KEY) {
@@ -607,7 +599,7 @@ private fun MenuCard(
         Column(
             modifier = Modifier
                 .animateContentSize(tween(ANIMATION_MILLIS))
-                .onPlaced { viewport[0] = it }
+                .onPlaced { tracker.entriesCoordinates = it }
                 .verticalScroll(scrollState)
                 .padding(vertical = 8.dp)
         ) {
@@ -624,6 +616,30 @@ private fun MenuCard(
                     onClick = expand
                 )
             }
+        }
+    }
+}
+
+/**
+ * Scrolls the menu entries while a finger dragging over the menu is held at their top or bottom edge, faster closer
+ * to the edge, for a menu too long for the screen.
+ */
+@Composable
+private fun AutoScrollWhileDragging(tracker: MessageContextMenuTracker, scrollState: ScrollState) {
+    val density = LocalDensity.current
+    LaunchedEffect(tracker.isDraggingOverMenu) {
+        if (!tracker.isDraggingOverMenu) return@LaunchedEffect
+        val edge = with(density) { autoScrollEdge.toPx() }
+        val maxSpeed = with(density) { autoScrollMaxSpeed.toPx() }
+        var lastFrame = withFrameNanos { it }
+        while (true) {
+            val frame = withFrameNanos { it }
+            val seconds = (frame - lastFrame) / NANOS_PER_SECOND
+            lastFrame = frame
+            // The rows were laid out at the last scroll position by now.
+            tracker.refreshHover()
+            val speed = autoScrollSpeed(tracker.dragPosition, tracker.entriesCoordinates, edge, maxSpeed)
+            if (speed != 0f) scrollState.scrollBy(speed * seconds)
         }
     }
 }

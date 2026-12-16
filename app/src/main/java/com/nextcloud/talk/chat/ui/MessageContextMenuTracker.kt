@@ -9,6 +9,8 @@ package com.nextcloud.talk.chat.ui
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -33,6 +35,9 @@ import androidx.compose.ui.unit.toSize
  * entry of the menu picks that one. The menu is composed after the gesture started, so it never receives the
  * gesture itself: [messageContextMenuTracking] watches all pointer events of the screen instead and hands them on.
  *
+ * While the menu is shown, a finger put down again outside the menu entries starts another drag once it moves, so
+ * an emoji can still be picked by sliding onto it. A finger put down on the entries scrolls them instead.
+ *
  * All positions are in root coordinates.
  */
 @Stable
@@ -49,6 +54,12 @@ class MessageContextMenuTracker {
     private var dragStart: Offset? = null
     private var isDragging = false
     private var isPastTouchSlop = false
+
+    /** Set by the menu while it is shown, so that a finger put down again can start another drag. */
+    internal var isMenuShown = false
+
+    /** Where the menu entries are, so that a finger put down on them scrolls them rather than starting a drag. */
+    internal var entriesCoordinates: LayoutCoordinates? = null
 
     /** Key of the target under the finger while the opening gesture goes on. */
     var hoveredKey by mutableStateOf<Any?>(null)
@@ -79,6 +90,21 @@ class MessageContextMenuTracker {
     /** Picks the target under the resting finger again, after the targets moved below it. */
     internal fun refreshHover() {
         val position = dragPosition ?: return
+        hoveredKey = targetAt(position)?.key
+    }
+
+    internal fun canRestartDrag(position: Offset): Boolean =
+        isMenuShown &&
+            !isDragging &&
+            entriesCoordinates?.takeIf { it.isAttached }?.boundsInRoot()?.contains(position) != true
+
+    /** Starts a drag for the finger moved while the menu is shown, picking what is under it right away. */
+    internal fun restartDrag() {
+        val position = pressedPosition ?: return
+        isDragging = true
+        isPastTouchSlop = true
+        dragStart = position
+        isDraggingOverMenu = true
         hoveredKey = targetAt(position)?.key
     }
 
@@ -151,7 +177,14 @@ fun Modifier.messageContextMenuTracking(tracker: MessageContextMenuTracker): Mod
             awaitEachGesture {
                 try {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    tracker.onPointerDown(tracker.toRoot(down.position))
+                    val downPosition = tracker.toRoot(down.position)
+                    tracker.onPointerDown(downPosition)
+                    if (tracker.canRestartDrag(downPosition)) {
+                        // A tap stays a tap, a moving finger drags over the menu.
+                        val isReleased = awaitReleaseOrMove(down.id, downPosition, tracker, viewConfiguration.touchSlop)
+                        if (isReleased) return@awaitEachGesture
+                        tracker.restartDrag()
+                    }
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -169,6 +202,27 @@ fun Modifier.messageContextMenuTracking(tracker: MessageContextMenuTracker): Mod
                 }
             }
         }
+
+/** @return true if the finger [id] put down at [start] was lifted, false once it moved past [touchSlop]. */
+private suspend fun AwaitPointerEventScope.awaitReleaseOrMove(
+    id: PointerId,
+    start: Offset,
+    tracker: MessageContextMenuTracker,
+    touchSlop: Float
+): Boolean {
+    var isReleased = false
+    var position = start
+    while (!isReleased && (position - start).getDistance() <= touchSlop) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id }
+        if (change == null || !change.pressed) {
+            isReleased = true
+        } else {
+            position = tracker.toRoot(change.position)
+            tracker.onPointerDown(position)
+        }
+    }
+    return isReleased
+}
 
 /** Where the chat rows are on the screen, so the context menu can start from the row it was opened for. */
 class MessageBoundsRegistry {
