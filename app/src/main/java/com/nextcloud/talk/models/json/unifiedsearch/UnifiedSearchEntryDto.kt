@@ -8,27 +8,19 @@
 package com.nextcloud.talk.models.json.unifiedsearch
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.LenientStringMapSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class UnifiedSearchEntryDto(
-    @JsonField(name = ["thumbnailUrl"])
-    var thumbnailUrl: String?,
-    @JsonField(name = ["title"])
-    var title: String?,
-    @JsonField(name = ["subline"])
-    var subline: String?,
-    @JsonField(name = ["resourceUrl"])
-    var resourceUrl: String?,
-    @JsonField(name = ["icon"])
-    var icon: String?,
-    @JsonField(name = ["rounded"])
-    var rounded: Boolean?,
-    @JsonField(name = ["attributes"])
-    var attributes: Map<String, String>?
-) : Parcelable {
-    constructor() : this(null, null, null, null, null, null, null)
-}
+    var thumbnailUrl: String? = null,
+    var title: String? = null,
+    var subline: String? = null,
+    var resourceUrl: String? = null,
+    var icon: String? = null,
+    var rounded: Boolean? = null,
+    @Serializable(with = LenientStringMapSerializer::class)
+    var attributes: Map<String, String>? = null
+) : Parcelable

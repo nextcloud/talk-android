@@ -8,22 +8,19 @@
 package com.nextcloud.talk.models.json.autocomplete
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.LenientStringSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class AutocompleteUserDto(
-    @JsonField(name = ["id"])
-    var id: String?,
-    @JsonField(name = ["label"])
-    var label: String?,
-    @JsonField(name = ["source"])
-    var source: String?,
-    @JsonField(name = ["shareWithDisplayNameUnique"])
+    // a numeric user id is sent as a number, also where it is used as label or unique name
+    @Serializable(with = LenientStringSerializer::class)
+    var id: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
+    var label: String? = null,
+    var source: String? = null,
+    @Serializable(with = LenientStringSerializer::class)
     var shareWithDisplayNameUnique: String? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null, null)
-}
+) : Parcelable
