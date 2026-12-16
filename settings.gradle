@@ -6,6 +6,14 @@
  * SPDX-FileCopyrightText: 2022 Tim Krüger <t@timkrueger.me>
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+dependencyResolutionManagement {
+    versionCatalogs {
+        transitive {
+            from(files("gradle/transitive.versions.toml"))
+        }
+    }
+}
+
 include ':app'
 
 //// uncomment to use local build of common-ui
