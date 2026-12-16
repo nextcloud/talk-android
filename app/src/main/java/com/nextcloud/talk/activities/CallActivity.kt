@@ -2920,7 +2920,14 @@ class CallActivity : CallBaseActivity() {
         }
         handleJoinedCallParticipantsChanged(selfParticipant, joined, currentSessionId)
 
-        if (othersInCall && currentCallStatus !== CallStatus.IN_CONVERSATION) {
+        // Must consider everyone currently in the call, not only the participants that joined with this update.
+        // Otherwise any update without joins (e.g. a participant toggling audio/video) resets it to false.
+        othersInCall = participantsInCall.any { it.sessionId != currentSessionId && it.inCall != 0L }
+
+        // Only transition when someone else actually joined, so that mere updates (e.g. audio/video toggles) can not
+        // switch the status to IN_CONVERSATION while the call is being re-established.
+        val othersJoined = joined.any { it.sessionId != currentSessionId }
+        if (othersJoined && currentCallStatus !== CallStatus.IN_CONVERSATION) {
             setCallState(CallStatus.IN_CONVERSATION)
         }
         removeSessions(left)
@@ -2950,7 +2957,6 @@ class CallActivity : CallBaseActivity() {
         joined: Collection<ParticipantDto>,
         currentSessionId: String?
     ) {
-        var selfJoined = false
         val selfParticipantHasAudioOrVideo = participantInCallFlagsHaveAudioOrVideo(selfParticipant)
         for (participant in joined) {
             if (currentCallStatus === CallStatus.LEAVING) {
@@ -2962,7 +2968,6 @@ class CallActivity : CallBaseActivity() {
                 continue
             }
             if (sessionId == currentSessionId) {
-                selfJoined = true
                 continue
             }
             val participantHasAudioOrVideo = participantInCallFlagsHaveAudioOrVideo(participant)
@@ -3015,11 +3020,6 @@ class CallActivity : CallBaseActivity() {
                 )
                 callViewModel.getParticipant(sessionId)?.setPeerConnection(null)
             }
-        }
-        othersInCall = if (selfJoined) {
-            joined.size > 1
-        } else {
-            joined.isNotEmpty()
         }
     }
 
