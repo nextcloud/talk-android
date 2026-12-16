@@ -587,6 +587,22 @@ class ChatMessageSyncerTest {
         }
 
     @Test
+    fun `an incomplete quote of a private reply is skipped without aborting the sync`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                actorId = null
+                metaData = ChatMessageMetaDataDto(replyToConversationToken = SOURCE_ROOM_TOKEN)
+            }
+            val reply = message(43).apply { parentMessage = quote }
+
+            val persisted = syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            assertEquals(listOf(43L), persisted.map { it.id })
+            verify(chatDao, never()).upsertChatMessageKeepingThreadData(any())
+        }
+
+    @Test
     fun `the parent of a reply in the same conversation is not stored with the reply`() =
         runTest {
             val reply = message(43).apply { parentMessage = message(42) }

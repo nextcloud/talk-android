@@ -664,6 +664,11 @@ class ChatActivity :
                 .launchIn(lifecycleScope)
         }
         handleIntent(intent)
+        // A restored activity gets back the intent it was started with, extras included, even after the process was
+        // killed. The saved state says whether the quote of a private reply is still to be added to the draft.
+        if (savedInstanceState != null) {
+            privateReplyQuote = savedInstanceState.getBundle(KEY_PRIVATE_REPLY)
+        }
         isSharedTextTaken = savedInstanceState?.getBoolean(KEY_SHARED_TEXT_TAKEN) == true
         areSharedFilesTaken = savedInstanceState?.getBoolean(KEY_SHARED_FILES_TAKEN) == true
         if (isSharedTextTaken) sharedText = ""
@@ -1590,6 +1595,7 @@ class ChatActivity :
         }
         outState.putBoolean(KEY_SHARED_TEXT_TAKEN, isSharedTextTaken)
         outState.putBoolean(KEY_SHARED_FILES_TAKEN, areSharedFilesTaken)
+        privateReplyQuote?.let { outState.putBundle(KEY_PRIVATE_REPLY, it) }
         super.onSaveInstanceState(outState)
     }
 

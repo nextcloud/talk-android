@@ -1121,7 +1121,7 @@ class ChatMessageSyncer @Inject constructor(
     private suspend fun upsertPrivateReplyQuotes(target: SyncTarget, chatMessages: List<ChatMessageDto>) {
         chatMessages
             .mapNotNull { it.parentMessage }
-            .filter { it.metaData?.replyToConversationToken != null && it.message != null }
+            .filter { it.metaData?.replyToConversationToken != null && it.hasFieldsForEntity() }
             .forEach { quote ->
                 val entity = quote.asEntity(target.accountId).apply {
                     internalConversationId = target.internalConversationId
@@ -1136,6 +1136,16 @@ class ChatMessageSyncer @Inject constructor(
                 }
             }
     }
+
+    // asEntity() needs these fields. A parent message without one of them must not abort the sync.
+    private fun ChatMessageDto.hasFieldsForEntity(): Boolean =
+        message != null &&
+            token != null &&
+            actorType != null &&
+            actorId != null &&
+            actorDisplayName != null &&
+            systemMessageType != null &&
+            messageType != null
 
     // the parent message is always the newest state, no matter how old the system message is.
     // that's why we can just take the parent, update it in DB and update the UI
