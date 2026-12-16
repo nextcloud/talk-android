@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import com.nextcloud.talk.R
 import com.nextcloud.talk.arbitrarystorage.ArbitraryStorageManager
 import com.nextcloud.talk.contacts.ContactsRepository
+import com.nextcloud.talk.conversationlist.data.ConversationListOrder
 import com.nextcloud.talk.conversationlist.data.OfflineConversationsRepository
 import com.nextcloud.talk.conversationlist.data.network.ConversationListUpdater
 import com.nextcloud.talk.conversationlist.ui.ConversationListEntry
@@ -36,10 +37,11 @@ import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.openconversations.data.OpenConversationsRepository
 import com.nextcloud.talk.repositories.unifiedsearch.UnifiedSearchRepository
 import com.nextcloud.talk.threadsoverview.data.ThreadsRepository
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.DEFAULT
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.MENTION
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.UNREAD
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.ARCHIVE
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.DEFAULT
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.EVENT
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.MENTION
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.UNREAD
 import com.nextcloud.talk.users.UserManager
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
@@ -245,7 +247,7 @@ class ConversationsListViewModel @AssistedInject constructor(
     private var areMessagesLoaded = false
 
     private val _filterStateFlow = MutableStateFlow<Map<String, Boolean>>(
-        mapOf(MENTION to false, UNREAD to false, ARCHIVE to false, DEFAULT to true)
+        mapOf(MENTION to false, UNREAD to false, ARCHIVE to false, EVENT to false, DEFAULT to true)
     )
     val filterStateFlow: StateFlow<Map<String, Boolean>> = _filterStateFlow.asStateFlow()
 
@@ -315,6 +317,18 @@ class ConversationsListViewModel @AssistedInject constructor(
         }
     }
 
+    private val _listOrderFlow = MutableStateFlow(
+        ConversationListOrder.from(currentUser.capabilities?.spreedCapability) ?: ConversationListOrder()
+    )
+
+    /** The order of the conversation list. */
+    val listOrderFlow: StateFlow<ConversationListOrder> = _listOrderFlow
+
+    /** Orders the conversation list by [order]. */
+    fun setListOrder(order: ConversationListOrder) {
+        _listOrderFlow.value = order
+    }
+
     /**
      * Single source of truth for the [ConversationList] LazyColumn.
      * Auto-reacts to rooms, filter, tag filter, search-active and search-result changes.
@@ -324,9 +338,17 @@ class ConversationsListViewModel @AssistedInject constructor(
         _filterStateFlow,
         searchDisplayModeFlow,
         combine(_selectedTagFilterFlow, selectedTagIsFavoritesFlow, ::TagFilterSelection),
-        combine(searchResultEntries, excludedRoomTokens, ::Pair)
-    ) { rooms, filterState, searchMode, tagFilter, (searchResults, excludedTokens) ->
-        buildConversationListEntries(rooms, filterState, searchMode, tagFilter, searchResults, excludedTokens)
+        combine(searchResultEntries, excludedRoomTokens, listOrderFlow, ::Triple)
+    ) { rooms, filterState, searchMode, tagFilter, (searchResults, excludedTokens, listOrder) ->
+        buildConversationListEntries(
+            rooms,
+            filterState,
+            searchMode,
+            tagFilter,
+            searchResults,
+            excludedTokens,
+            listOrder
+        )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /**
@@ -358,6 +380,19 @@ class ConversationsListViewModel @AssistedInject constructor(
         _filterStateFlow.value = newFilterState
     }
 
+    /** Turns the filter [key] on or off and stores it for the account. */
+    fun setFilter(key: String, isActive: Boolean) {
+        _filterStateFlow.value += key to isActive
+        viewModelScope.launch(Dispatchers.IO) {
+            arbitraryStorageManager.storeStorageSetting(
+                UserIdUtils.getIdForUser(currentUser),
+                key,
+                isActive.toString(),
+                ""
+            )
+        }
+    }
+
     /**
      * Reload filter settings from [ArbitraryStorageManager] and update [filterStateFlow].
      * Runs on IO dispatcher; [conversationListEntriesFlow] will re-emit once done.
@@ -370,10 +405,13 @@ class ConversationsListViewModel @AssistedInject constructor(
                 .blockingGet()?.value == "true"
             val archive = arbitraryStorageManager.getStorageSetting(accountId, ARCHIVE, "")
                 .blockingGet()?.value == "true"
+            val event = arbitraryStorageManager.getStorageSetting(accountId, EVENT, "")
+                .blockingGet()?.value == "true"
             _filterStateFlow.value = mapOf(
                 MENTION to mention,
                 UNREAD to unread,
                 ARCHIVE to archive,
+                EVENT to event,
                 DEFAULT to true
             )
         }
@@ -908,7 +946,8 @@ class ConversationsListViewModel @AssistedInject constructor(
         searchMode: SearchDisplayMode,
         tagFilter: TagFilterSelection,
         searchResults: List<ConversationListEntry>,
-        excludedTokens: Set<String>
+        excludedTokens: Set<String>,
+        listOrder: ConversationListOrder
     ): List<ConversationListEntry> {
         if (searchMode == SearchDisplayMode.RESULTS) return searchResults
 
@@ -922,15 +961,12 @@ class ConversationsListViewModel @AssistedInject constructor(
             }
         }
 
-        val sorted = filtered.sortedWith(
-            compareByDescending<ConversationModel> { it.favorite }
-                .thenByDescending { it.lastActivity }
-        )
+        val sorted = filtered.sortedWith(listOrder.comparator())
         return sorted.distinctBy { it.token }.map { ConversationListEntry.ConversationEntry(it) }
     }
 
     /**
-     * Applies the hidden-room/lobby rules and the current filter chips (mention/unread/archive),
+     * Applies the hidden-room/lobby rules and the current filter chips (mention/unread/meetings/archive),
      * but not the tag filter. Shared by [buildConversationListEntries] and [visibleRoomsFlow] so
      * that both the list content and the tag-chip visibility agree on what "visible" means.
      */
@@ -942,7 +978,8 @@ class ConversationsListViewModel @AssistedInject constructor(
     ): List<ConversationModel> {
         val hasFilterEnabled = filterState[MENTION] == true ||
             filterState[UNREAD] == true ||
-            filterState[ARCHIVE] == true
+            filterState[ARCHIVE] == true ||
+            filterState[EVENT] == true
 
         var filtered = rooms
             .filter { it.token !in excludedTokens }
@@ -979,6 +1016,7 @@ class ConversationsListViewModel @AssistedInject constructor(
                                 (conversation.unreadMessages > 0)
                             )
                     UNREAD -> result = result && (conversation.unreadMessages > 0)
+                    EVENT -> result = result && conversation.objectType == ConversationEnums.ObjectType.EVENT
                     DEFAULT -> result = if (filterState[ARCHIVE] == true) {
                         result && conversation.hasArchived
                     } else {

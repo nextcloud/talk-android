@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,12 +62,15 @@ import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.models.json.tags.ConversationTagDto
 import com.nextcloud.talk.chooseaccount.ChooseAccountDialogCompose
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.ARCHIVE
-import com.nextcloud.talk.ui.dialog.FilterConversationFragment.Companion.DEFAULT
+import com.nextcloud.talk.conversationlist.data.ConversationListOrder
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.ARCHIVE
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.DEFAULT
+import com.nextcloud.talk.conversationlist.ui.ConversationFilter.EVENT
 import com.nextcloud.talk.ui.theme.ViewThemeUtils
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.DisplayUtils
+import com.nextcloud.talk.utils.CapabilitiesUtil.hasSpreedFeatureCapability
 import com.nextcloud.talk.utils.SpreedFeatures
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -110,7 +114,7 @@ data class ConversationsListScreenCallbacks(
     val onNotificationWarningNotNow: () -> Unit,
     val onNotificationWarningShowSettings: () -> Unit,
     val onFederationHintClick: () -> Unit,
-    val onFilterClick: () -> Unit,
+    val onListOrderChange: (key: String, value: String) -> Unit,
     val onThreadsClick: () -> Unit,
     val onAvatarClick: () -> Unit,
     val onNavigateBack: () -> Unit,
@@ -120,6 +124,15 @@ data class ConversationsListScreenCallbacks(
     val onConversationOpsDismiss: () -> Unit,
     val onConversationOpsAction: (ConversationOpsAction, ConversationModel) -> Unit
 )
+
+/**
+ * The one filter of [filterState] that narrows the conversation list, when no other filter chip and no tag
+ * ([selectedTagId]) does; otherwise null. Only then does an empty list mean that this filter found nothing.
+ */
+internal fun onlyActiveFilter(filterState: Map<String, Boolean>, selectedTagId: String?): String? =
+    filterState.filter { (key, isActive) -> key != DEFAULT && isActive }.keys
+        .singleOrNull()
+        ?.takeIf { selectedTagId == null }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
@@ -169,13 +182,19 @@ fun ConversationsListScreen(
     val showEcosystem by state.showEcosystemFlow.collectAsStateWithLifecycle()
     val selectedConversationForOps by state.selectedConversationForOpsFlow.collectAsStateWithLifecycle()
     val opsSheetState = rememberModalBottomSheetState()
+    val listOrder by viewModel.listOrderFlow.collectAsStateWithLifecycle()
+    var showFilterSheet by remember { mutableStateOf(false) }
 
     // Derived state
-    val isArchivedFilterActive = filterState[ARCHIVE] == true
+    // A filter's own empty text ("No archived conversations") is only true when that filter alone narrows the list
+    val onlyActiveFilter = onlyActiveFilter(filterState, selectedTagFilter)
+    val isArchivedOnlyFilter = onlyActiveFilter == ARCHIVE
+    val isMeetingsOnlyFilter = onlyActiveFilter == EVENT
 
     val effectiveShimmerVisible = isShimmerVisible
 
     val isRoomsEmpty = rooms.isEmpty() && !effectiveShimmerVisible
+    val isFilteredListEmpty = entries.isEmpty() && !effectiveShimmerVisible && !isSearchActive
     val showSearchNoResults = isSearchActive && entries.isEmpty() && searchQuery.isNotEmpty() && !isSearchLoading
     val showFilterActive = filterState.any { (k, v) -> k != DEFAULT && v }
     val showThreadsButton =
@@ -268,7 +287,7 @@ fun ConversationsListScreen(
                                 viewModel.setIsSearchActive(false)
                                 coroutineScope.launch { lazyListState.scrollToItem(0) }
                             },
-                            onFilterClick = callbacks.onFilterClick,
+                            onFilterClick = { showFilterSheet = true },
                             onThreadsClick = callbacks.onThreadsClick,
                             onAvatarClick = callbacks.onAvatarClick,
                             onNavigateBack = callbacks.onNavigateBack,
@@ -365,8 +384,13 @@ fun ConversationsListScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 ConversationsEmptyStateView(
-                                    isListEmpty = isRoomsEmpty,
-                                    showNoArchivedView = isArchivedFilterActive,
+                                    isListEmpty = if (isArchivedOnlyFilter || isMeetingsOnlyFilter) {
+                                        isFilteredListEmpty
+                                    } else {
+                                        isRoomsEmpty
+                                    },
+                                    showNoArchivedView = isArchivedOnlyFilter,
+                                    showNoMeetingsView = isMeetingsOnlyFilter,
                                     showLogo = state.showLogo,
                                     onCreateNewConversation = callbacks.onNewConversation
                                 )
@@ -412,6 +436,24 @@ fun ConversationsListScreen(
                     if (shouldDismiss.value) callbacks.onAccountDialogDismiss()
                 }
                 dialog.GetChooseAccountDialog(shouldDismiss, activity, showEcosystem)
+            }
+
+            if (showFilterSheet) {
+                val spreedCapability = state.currentUser?.capabilities?.spreedCapability
+                ModalBottomSheet(
+                    onDismissRequest = { showFilterSheet = false },
+                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    ConversationFilterSheetContent(
+                        filterState = filterState,
+                        showArchived = spreedCapability != null &&
+                            hasSpreedFeatureCapability(spreedCapability, SpreedFeatures.ARCHIVE_CONVERSATIONS),
+                        listOrder = listOrder.takeIf { ConversationListOrder.from(spreedCapability) != null },
+                        onFilterChange = viewModel::setFilter,
+                        onListOrderChange = callbacks.onListOrderChange
+                    )
+                }
             }
 
             // Conversation-operations bottom sheet
