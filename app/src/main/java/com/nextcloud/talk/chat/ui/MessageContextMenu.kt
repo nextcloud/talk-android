@@ -326,10 +326,12 @@ private fun MessageContextMenuLayout(
         val height = constraints.maxHeight
         val margin = screenMargin.roundToPx()
         val gap = popupGap.roundToPx()
-        val top = insets.getTop(this) + margin
         val bottom = height - insets.getBottom(this) - margin
         val left = insets.getLeft(this, layoutDirection) + margin
         val right = width - insets.getRight(this, layoutDirection) - margin
+        val screenTop = insets.getTop(this) + margin
+        // A hovered emoji is lifted out of the bar and must not leave the screen.
+        val top = if (reactionMeasurables.isEmpty()) screenTop else max(screenTop, hoveredEmojiHeadroom.roundToPx())
         val available = bottom - top
         val popupConstraints = Constraints(maxWidth = max(0, right - left))
 
@@ -349,8 +351,7 @@ private fun MessageContextMenuLayout(
         val scaledMessageHeight = (messageHeight * scale).roundToInt()
 
         val startY = anchor?.top?.roundToInt() ?: ((height - messageHeight) / 2)
-        val reactionTop = if (reactionPlaceable != null) max(top, hoveredEmojiHeadroom.roundToPx()) else top
-        val minY = reactionTop + reactionHeight
+        val minY = top + reactionHeight
         val maxY = max(minY, bottom - gap - menuPlaceable.height - scaledMessageHeight)
         val targetY = startY.coerceIn(minY, maxY)
 
