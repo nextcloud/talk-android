@@ -114,19 +114,24 @@ class ServerConnectionMonitor @Inject constructor(
             .tag(ServerConnectionInterceptor.ConnectionCheck::class.java, ServerConnectionInterceptor.ConnectionCheck)
             .build()
         try {
-            okHttpClient.get().newCall(request).await().close()
+            okHttpClient.get().newCall(request).awaitAndClose()
         } catch (e: IOException) {
             Log.d(TAG, "Server at $baseUrl is still not reachable", e)
         }
     }
 
-    /** Executes the call, and cancels it if the coroutine is cancelled. */
-    private suspend fun Call.await(): Response =
+    /**
+     * Executes the call, and cancels it if the coroutine is cancelled. The response is closed on OkHttp's callback
+     * thread, as closing it may write to the socket (e.g. an HTTP/2 RST_STREAM), which must not happen on the main
+     * thread the coroutine may resume on.
+     */
+    private suspend fun Call.awaitAndClose() =
         suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation { cancel() }
             enqueue(object : Callback {
                 override fun onResponse(call: Call, response: Response) {
-                    continuation.resume(response) { _, _, _ -> response.close() }
+                    response.close()
+                    continuation.resume(Unit)
                 }
 
                 override fun onFailure(call: Call, e: IOException) {
