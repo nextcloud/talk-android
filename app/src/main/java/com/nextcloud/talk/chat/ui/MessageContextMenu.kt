@@ -1,0 +1,569 @@
+/*
+ * Nextcloud Talk - Android Client
+ *
+ * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.nextcloud.talk.chat.ui
+
+import android.content.Context
+import android.view.ContextThemeWrapper
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.edit
+import androidx.core.util.Consumer
+import androidx.emoji2.emojipicker.EmojiPickerView
+import androidx.emoji2.emojipicker.RecentEmojiProvider
+import com.nextcloud.talk.R
+import com.nextcloud.talk.ui.theme.protectEmojiPickerScrollGesture
+import com.nextcloud.talk.ui.theme.themeEmojiPickerCategoryTabs
+import kotlinx.coroutines.launch
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+private const val MAX_RECENTS = 8
+private const val RECENT_REACTIONS_PREFS = "recent_reaction_emojis"
+private const val RECENT_REACTIONS_KEY = "recent"
+private const val MAX_STORED_RECENT_REACTIONS = 20
+private const val ANIMATION_MILLIS = 200
+private const val SCRIM_ALPHA = 0.6f
+private const val POPUP_START_SCALE = 0.8f
+private const val HOVERED_EMOJI_SCALE = 1.6f
+private const val HOVERED_ENTRY_ALPHA = 0.12f
+private const val ANCHOR_LOOKUP_FRAMES = 10
+private const val MORE_EMOJIS_KEY = "more_emojis"
+private const val HORIZONTAL_CENTER = 0.5f
+
+private val defaultReactionEmojis = listOf("👍", "👎", "❤️", "😂", "😕", "😢", "🙏", "🔥")
+private val emojiPickerHeight = 360.dp
+private val screenMargin = 8.dp
+private val popupGap = 8.dp
+private val minMessageHeight = 64.dp
+private val menuMinWidth = 200.dp
+private val menuMaxWidth = 300.dp
+private val menuEntryHeight = 48.dp
+private val reactionEmojiSize = 22.sp
+private val hoveredEmojiLift = 52.dp
+
+internal class ReactionRecentEmojiProvider(context: Context) : RecentEmojiProvider {
+    private val prefs = context.getSharedPreferences(RECENT_REACTIONS_PREFS, Context.MODE_PRIVATE)
+
+    override fun recordSelection(emoji: String) {
+        val updated = listOf(emoji) + getStoredList().filterNot { it == emoji }
+        prefs.edit { putString(RECENT_REACTIONS_KEY, updated.take(MAX_STORED_RECENT_REACTIONS).joinToString(",")) }
+    }
+
+    override suspend fun getRecentEmojiList(): List<String> = getStoredList()
+
+    private fun getStoredList(): List<String> =
+        prefs.getString(RECENT_REACTIONS_KEY, null)
+            ?.split(",")
+            ?.filter { it.isNotBlank() }
+            ?: emptyList()
+}
+
+/**
+ * One entry of the message context menu. The menu closes after [onClick] unless [keepsMenuOpen] is set, e.g. for an
+ * entry that asks for a confirmation first.
+ */
+data class MessageMenuEntry(
+    val key: String,
+    val iconRes: Int,
+    val text: String,
+    val isDestructive: Boolean = false,
+    val keepsMenuOpen: Boolean = false,
+    val onClick: () -> Unit
+)
+
+/** The reaction bar above the message; [onEmojiClick] gets the emoji to add, or to remove if in [selfReactions]. */
+data class MessageMenuReactions(val selfReactions: Set<String>, val onEmojiClick: (String) -> Unit)
+
+/**
+ * Context menu of a chat message: the chat is dimmed, a copy of the message is moved to where the reactions above
+ * it and the menu below it fit on the screen. The finger that opened the menu with a long press can be dragged
+ * onto an emoji or an entry and lifted there to pick it, see [MessageContextMenuTracker].
+ *
+ * Must fill the whole window: the bounds from [boundsRegistry] are in root coordinates and placed as they are.
+ */
+@Suppress("LongParameterList", "LongMethod")
+@Composable
+fun MessageContextMenu(
+    messageId: Int,
+    incoming: Boolean,
+    tracker: MessageContextMenuTracker,
+    boundsRegistry: MessageBoundsRegistry,
+    reactions: MessageMenuReactions?,
+    entries: List<MessageMenuEntry>,
+    onDismiss: () -> Unit,
+    header: (@Composable () -> Unit)? = null,
+    messageContent: @Composable () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val isPreview = LocalInspectionMode.current
+    val progress = remember(messageId) { Animatable(if (isPreview) 1f else 0f) }
+    var anchor by remember(messageId) { mutableStateOf<Rect?>(null) }
+    var isAnchorResolved by remember(messageId) { mutableStateOf(isPreview) }
+    var isClosing by remember(messageId) { mutableStateOf(false) }
+    var showEmojiPicker by rememberSaveable(messageId) { mutableStateOf(false) }
+
+    LaunchedEffect(messageId) {
+        keyboard?.hide()
+        // After a recreation the rows are laid out a few frames after the menu is composed.
+        var frames = 0
+        while (anchor == null && frames < ANCHOR_LOOKUP_FRAMES) {
+            anchor = boundsRegistry.boundsInRoot(messageId)
+            if (anchor == null) withFrameNanos { }
+            frames++
+        }
+        isAnchorResolved = true
+        tracker.startDrag()
+        progress.animateTo(1f, tween(ANIMATION_MILLIS))
+    }
+
+    LaunchedEffect(tracker.hoveredKey) {
+        if (tracker.hoveredKey != null) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
+
+    val close: () -> Unit = {
+        if (!isClosing) {
+            isClosing = true
+            tracker.cancelDrag()
+            scope.launch {
+                boundsRegistry.boundsInRoot(messageId)?.let { anchor = it }
+                progress.animateTo(0f, tween(ANIMATION_MILLIS))
+                onDismiss()
+            }
+        }
+    }
+    val pick: (MessageMenuEntry) -> Unit = { entry ->
+        entry.onClick()
+        if (!entry.keepsMenuOpen) close()
+    }
+    val react: (String) -> Unit = { emoji ->
+        reactions?.onEmojiClick?.invoke(emoji)
+        close()
+    }
+
+    BackHandler(onBack = close)
+
+    if (!isAnchorResolved) return
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = progress.value }
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
+                .pointerInput(Unit) { consumeGestures(onTap = close) }
+        )
+        MessageContextMenuLayout(
+            anchor = anchor,
+            incoming = incoming,
+            progress = { progress.value },
+            reactionBar = {
+                if (reactions != null) {
+                    ReactionBar(
+                        tracker = tracker,
+                        selfReactions = reactions.selfReactions,
+                        onEmojiClick = react,
+                        onMoreEmojiClick = { showEmojiPicker = true }
+                    )
+                }
+            },
+            message = {
+                Box(
+                    modifier = Modifier
+                        .clearAndSetSemantics { }
+                        .pointerInput(Unit) { consumeGestures(onTap = close) }
+                ) {
+                    messageContent()
+                }
+            },
+            menu = {
+                MenuCard(tracker = tracker, header = header, entries = entries, onPick = pick)
+            }
+        )
+    }
+
+    if (showEmojiPicker) {
+        EmojiPickerSheet(
+            onEmojiSelected = { emoji ->
+                showEmojiPicker = false
+                react(emoji)
+            },
+            onDismiss = { showEmojiPicker = false }
+        )
+    }
+}
+
+/** Consumes every gesture before the content below can react to it, and calls [onTap] when one ends. */
+private suspend fun PointerInputScope.consumeGestures(onTap: () -> Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.forEach { it.consume() }
+        } while (event.changes.any { it.pressed })
+        onTap()
+    }
+}
+
+/**
+ * Places the reaction bar above the message and the menu below it. The menu gets its full height if the screen
+ * allows it, else it scrolls; a message taller than the space left is scaled down. The message is then moved as
+ * little as possible from its place in the chat, [progress] animates that move.
+ */
+@Suppress("LongMethod", "LongParameterList")
+@Composable
+private fun MessageContextMenuLayout(
+    anchor: Rect?,
+    incoming: Boolean,
+    progress: () -> Float,
+    reactionBar: @Composable () -> Unit,
+    message: @Composable () -> Unit,
+    menu: @Composable () -> Unit
+) {
+    val insets = WindowInsets.safeDrawing
+    val buttonSize = dimensionResource(R.dimen.reaction_bottom_sheet_layout_size)
+    val barPadding = dimensionResource(R.dimen.standard_quarter_margin)
+    val hoveredEmojiHeadroom = hoveredEmojiLift - barPadding + buttonSize * (HOVERED_EMOJI_SCALE - 1f)
+    Layout(
+        contents = listOf(reactionBar, message, menu),
+        modifier = Modifier.fillMaxSize()
+    ) { (reactionMeasurables, messageMeasurables, menuMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val margin = screenMargin.roundToPx()
+        val gap = popupGap.roundToPx()
+        val top = insets.getTop(this) + margin
+        val bottom = height - insets.getBottom(this) - margin
+        val left = insets.getLeft(this, layoutDirection) + margin
+        val right = width - insets.getRight(this, layoutDirection) - margin
+        val available = bottom - top
+        val popupConstraints = Constraints(maxWidth = max(0, right - left))
+
+        val reactionPlaceable = reactionMeasurables.firstOrNull()?.measure(popupConstraints)
+        val reactionHeight = reactionPlaceable?.let { it.height + gap } ?: 0
+
+        val messageWidth = anchor?.width?.roundToInt() ?: width
+        val messagePlaceable = messageMeasurables.first().measure(Constraints.fixedWidth(messageWidth))
+        val messageHeight = messagePlaceable.height
+        val keptMessageHeight = min(messageHeight, minMessageHeight.roundToPx())
+
+        val menuPlaceable = menuMeasurables.first().measure(
+            popupConstraints.copy(maxHeight = max(0, available - reactionHeight - gap - keptMessageHeight))
+        )
+        val messageSpace = max(1, available - reactionHeight - gap - menuPlaceable.height)
+        val scale = if (messageHeight > messageSpace) messageSpace.toFloat() / messageHeight else 1f
+        val scaledMessageHeight = (messageHeight * scale).roundToInt()
+
+        val startY = anchor?.top?.roundToInt() ?: ((height - messageHeight) / 2)
+        val reactionTop = if (reactionPlaceable != null) max(top, hoveredEmojiHeadroom.roundToPx()) else top
+        val minY = reactionTop + reactionHeight
+        val maxY = max(minY, bottom - gap - menuPlaceable.height - scaledMessageHeight)
+        val targetY = startY.coerceIn(minY, maxY)
+
+        val isAtLeft = incoming == (layoutDirection == LayoutDirection.Ltr)
+        val pivotX = if (isAtLeft) 0f else 1f
+        fun popupX(popupWidth: Int) = if (isAtLeft) left else right - popupWidth
+
+        layout(width, height) {
+            val fraction = progress()
+            val popupScale = lerp(POPUP_START_SCALE, 1f, fraction)
+            messagePlaceable.placeWithLayer(
+                x = anchor?.left?.roundToInt() ?: 0,
+                y = lerp(startY.toFloat(), targetY.toFloat(), fraction).roundToInt()
+            ) {
+                val messageScale = lerp(1f, scale, fraction)
+                scaleX = messageScale
+                scaleY = messageScale
+                transformOrigin = TransformOrigin(pivotX, 0f)
+            }
+            reactionPlaceable?.placeWithLayer(popupX(reactionPlaceable.width), targetY - reactionHeight) {
+                alpha = fraction
+                scaleX = popupScale
+                scaleY = popupScale
+                transformOrigin = TransformOrigin(pivotX, 1f)
+            }
+            menuPlaceable.placeWithLayer(popupX(menuPlaceable.width), targetY + scaledMessageHeight + gap) {
+                alpha = fraction
+                scaleX = popupScale
+                scaleY = popupScale
+                transformOrigin = TransformOrigin(pivotX, 0f)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReactionBar(
+    tracker: MessageContextMenuTracker,
+    selfReactions: Set<String>,
+    onEmojiClick: (String) -> Unit,
+    onMoreEmojiClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val recentEmojiProvider = remember(context) { ReactionRecentEmojiProvider(context) }
+    var emojis by remember { mutableStateOf(defaultReactionEmojis) }
+    LaunchedEffect(recentEmojiProvider) {
+        val recents = recentEmojiProvider.getRecentEmojiList()
+        emojis = (recents + defaultReactionEmojis).distinct().take(MAX_RECENTS)
+    }
+
+    val buttonSize = dimensionResource(R.dimen.reaction_bottom_sheet_layout_size)
+    val spacing = dimensionResource(R.dimen.standard_quarter_margin)
+    val barPadding = dimensionResource(R.dimen.standard_quarter_margin)
+    val pickEmoji: (String) -> Unit = { emoji ->
+        recentEmojiProvider.recordSelection(emoji)
+        onEmojiClick(emoji)
+    }
+
+    BoxWithConstraints {
+        val slotWidth = buttonSize + spacing
+        val maxVisible = max(0, ((maxWidth - barPadding * 2 - buttonSize) / slotWidth).toInt())
+        Box {
+            Surface(
+                modifier = Modifier.matchParentSize(),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 6.dp,
+                content = {}
+            )
+            Row(
+                modifier = Modifier.padding(barPadding),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                emojis.take(maxVisible).forEach { emoji ->
+                    ReactionButton(
+                        modifier = with(tracker) { Modifier.dragTarget(emoji) { pickEmoji(emoji) } },
+                        isHovered = tracker.hoveredKey == emoji,
+                        isSelected = emoji in selfReactions,
+                        onClick = { pickEmoji(emoji) }
+                    ) {
+                        Text(text = emoji, fontSize = reactionEmojiSize)
+                    }
+                }
+                ReactionButton(
+                    modifier = with(tracker) { Modifier.dragTarget(MORE_EMOJIS_KEY, onMoreEmojiClick) },
+                    isHovered = tracker.hoveredKey == MORE_EMOJIS_KEY,
+                    isSelected = false,
+                    onClick = onMoreEmojiClick
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_dots_horizontal),
+                        contentDescription = stringResource(R.string.emoji_more),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReactionButton(
+    modifier: Modifier,
+    isHovered: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val hoverFraction by animateFloatAsState(if (isHovered) 1f else 0f, label = "hoveredEmoji")
+    Box(
+        modifier = modifier
+            .zIndex(if (isHovered) 1f else 0f)
+            .size(dimensionResource(R.dimen.reaction_bottom_sheet_layout_size))
+            .graphicsLayer {
+                val scale = lerp(1f, HOVERED_EMOJI_SCALE, hoverFraction)
+                scaleX = scale
+                scaleY = scale
+                translationY = -hoveredEmojiLift.toPx() * hoverFraction
+                transformOrigin = TransformOrigin(HORIZONTAL_CENTER, 1f)
+            }
+            .clip(CircleShape)
+            .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun MenuCard(
+    tracker: MessageContextMenuTracker,
+    header: (@Composable () -> Unit)?,
+    entries: List<MessageMenuEntry>,
+    onPick: (MessageMenuEntry) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+        modifier = Modifier
+            .width(IntrinsicSize.Max)
+            .widthIn(min = menuMinWidth, max = menuMaxWidth)
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 8.dp)
+        ) {
+            header?.invoke()
+            entries.forEach { entry ->
+                MenuEntryRow(
+                    modifier = with(tracker) { Modifier.dragTarget(entry.key) { onPick(entry) } },
+                    entry = entry,
+                    isHovered = tracker.hoveredKey == entry.key,
+                    onClick = { onPick(entry) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuEntryRow(modifier: Modifier, entry: MessageMenuEntry, isHovered: Boolean, onClick: () -> Unit) {
+    val contentColor = if (entry.isDestructive) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val hoverColor = if (isHovered) contentColor.copy(alpha = HOVERED_ENTRY_ALPHA) else Color.Transparent
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = menuEntryHeight)
+            .background(hoverColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(entry.iconRes),
+            contentDescription = null,
+            tint = if (entry.isDestructive) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(
+            text = entry.text,
+            color = contentColor,
+            style = MaterialTheme.typography.bodyLarge
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EmojiPickerSheet(onEmojiSelected: (String) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val recentEmojiProvider = remember(context) { ReactionRecentEmojiProvider(context) }
+    val backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val selectedTabColor = MaterialTheme.colorScheme.primary.toArgb()
+    val unselectedTabColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = backgroundColor) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back_button))
+            }
+            AndroidView(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(emojiPickerHeight),
+                factory = { ctx ->
+                    EmojiPickerView(ContextThemeWrapper(ctx, R.style.ThemeOverlay_App_EmojiPicker)).apply {
+                        setBackgroundColor(backgroundColor.toArgb())
+                        setRecentEmojiProvider(recentEmojiProvider)
+                        setOnEmojiPickedListener(Consumer { item -> onEmojiSelected(item.emoji) })
+                        themeEmojiPickerCategoryTabs(this, selectedTabColor, unselectedTabColor)
+                        protectEmojiPickerScrollGesture(this)
+                    }
+                }
+            )
+        }
+    }
+}

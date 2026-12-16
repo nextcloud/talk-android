@@ -143,17 +143,22 @@ import com.nextcloud.talk.chat.ui.ChatToolbarAvatarType
 import com.nextcloud.talk.chat.ui.ChatToolbarCallbacks
 import com.nextcloud.talk.chat.ui.ChatToolbarState
 import com.nextcloud.talk.chat.ui.EventScheduleMenu
-import com.nextcloud.talk.chat.ui.MessageActionsBottomSheet
+import com.nextcloud.talk.chat.ui.MessageActionsCallbacks
+import com.nextcloud.talk.chat.ui.MessageActionsContextMenu
 import com.nextcloud.talk.chat.ui.MessageActionsState
 import com.nextcloud.talk.chat.ui.ProfileModalBottomSheet
 import com.nextcloud.talk.chat.ui.RecentThreadMenuItem
 import com.nextcloud.talk.chat.ui.ShowReactionsModalBottomSheet
-import com.nextcloud.talk.chat.ui.TempMessageActionsBottomSheet
+import com.nextcloud.talk.chat.ui.MessageBoundsRegistry
+import com.nextcloud.talk.chat.ui.MessageContextMenu
+import com.nextcloud.talk.chat.ui.MessageContextMenuTracker
 import com.nextcloud.talk.chat.ui.TypingIndicatorBanner
 import com.nextcloud.talk.chat.ui.TypingIndicatorFloatingControlsLift
 import com.nextcloud.talk.chat.ui.backdropSource
 import com.nextcloud.talk.chat.ui.buildMessageActionsState
+import com.nextcloud.talk.chat.ui.messageContextMenuTracking
 import com.nextcloud.talk.chat.ui.rememberBackdropState
+import com.nextcloud.talk.chat.ui.tempMessageMenuEntries
 import com.nextcloud.talk.chat.viewmodels.ChatViewModel
 import com.nextcloud.talk.chat.viewmodels.MessageInputViewModel
 import com.nextcloud.talk.chat.viewmodels.SelectionLimit
@@ -203,12 +208,15 @@ import com.nextcloud.talk.ui.chat.ChatAudioPlayerCallbacks
 import com.nextcloud.talk.ui.chat.ChatAudioPlayerHost
 import com.nextcloud.talk.ui.chat.ChatAudioUi
 import com.nextcloud.talk.ui.chat.ChatMessageCallbacks
+import com.nextcloud.talk.ui.chat.ChatMessageContext
+import com.nextcloud.talk.ui.chat.ChatMessageView
 import com.nextcloud.talk.ui.chat.ChatView
 import com.nextcloud.talk.ui.chat.ChatViewCallbacks
 import com.nextcloud.talk.ui.chat.ChatViewState
 import com.nextcloud.talk.ui.chat.LocalChatAudioUi
 import com.nextcloud.talk.ui.chat.LocalUploadProgressProvider
 import com.nextcloud.talk.ui.chat.LocalUploadedLocalPreviewProvider
+import com.nextcloud.talk.ui.chat.MediaGroupMessage
 import com.nextcloud.talk.ui.chat.chatAudioPlayerCallbacks
 import com.nextcloud.talk.ui.chat.isPartlyAboveBottomOverlay
 import com.nextcloud.talk.ui.dialog.DateTimeCompose
@@ -379,6 +387,8 @@ class ChatActivity :
     private var outOfOfficeState by mutableStateOf<ChatViewModel.OutOfOfficeUIState.Success?>(null)
     private var isEventMenuVisible by mutableStateOf(false)
     private var audioPlayerBarCallbacks: ChatAudioPlayerCallbacks? = null
+    private val messageContextMenuTracker = MessageContextMenuTracker()
+    private val messageBoundsRegistry = MessageBoundsRegistry()
 
     private lateinit var chatAudioPlayer: ChatAudioPlayer
     private val voiceMessageSpeed = MutableStateFlow(PlaybackSpeed.NORMAL)
@@ -754,6 +764,7 @@ class ChatActivity :
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .messageContextMenuTracking(messageContextMenuTracker)
         ) {
             // the status bar is drawn over the top inset: it gets the color of the toolbar below it
             Box(
@@ -763,6 +774,7 @@ class ChatActivity :
                     .background(MaterialTheme.colorScheme.surface)
             )
             ChatScreenContent(isEdgeToEdge = isEdgeToEdge)
+            MessageContextMenuContent()
         }
     }
 
@@ -1184,20 +1196,10 @@ class ChatActivity :
 
         SideEffect { chatListState = listState }
 
-        val uploadProgressMap by chatViewModel.uploadProgressMap.collectAsStateWithLifecycle()
-        val uploadedLocalPreviewMap by chatViewModel.uploadedLocalPreviewMap.collectAsStateWithLifecycle()
-
         // not composed while hidden, e.g. in the lobby: its rows would mark the chat as read and load more
         // messages. The list state stays here, so the scroll position is kept.
         if (isChatListVisible) {
-            CompositionLocalProvider(
-                LocalViewThemeUtils provides viewThemeUtils,
-                LocalMessageUtils provides messageUtils,
-                LocalOpenGraphFetcher provides { url -> chatViewModel.fetchOpenGraph(url) },
-                LocalUploadProgressProvider provides { refId -> uploadProgressMap[refId] },
-                LocalUploadedLocalPreviewProvider provides { refId -> uploadedLocalPreviewMap[refId] },
-                LocalChatAudioUi provides chatAudioUi
-            ) {
+            ChatMessageLocals {
                 val isOneToOneConversation = uiState.isOneToOneConversation
 
                 // list of the file ids of messages being downloaded
@@ -1216,6 +1218,7 @@ class ChatActivity :
                     overflowContainerHeightPx.intValue.toDp()
                 }
                 val selectedMessageIds by chatViewModel.messageSelection.ids.collectAsStateWithLifecycle()
+                val contextMenuMessageId by chatViewModel.messageActionsMessageId.collectAsStateWithLifecycle()
                 ChatView(
                     state = ChatViewState(
                         chatItems = uiState.items,
@@ -1233,7 +1236,8 @@ class ChatActivity :
                             TypingIndicatorFloatingControlsLift
                         } else {
                             0.dp
-                        }
+                        },
+                        contextMenuMessageId = contextMenuMessageId?.toInt()
                     ),
                     callbacks = ChatViewCallbacks(
                         onLoadMore = { messageId, direction -> loadMoreMessages(messageId, direction) },
@@ -1260,7 +1264,8 @@ class ChatActivity :
                         )
                     ),
                     listState = listState,
-                    bottomOverlayHeightPx = bottomOverlayHeightPx
+                    bottomOverlayHeightPx = bottomOverlayHeightPx,
+                    messageBounds = messageBoundsRegistry
                 )
             }
         }
@@ -1294,77 +1299,136 @@ class ChatActivity :
                     onDismiss = { chatViewModel.dismissProfileSheet() }
                 )
             }
+    }
 
+    /** The composition locals the chat rows need, for the chat list and for the copy in the message context menu. */
+    @Composable
+    private fun ChatMessageLocals(content: @Composable () -> Unit) {
+        val uploadProgressMap by chatViewModel.uploadProgressMap.collectAsStateWithLifecycle()
+        val uploadedLocalPreviewMap by chatViewModel.uploadedLocalPreviewMap.collectAsStateWithLifecycle()
+        CompositionLocalProvider(
+            LocalViewThemeUtils provides viewThemeUtils,
+            LocalMessageUtils provides messageUtils,
+            LocalOpenGraphFetcher provides { url -> chatViewModel.fetchOpenGraph(url) },
+            LocalUploadProgressProvider provides { refId -> uploadProgressMap[refId] },
+            LocalUploadedLocalPreviewProvider provides { refId -> uploadedLocalPreviewMap[refId] },
+            LocalChatAudioUi provides chatAudioUi,
+            content = content
+        )
+    }
+
+    @Composable
+    private fun MessageContextMenuContent() {
         val messageActionsMessageId by chatViewModel.messageActionsMessageId.collectAsStateWithLifecycle()
         val messageActionsMessage by produceState<ChatMessage?>(null, messageActionsMessageId) {
             value = messageActionsMessageId?.let { id -> chatViewModel.getMessageById(id).first() }
         }
+        val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
+        val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
         val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle()
-        messageActionsMessage?.let { msg ->
-            if (msg.isTemporary) {
-                val sendingFailed = msg.sendStatus == SendStatus.FAILED
-                TempMessageActionsBottomSheet(
+        val msg = messageActionsMessage ?: return
+        val messageId = msg.jsonMessageId
+        val chatItem = uiState.items.firstOrNull { it.containsMessage(messageId) }
+        val dismiss = { chatViewModel.dismissMessageActions() }
+        val messageContent: @Composable () -> Unit = {
+            ChatMessageLocals { MessageContextMenuMessage(chatItem, uiState.isOneToOneConversation) }
+        }
+
+        if (msg.isTemporary) {
+            val sendingFailed = msg.sendStatus == SendStatus.FAILED
+            MessageContextMenu(
+                messageId = messageId,
+                incoming = false,
+                tracker = messageContextMenuTracker,
+                boundsRegistry = messageBoundsRegistry,
+                reactions = null,
+                entries = tempMessageMenuEntries(
                     showResend = sendingFailed && isOnline,
                     showEdit = sendingFailed || !isOnline,
                     showDelete = sendingFailed || !isOnline,
-                    onResend = {
-                        chatViewModel.resendMessage(msg)
-                    },
+                    onResend = { chatViewModel.resendMessage(msg) },
                     onEdit = { messageInputViewModel.edit(msg) },
                     onDelete = { chatViewModel.deleteTempMessage(msg) },
-                    onCopy = { copyMessage(msg) },
-                    onDismiss = { chatViewModel.dismissMessageActions() }
-                )
-            } else if (participantPermissions != null && ::spreedCapabilities.isInitialized) {
-                // The selected message id survives activity recreation in the ViewModel, so the sheet
-                // can be composed before capabilities are loaded. participantPermissions is set together
-                // with spreedCapabilities and triggers recomposition once they are available.
-                MessageActionsBottomSheet(
-                    actionsState = actionsStateFor(msg, isOnline),
-                    onEmojiClick = { emoji ->
-                        if (msg.reactionsSelf?.contains(emoji) == true) {
-                            chatViewModel.deleteReaction(roomToken, msg, emoji)
-                        } else {
-                            chatViewModel.addReaction(roomToken, msg, emoji)
-                        }
-                    },
-                    onReply = {
-                        if (msg.isThread && conversationThreadId == null) {
-                            openThread(msg)
-                        } else {
-                            messageInputViewModel.reply(msg)
-                        }
-                    },
-                    onReplyPrivately = { replyPrivately(msg) },
-                    onOpenThread = { msg.threadId?.let { openThread(it) } },
-                    onSelect = { toggleMessageSelection(msg.jsonMessageId, msg) },
-                    onForward = { forwardMessage(msg) },
-                    onEdit = { messageInputViewModel.edit(msg) },
-                    onCopy = { copyMessage(msg) },
-                    onCopyMessageLink = { copyMessageLink(msg) },
-                    onMarkAsUnread = { markAsUnread(msg) },
-                    onRemind = { remindMeLater(msg) },
-                    onPin = { pinMessage(msg) },
-                    onUnpin = { unPinMessage(msg) },
-                    onTranslate = { translateMessage(msg) },
-                    onShareToNote = { shareToNotes(msg) },
-                    onShare = {
-                        if (msg.getCalculateMessageType() ==
-                            ChatMessage.MessageType.SINGLE_NC_ATTACHMENT_MESSAGE
-                        ) {
-                            checkIfSharable(msg)
-                        } else {
-                            msg.message?.let { shareMessageText(it) }
-                        }
-                    },
-                    onSave = { checkIfSaveable(msg) },
-                    onOpenInFiles = { openInFilesApp(msg) },
-                    onDelete = { deleteMessage(msg) },
-                    onDismiss = { chatViewModel.dismissMessageActions() }
-                )
-            }
+                    onCopy = { copyMessage(msg) }
+                ),
+                onDismiss = dismiss,
+                messageContent = messageContent
+            )
+        } else if (participantPermissions != null && ::spreedCapabilities.isInitialized) {
+            // The selected message id survives activity recreation in the ViewModel, so the menu
+            // can be composed before capabilities are loaded. participantPermissions is set together
+            // with spreedCapabilities and triggers recomposition once they are available.
+            MessageActionsContextMenu(
+                messageId = messageId,
+                incoming = chatItem?.messageOrNull()?.incoming ?: true,
+                actionsState = actionsStateFor(msg, isOnline),
+                callbacks = messageActionsCallbacks(msg),
+                tracker = messageContextMenuTracker,
+                boundsRegistry = messageBoundsRegistry,
+                onDismiss = dismiss,
+                messageContent = messageContent
+            )
         }
     }
+
+    /** The row of [chatItem] as the chat shows it, without its own interactions. */
+    @Composable
+    private fun MessageContextMenuMessage(chatItem: ChatViewModel.ChatItem?, isOneToOneConversation: Boolean) {
+        val context = ChatMessageContext(
+            isOneToOneConversation = isOneToOneConversation,
+            conversationThreadId = conversationThreadId,
+            hasChatPermission = participantPermissionsFlow.value?.hasChatPermission() == true
+        )
+        when (chatItem) {
+            is ChatViewModel.ChatItem.MessageItem -> ChatMessageView(message = chatItem.uiMessage, context = context)
+            is ChatViewModel.ChatItem.MediaGroupItem -> MediaGroupMessage(
+                messages = chatItem.messages,
+                context = context
+            )
+            else -> Unit
+        }
+    }
+
+    private fun messageActionsCallbacks(msg: ChatMessage) =
+        MessageActionsCallbacks(
+            onEmojiClick = { emoji ->
+                if (msg.reactionsSelf?.contains(emoji) == true) {
+                    chatViewModel.deleteReaction(roomToken, msg, emoji)
+                } else {
+                    chatViewModel.addReaction(roomToken, msg, emoji)
+                }
+            },
+            onReply = {
+                if (msg.isThread && conversationThreadId == null) {
+                    openThread(msg)
+                } else {
+                    messageInputViewModel.reply(msg)
+                }
+            },
+            onReplyPrivately = { replyPrivately(msg) },
+            onOpenThread = { msg.threadId?.let { openThread(it) } },
+            onSelect = { toggleMessageSelection(msg.jsonMessageId, msg) },
+            onForward = { forwardMessage(msg) },
+            onEdit = { messageInputViewModel.edit(msg) },
+            onCopy = { copyMessage(msg) },
+            onCopyMessageLink = { copyMessageLink(msg) },
+            onMarkAsUnread = { markAsUnread(msg) },
+            onRemind = { remindMeLater(msg) },
+            onPin = { pinMessage(msg) },
+            onUnpin = { unPinMessage(msg) },
+            onTranslate = { translateMessage(msg) },
+            onShareToNote = { shareToNotes(msg) },
+            onShare = {
+                if (msg.getCalculateMessageType() == ChatMessage.MessageType.SINGLE_NC_ATTACHMENT_MESSAGE) {
+                    checkIfSharable(msg)
+                } else {
+                    msg.message?.let { shareMessageText(it) }
+                }
+            },
+            onSave = { checkIfSaveable(msg) },
+            onOpenInFiles = { openInFilesApp(msg) },
+            onDelete = { deleteMessage(msg) }
+        )
 
     private fun onAudioMessageClick(messageId: Int) {
         if (!::initialUser.isInitialized) {

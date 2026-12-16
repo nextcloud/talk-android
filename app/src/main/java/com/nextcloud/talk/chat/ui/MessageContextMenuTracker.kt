@@ -1,0 +1,184 @@
+/*
+ * Nextcloud Talk - Android Client
+ *
+ * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.nextcloud.talk.chat.ui
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
+
+/**
+ * Follows the finger that opened the message context menu with a long press, so that lifting it over an emoji or an
+ * entry of the menu picks that one. The menu is composed after the gesture started, so it never receives the
+ * gesture itself: [messageContextMenuTracking] watches all pointer events of the screen instead and hands them on.
+ *
+ * All positions are in root coordinates.
+ */
+@Stable
+class MessageContextMenuTracker {
+
+    private class Target(val key: Any) {
+        var coordinates: LayoutCoordinates? = null
+        var onRelease: () -> Unit = {}
+    }
+
+    private val targets = mutableListOf<Target>()
+    internal var screenCoordinates: LayoutCoordinates? = null
+    private var pressedPosition: Offset? = null
+    private var dragStart: Offset? = null
+    private var isDragging = false
+    private var isPastTouchSlop = false
+
+    /** Key of the target under the finger while the opening gesture goes on. */
+    var hoveredKey by mutableStateOf<Any?>(null)
+        private set
+
+    /** Continues the gesture that is still pressed, if any, as a drag over the menu. */
+    fun startDrag() {
+        val position = pressedPosition ?: return
+        isDragging = true
+        isPastTouchSlop = false
+        dragStart = position
+    }
+
+    fun cancelDrag() {
+        isDragging = false
+        hoveredKey = null
+    }
+
+    internal fun toRoot(position: Offset): Offset =
+        screenCoordinates?.takeIf { it.isAttached }?.localToRoot(position) ?: position
+
+    internal fun onPointerDown(position: Offset) {
+        pressedPosition = position
+    }
+
+    /** @return true while the gesture drags over the menu: the event must not reach the content below then. */
+    internal fun onPointerMove(position: Offset, touchSlop: Float): Boolean {
+        pressedPosition = position
+        if (!isDragging) return false
+        val start = dragStart ?: position
+        // Targets moved under the resting finger by the opening menu must not be picked without a move.
+        if (!isPastTouchSlop && (position - start).getDistance() > touchSlop) {
+            isPastTouchSlop = true
+        }
+        if (isPastTouchSlop) {
+            hoveredKey = targetAt(position)?.key
+        }
+        return true
+    }
+
+    /** @return true if the lifted finger ended a drag over the menu. */
+    internal fun onPointerUp(): Boolean {
+        pressedPosition = null
+        if (!isDragging) return false
+        val target = hoveredKey?.let { key -> targets.lastOrNull { it.key == key } }
+        cancelDrag()
+        target?.onRelease?.invoke()
+        return true
+    }
+
+    internal fun onGestureEnd() {
+        pressedPosition = null
+        cancelDrag()
+    }
+
+    private fun targetAt(position: Offset): Target? =
+        targets.lastOrNull { target ->
+            target.coordinates?.takeIf { it.isAttached }?.boundsInRoot()?.contains(position) == true
+        }
+
+    @Composable
+    internal fun Modifier.dragTarget(key: Any, onRelease: () -> Unit): Modifier {
+        val currentOnRelease by rememberUpdatedState(onRelease)
+        val target = remember(key) { Target(key) }
+        target.onRelease = { currentOnRelease() }
+        DisposableEffect(target) {
+            targets.add(target)
+            onDispose {
+                targets.remove(target)
+                if (hoveredKey == key) hoveredKey = null
+            }
+        }
+        return onPlaced { target.coordinates = it }
+    }
+}
+
+/**
+ * Hands every pointer event of the screen to [tracker], before the content below sees it. While a drag over the
+ * menu goes on, the events are consumed, so the chat neither scrolls nor swipes a message to reply.
+ */
+fun Modifier.messageContextMenuTracking(tracker: MessageContextMenuTracker): Modifier =
+    onPlaced { tracker.screenCoordinates = it }
+        .pointerInput(tracker) {
+            awaitEachGesture {
+                try {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    tracker.onPointerDown(tracker.toRoot(down.position))
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.pressed) {
+                            if (tracker.onPointerMove(tracker.toRoot(change.position), viewConfiguration.touchSlop)) {
+                                event.changes.forEach { it.consume() }
+                            }
+                        } else {
+                            if (tracker.onPointerUp()) change.consume()
+                            break
+                        }
+                    }
+                } finally {
+                    tracker.onGestureEnd()
+                }
+            }
+        }
+
+/** Where the chat rows are on the screen, so the context menu can start from the row it was opened for. */
+class MessageBoundsRegistry {
+    private class Placed {
+        var coordinates: LayoutCoordinates? = null
+    }
+
+    private val coordinates = mutableMapOf<Int, LayoutCoordinates>()
+
+    /** Unclipped bounds of the row showing [messageId] in root coordinates, or null if it is not laid out. */
+    fun boundsInRoot(messageId: Int): Rect? =
+        coordinates[messageId]
+            ?.takeIf { it.isAttached }
+            ?.let { Rect(it.positionInRoot(), it.size.toSize()) }
+
+    @Composable
+    internal fun Modifier.messageBounds(messageIds: List<Int>): Modifier {
+        val placed = remember { Placed() }
+        DisposableEffect(messageIds) {
+            onDispose {
+                messageIds.forEach { id -> if (coordinates[id] === placed.coordinates) coordinates.remove(id) }
+            }
+        }
+        return onPlaced { layoutCoordinates ->
+            placed.coordinates = layoutCoordinates
+            messageIds.forEach { id -> coordinates[id] = layoutCoordinates }
+        }
+    }
+}
