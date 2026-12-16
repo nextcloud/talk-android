@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">Reaktsiooni eemaldamine ei õnnestunud</string>
     <string name="reaction_forbidden">Pole õigust selles vestluses reageerida või reageerimisi eemaldada</string>
     <string name="reactions_tab_all">Kõik</string>
+    <string name="reactions_you">Sina</string>
     <string name="read_storage_no_permission">Andmeruumist failide jagamine pole võimalik ilma vastavate õigusteta</string>
     <string name="recent_threads">Hiljutised jutulõngad</string>
     <string name="record_active_info">Kõne on salvestamisel</string>

@@ -672,6 +672,7 @@
     <string name="raise_hand">Pakelti ranką</string>
     <string name="reaction_forbidden">Šiame pokalbyje jums neleidžiama pridėti ar pašalinti reakcijų</string>
     <string name="reactions_tab_all">Visos</string>
+    <string name="reactions_you">Jūs</string>
     <string name="read_storage_no_permission">Failų bendrinimas iš saugyklos neįmanomas be leidimų</string>
     <string name="recent_threads">Naujausios temos</string>
     <string name="record_active_info">Skambutis įrašomas</string>

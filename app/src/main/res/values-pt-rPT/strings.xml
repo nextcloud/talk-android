@@ -616,6 +616,7 @@
     <string name="raise_hand">Levantar mão</string>
     <string name="reaction_forbidden">Você não tem permissão para adicionar ou remover reações nesta conversa</string>
     <string name="reactions_tab_all">Todos</string>
+    <string name="reactions_you">Você</string>
     <string name="read_storage_no_permission">O compartilhamento de arquivos do armazenamento não é possível sem permissões</string>
     <string name="recent_threads">Fios recentes</string>
     <string name="record_active_info">A chamada está sendo gravada</string>

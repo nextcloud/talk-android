@@ -757,6 +757,7 @@
     <string name="reaction_delete_failed">Tepki kaldırılamadı</string>
     <string name="reaction_forbidden">Bu görüşmede tepki ekleme veya kaldırma izniniz yok</string>
     <string name="reactions_tab_all">Tümü</string>
+    <string name="reactions_you">Siz</string>
     <string name="read_storage_no_permission">İzin verilmeden depolamadaki dosyalar paylaşılamaz</string>
     <string name="recent_threads">Son yazışmalar</string>
     <string name="record_active_info">Arama kaydediliyor</string>

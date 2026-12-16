@@ -574,6 +574,7 @@
     <string name="qr_code_error">QR кôд није могао да се прочита</string>
     <string name="raise_hand">Подигни руку</string>
     <string name="reactions_tab_all">Све</string>
+    <string name="reactions_you">Ви</string>
     <string name="read_storage_no_permission">Дељење фајлова из складишта није могуће без дозвола</string>
     <string name="recent_threads">Скорашње нити</string>
     <string name="record_active_info">Разговор се снима</string>

@@ -591,6 +591,7 @@
     <string name="raise_hand">Inua mkono</string>
     <string name="reaction_forbidden">Huruhusiwi kuongeza au kuondoa maoni katika mazungumzo haya</string>
     <string name="reactions_tab_all">Zote</string>
+    <string name="reactions_you">Wewe</string>
     <string name="read_storage_no_permission">Kushiriki faili kutoka kwa hifadhi hakuwezekani bila ruhusa</string>
     <string name="recent_threads">Mijadala ya hivi karibuni</string>
     <string name="record_active_info">Simu inarekodiwa</string>

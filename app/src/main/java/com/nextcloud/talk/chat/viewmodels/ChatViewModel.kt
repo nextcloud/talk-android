@@ -38,10 +38,13 @@ import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.chat.data.model.FileParameters
 import com.nextcloud.talk.chat.data.network.ChatNetworkDataSource
 import com.nextcloud.talk.chat.runProviderCall
+import com.nextcloud.talk.chat.ui.ReactionsSheetSelf
+import com.nextcloud.talk.chat.ui.ReactionsSheetUiState
 import com.nextcloud.talk.chat.ui.model.ChatMessageUi
 import com.nextcloud.talk.chat.ui.model.MessageStatusIcon
 import com.nextcloud.talk.chat.ui.model.MessageTypeContent
 import com.nextcloud.talk.chat.ui.model.toUiModel
+import com.nextcloud.talk.chat.ui.reactionsSheetState
 import com.nextcloud.talk.chat.viewmodels.ChatViewModel.Companion.POST_UPLOAD_FETCH_RETRY_DELAYS_MS
 import com.nextcloud.talk.conversationlist.DirectShareHelper
 import com.nextcloud.talk.conversationlist.data.OfflineConversationsRepository
@@ -585,15 +588,45 @@ class ChatViewModel @AssistedInject constructor(
     private val _threadRetrieveState = MutableStateFlow<ThreadRetrieveUiState>(ThreadRetrieveUiState.None)
     val threadRetrieveState: StateFlow<ThreadRetrieveUiState> = _threadRetrieveState
 
-    private val _reactionsSheetMessageId = MutableStateFlow<Long?>(null)
-    val reactionsSheetMessageId: StateFlow<Long?> = _reactionsSheetMessageId
+    private val reactionsSheetMessageId = MutableStateFlow<Long?>(null)
+
+    private val reactionsSheetRetries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The state of the reactions sheet, null while it is closed. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val reactionsSheetState: StateFlow<ReactionsSheetUiState?> = reactionsSheetMessageId
+        .flatMapLatest { messageId ->
+            if (messageId == null) flowOf(null) else reactionsSheetStateFor(messageId)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(CONVERSATION_AND_USER_FLOW_SHARING_TIMEOUT_MS), null)
+
+    private fun reactionsSheetStateFor(messageId: Long): Flow<ReactionsSheetUiState> {
+        val self = ReactionsSheetSelf(actorId = currentUser.userId, displayName = currentUser.displayName)
+        return reactionsSheetState(
+            message = chatRepository.observeMessage(messageId),
+            self = self,
+            retries = reactionsSheetRetries,
+            onLoadFailed = { e -> logger.w(TAG, "Failed to load the reactions of message $messageId", e) }
+        ) {
+            val url = ApiUtils.getUrlForMessageReaction(
+                baseUrl = currentUser.baseUrl!!,
+                roomToken = chatRoomToken,
+                messageId = messageId.toString()
+            )
+            reactionsRepository.getReactionVoters(currentUser.getCredentials(), url)
+        }
+    }
 
     fun showReactionsSheet(messageId: Long) {
-        _reactionsSheetMessageId.value = messageId
+        reactionsSheetMessageId.value = messageId
+    }
+
+    fun retryLoadingReactions() {
+        reactionsSheetRetries.tryEmit(Unit)
     }
 
     fun dismissReactionsSheet() {
-        _reactionsSheetMessageId.value = null
+        reactionsSheetMessageId.value = null
     }
 
     private val _profileSheetMessageId = MutableStateFlow<Long?>(null)

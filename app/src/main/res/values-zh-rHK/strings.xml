@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">無法移除反應</string>
     <string name="reaction_forbidden">您無權在此對話中新增或刪除表情符號。</string>
     <string name="reactions_tab_all">全部</string>
+    <string name="reactions_you">您</string>
     <string name="read_storage_no_permission">沒有權限就無法從存儲分享檔案</string>
     <string name="recent_threads">最近的討論串</string>
     <string name="record_active_info">通話正在錄音中</string>

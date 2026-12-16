@@ -950,6 +950,14 @@ How to translate with transifex:
     <string name="polls_multiple_answers">Multiple answers</string>
 
     <string name="reactions_tab_all">All</string>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <string name="reactions_you">You</string>
+    <string name="reactions_tap_to_remove">Tap to remove</string>
+    <string name="reactions_remove">Remove reaction</string>
+    <string name="reactions_load_failed">Could not load reactions</string>
     <string name="send_without_notification">Send without notification</string>
     <string name="call_without_notification">Call without notification</string>
     <string name="set_avatar_from_camera">Set avatar from camera</string>

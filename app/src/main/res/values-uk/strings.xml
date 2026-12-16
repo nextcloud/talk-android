@@ -571,6 +571,7 @@
     <string name="qr_code_error">QR-код не вдалося зчитати</string>
     <string name="raise_hand">Підняти руку</string>
     <string name="reactions_tab_all">Всі</string>
+    <string name="reactions_you">Ви</string>
     <string name="read_storage_no_permission">Загальний доступ до файлів зі сховища неможливий без дозволів</string>
     <string name="recent_threads">Останні теми</string>
     <string name="record_active_info">Дзвінок записується</string>

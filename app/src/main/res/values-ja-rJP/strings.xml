@@ -507,6 +507,7 @@
     <string name="previously_set">以前の設定</string>
     <string name="raise_hand">挙手 (r)</string>
     <string name="reactions_tab_all">すべて</string>
+    <string name="reactions_you">自分</string>
     <string name="read_storage_no_permission">ストレージからのファイル共有は権限がなければ不可能です</string>
     <string name="record_active_info">音声通話のみで応答する</string>
     <string name="record_cancel_start">録画開始をキャンセル</string>

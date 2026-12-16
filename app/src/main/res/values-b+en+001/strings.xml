@@ -766,6 +766,7 @@
     <string name="reaction_delete_failed">Could not remove the reaction</string>
     <string name="reaction_forbidden">You are not allowed to add or remove reactions in this conversation</string>
     <string name="reactions_tab_all">All</string>
+    <string name="reactions_you">You</string>
     <string name="read_storage_no_permission">Sharing files from storage is not possible without permissions</string>
     <string name="recent_threads">Recent threads</string>
     <string name="record_active_info">The call is being recorded</string>

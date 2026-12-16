@@ -375,6 +375,7 @@
     <string name="nc_license_summary">GNU General Public License, Version 3</string>
     <string name="nc_license_title">Licens</string>
     <string name="nc_limit_hit">Gränsen på %s tecken har nåtts</string>
+    <string name="nc_listable_scope_failed">Det gick inte att ändra vem som kan hitta konversationen</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">Det här mötet är planerat till %1$s</string>
     <string name="nc_lobby_start_soon">Mötet börjar snart</string>
@@ -413,6 +414,7 @@
     <string name="nc_meeting_ended">Möte avslutat</string>
     <string name="nc_mention_all_allowed">Tillåt deltagarna att nämna @all</string>
     <string name="nc_mention_everyone">Alla</string>
+    <string name="nc_mention_permissions_failed">Det gick inte att ändra vem som kan nämna @all</string>
     <string name="nc_message_failed">Kunde inte skicka meddelandet</string>
     <string name="nc_message_failed_to_send">Kunde inte skicka meddelande:</string>
     <string name="nc_message_not_added_to_notes">Kunde inte lägga till meddelandet i anteckningar</string>
@@ -668,7 +670,9 @@
     <string name="nc_show_notification_warning_description">När aviseringar inte är korrekt inställda, visa en vanlig varning</string>
     <string name="nc_show_notification_warning_title">Visa vanlig varning för avisering</string>
     <string name="nc_sip_dial_in">SIP-uppringning</string>
+    <string name="nc_sip_dial_in_without_pin">Tillåt inringning utan PIN-kod</string>
     <string name="nc_sip_meeting_id">Mötes-ID</string>
+    <string name="nc_sip_state_failed">Det gick inte att ändra SIP-inringningen</string>
     <string name="nc_sip_your_pin">Din pinkod</string>
     <string name="nc_sort_by">Sortera efter</string>
     <string name="nc_start_group_chat">Starta gruppchatt</string>
@@ -762,6 +766,7 @@
     <string name="reaction_delete_failed">Det gick inte att ta bort reaktionen</string>
     <string name="reaction_forbidden">Du har inte behörighet att lägga till eller ta bort reaktioner i denna konversation</string>
     <string name="reactions_tab_all">Alla</string>
+    <string name="reactions_you">Du</string>
     <string name="read_storage_no_permission">Att dela filer från lagring är inte möjligt utan behörighet</string>
     <string name="recent_threads">Senaste trådar</string>
     <string name="record_active_info">Samtalet spelas in</string>

@@ -438,6 +438,7 @@
     <string name="previously_set">Προηγουμένως ορισμένη</string>
     <string name="raise_hand">Σηκώστε το χέρι</string>
     <string name="reactions_tab_all">\'Ολα</string>
+    <string name="reactions_you">Εσείς</string>
     <string name="read_storage_no_permission">Η κοινή χρήση αρχείων από τον χώρο αποθήκευσης δεν είναι δυνατή χωρίς δικαιώματα</string>
     <string name="recent_threads">Πρόσφατες συζητήσεις</string>
     <string name="record_cancel_start">Ακύρωση έναρξης εγγραφής</string>

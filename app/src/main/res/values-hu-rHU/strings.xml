@@ -634,6 +634,7 @@
     <string name="raise_hand">Kéz felemelése</string>
     <string name="reaction_forbidden">Nem adhat hozzá vagy távolíthat el reakciókat a beszélgetésből</string>
     <string name="reactions_tab_all">Összes</string>
+    <string name="reactions_you">Ön</string>
     <string name="read_storage_no_permission">A fájlok megosztása a tárhelyről engedély nélkül nem lehetséges</string>
     <string name="recent_threads">Legutóbbi szálak</string>
     <string name="record_active_info">A hívásról felvétel készül</string>
