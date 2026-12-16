@@ -8,23 +8,18 @@
 package com.nextcloud.talk.extensions
 
 import android.content.Intent
-import android.os.Build
 import android.os.Parcelable
+import androidx.core.content.IntentCompat
 
-@Suppress("DEPRECATION")
+/*
+ * IntentCompat only uses the typed getParcelable*Extra(String, Class) overloads from API 34 on. On API 33
+ * they are broken in the framework (e.g. NPE in Parcel.readParcelableCreatorInternal while reading a
+ * Parcelable ArrayList), so they must not be called directly there.
+ */
+
 inline fun <reified T : Parcelable> Intent.getParcelableExtraProvider(identifierParameter: String): T? =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        this.getParcelableExtra(identifierParameter, T::class.java)
-    } else {
-        this.getParcelableExtra(identifierParameter)
-    }
+    IntentCompat.getParcelableExtra(this, identifierParameter, T::class.java)
 
-@Suppress("DEPRECATION")
 inline fun <reified T : Parcelable> Intent.getParcelableArrayListExtraProvider(
     identifierParameter: String
-): java.util.ArrayList<T>? =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        this.getParcelableArrayListExtra(identifierParameter, T::class.java)
-    } else {
-        this.getParcelableArrayListExtra(identifierParameter)
-    }
+): java.util.ArrayList<T>? = IntentCompat.getParcelableArrayListExtra(this, identifierParameter, T::class.java)
