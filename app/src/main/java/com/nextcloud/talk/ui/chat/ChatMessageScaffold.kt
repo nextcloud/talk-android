@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.core.graphics.ColorUtils
@@ -137,6 +138,16 @@ internal val LocalMessageLongClickHandler = compositionLocalOf<(Int) -> Unit> { 
 internal val LocalHighlightSearchTerm = compositionLocalOf<String?> { null }
 internal val LocalShowThreadButton = compositionLocalOf { true }
 internal val LocalAvatarClickHandler = compositionLocalOf<(Int) -> Unit> { {} }
+
+/**
+ * How far the corners of a bubble on the side of its group are rounded like those of a single message, from 0 to 1.
+ * The message context menu animates its copy of the message to round corners with it.
+ */
+internal val LocalGroupedCornerRounding = compositionLocalOf<() -> Float> { { 0f } }
+
+/** Radius of a bubble corner that is [small] while [isGrouped], see [LocalGroupedCornerRounding]. */
+internal fun groupedCornerRadius(isGrouped: Boolean, small: Dp, big: Dp, rounding: Float): Dp =
+    if (isGrouped) lerp(small, big, rounding) else big
 
 private enum class MetadataLayoutMode {
     CAPTION,
@@ -240,9 +251,11 @@ fun MessageScaffold(
         showInlineMetadata = showInlineMetadata
     )
 
-    val shape = remember(incoming, uiMessage.isGrouped, uiMessage.isGroupedWithNext) {
-        val groupedSideTop = if (uiMessage.isGrouped) bubbleRadiusSmall else bubbleRadiusBig
-        val groupedSideBottom = if (uiMessage.isGroupedWithNext) bubbleRadiusSmall else bubbleRadiusBig
+    val rounding = LocalGroupedCornerRounding.current()
+    val shape = remember(incoming, uiMessage.isGrouped, uiMessage.isGroupedWithNext, rounding) {
+        val groupedSideTop = groupedCornerRadius(uiMessage.isGrouped, bubbleRadiusSmall, bubbleRadiusBig, rounding)
+        val groupedSideBottom =
+            groupedCornerRadius(uiMessage.isGroupedWithNext, bubbleRadiusSmall, bubbleRadiusBig, rounding)
         if (incoming) {
             RoundedCornerShape(
                 topStart = groupedSideTop,

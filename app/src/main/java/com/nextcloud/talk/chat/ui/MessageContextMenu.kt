@@ -55,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -108,6 +109,7 @@ import androidx.core.util.Consumer
 import androidx.emoji2.emojipicker.EmojiPickerView
 import androidx.emoji2.emojipicker.RecentEmojiProvider
 import com.nextcloud.talk.R
+import com.nextcloud.talk.ui.chat.LocalGroupedCornerRounding
 import com.nextcloud.talk.ui.theme.protectEmojiPickerScrollGesture
 import com.nextcloud.talk.ui.theme.themeEmojiPickerCategoryTabs
 import kotlinx.coroutines.delay
@@ -300,7 +302,11 @@ fun MessageContextMenu(
                         .clearAndSetSemantics { }
                         .pointerInput(Unit) { consumeGestures(onTap = close) }
                 ) {
-                    messageContent()
+                    // The copy is rounded like a single message while it is lifted out of its group.
+                    val rounding = remember(state) { { state.progress.value } }
+                    CompositionLocalProvider(LocalGroupedCornerRounding provides rounding) {
+                        messageContent()
+                    }
                 }
             },
             menu = {
