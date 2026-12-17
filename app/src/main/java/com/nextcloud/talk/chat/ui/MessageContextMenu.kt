@@ -110,6 +110,7 @@ import androidx.emoji2.emojipicker.EmojiPickerView
 import androidx.emoji2.emojipicker.RecentEmojiProvider
 import com.nextcloud.talk.R
 import com.nextcloud.talk.ui.chat.LocalGroupedCornerRounding
+import com.nextcloud.talk.ui.chat.LocalMessageBubblePlaced
 import com.nextcloud.talk.ui.theme.protectEmojiPickerScrollGesture
 import com.nextcloud.talk.ui.theme.themeEmojiPickerCategoryTabs
 import kotlinx.coroutines.delay
@@ -283,6 +284,7 @@ fun MessageContextMenu(
         )
         MessageContextMenuLayout(
             anchor = state.anchor,
+            bubbleEdges = state.bubbleEdges,
             incoming = incoming,
             progress = { state.progress.value },
             reactionBar = {
@@ -304,7 +306,13 @@ fun MessageContextMenu(
                 ) {
                     // The copy is rounded like a single message while it is lifted out of its group.
                     val rounding = remember(state) { { state.progress.value } }
-                    CompositionLocalProvider(LocalGroupedCornerRounding provides rounding) {
+                    CompositionLocalProvider(
+                        LocalGroupedCornerRounding provides rounding,
+                        LocalMessageBubblePlaced provides { bubble ->
+                            val bounds = bubble.boundsInRoot()
+                            state.bubbleEdges = bounds.left to bounds.right
+                        }
+                    ) {
                         messageContent()
                     }
                 }
@@ -346,6 +354,9 @@ private class MenuState(
         private set
     var isClosing by mutableStateOf(false)
         private set
+
+    /** Left and right edge of the bubble of the copy in root coordinates, or null if the message has none. */
+    var bubbleEdges by mutableStateOf<Pair<Float, Float>?>(null)
     private var isClosed = false
     var onDismiss: () -> Unit = {}
     var onClosed: () -> Unit = {}
@@ -415,11 +426,15 @@ private suspend fun PointerInputScope.consumeGestures(onTap: () -> Unit) {
  * Places the reaction bar above the message and the menu below it. The menu gets its full height if the screen
  * allows it, else it scrolls; a message taller than the space left is scaled down. The message is then moved as
  * little as possible from its place in the chat, [progress] animates that move.
+ *
+ * Both popups start at the edge of the bubble that the message is aligned to, see [bubbleEdges], or at the screen
+ * edge without one.
  */
 @Suppress("LongMethod", "LongParameterList")
 @Composable
 private fun MessageContextMenuLayout(
     anchor: Rect?,
+    bubbleEdges: Pair<Float, Float>?,
     incoming: Boolean,
     progress: () -> Float,
     reactionBar: @Composable () -> Unit,
@@ -469,7 +484,14 @@ private fun MessageContextMenuLayout(
 
         val isAtLeft = incoming == (layoutDirection == LayoutDirection.Ltr)
         val pivotX = if (isAtLeft) 0f else 1f
-        fun popupX(popupWidth: Int) = if (isAtLeft) left else right - popupWidth
+        fun popupX(popupWidth: Int): Int {
+            val x = when {
+                bubbleEdges == null -> if (isAtLeft) left else right - popupWidth
+                isAtLeft -> bubbleEdges.first.roundToInt()
+                else -> bubbleEdges.second.roundToInt() - popupWidth
+            }
+            return x.coerceIn(left, max(left, right - popupWidth))
+        }
 
         layout(width, height) {
             val fraction = progress()

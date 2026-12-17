@@ -67,7 +67,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.colorResource
@@ -144,6 +146,9 @@ internal val LocalAvatarClickHandler = compositionLocalOf<(Int) -> Unit> { {} }
  * The message context menu animates its copy of the message to round corners with it.
  */
 internal val LocalGroupedCornerRounding = compositionLocalOf<() -> Float> { { 0f } }
+
+/** Told where the bubble of a message is placed: the message context menu aligns its popups with it. */
+internal val LocalMessageBubblePlaced = compositionLocalOf<((LayoutCoordinates) -> Unit)?> { null }
 
 /** Radius of a bubble corner that is [small] while [isGrouped], see [LocalGroupedCornerRounding]. */
 internal fun groupedCornerRadius(isGrouped: Boolean, small: Dp, big: Dp, rounding: Float): Dp =
@@ -399,8 +404,11 @@ private fun MessageBubbleWithReactions(
                 modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
             )
         }
+        val onBubblePlaced = LocalMessageBubblePlaced.current
         Surface(
-            modifier = bubbleModifier.openMenuOnClick(uiMessage.id),
+            modifier = bubbleModifier
+                .openMenuOnClick(uiMessage.id)
+                .then(if (onBubblePlaced != null) Modifier.onGloballyPositioned(onBubblePlaced) else Modifier),
             color = resolvedBubbleColor,
             shape = shape
         ) {
