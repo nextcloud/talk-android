@@ -150,6 +150,9 @@ internal val LocalGroupedCornerRounding = compositionLocalOf<() -> Float> { { 0f
 /** Told where the bubble of a message is placed: the message context menu aligns its popups with it. */
 internal val LocalMessageBubblePlaced = compositionLocalOf<((LayoutCoordinates) -> Unit)?> { null }
 
+/** Most lines the text of a message shows before it is ellipsized, e.g. in the message context menu. */
+internal val LocalMessageTextMaxLines = compositionLocalOf { Int.MAX_VALUE }
+
 /** Radius of a bubble corner that is [small] while [isGrouped], see [LocalGroupedCornerRounding]. */
 internal fun groupedCornerRadius(isGrouped: Boolean, small: Dp, big: Dp, rounding: Float): Dp =
     if (isGrouped) lerp(small, big, rounding) else big
@@ -1126,7 +1129,7 @@ internal fun resolveMarkdownSource(message: ChatMessageUi): String {
 fun EnrichedText(
     message: ChatMessageUi,
     modifier: Modifier,
-    maxLines: Int = Int.MAX_VALUE,
+    maxLines: Int = LocalMessageTextMaxLines.current,
     highlightSearchTerm: String? = null
 ) {
     val isInspectionMode = LocalInspectionMode.current

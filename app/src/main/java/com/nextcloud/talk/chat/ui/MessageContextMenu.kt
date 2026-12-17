@@ -111,6 +111,7 @@ import androidx.emoji2.emojipicker.RecentEmojiProvider
 import com.nextcloud.talk.R
 import com.nextcloud.talk.ui.chat.LocalGroupedCornerRounding
 import com.nextcloud.talk.ui.chat.LocalMessageBubblePlaced
+import com.nextcloud.talk.ui.chat.LocalMessageTextMaxLines
 import com.nextcloud.talk.ui.theme.protectEmojiPickerScrollGesture
 import com.nextcloud.talk.ui.theme.themeEmojiPickerCategoryTabs
 import kotlinx.coroutines.delay
@@ -139,6 +140,7 @@ private const val MAX_COLLAPSED_ENTRIES = 4
 private const val EXPAND_ON_HOVER_MILLIS = 400L
 private const val NANOS_PER_SECOND = 1_000_000_000f
 private const val HORIZONTAL_CENTER = 0.5f
+private const val MESSAGE_MAX_LINES = 20
 
 private val defaultReactionEmojis = listOf("👍", "👎", "❤️", "😂", "😕", "😢", "🙏", "🔥")
 private val emojiPickerHeight = 360.dp
@@ -304,10 +306,12 @@ fun MessageContextMenu(
                         .clearAndSetSemantics { }
                         .pointerInput(Unit) { consumeGestures(onTap = close) }
                 ) {
-                    // The copy is rounded like a single message while it is lifted out of its group.
+                    // The copy is rounded like a single message while it is lifted out of its group, and a long
+                    // text is cut, so that the menu keeps its room.
                     val rounding = remember(state) { { state.progress.value } }
                     CompositionLocalProvider(
                         LocalGroupedCornerRounding provides rounding,
+                        LocalMessageTextMaxLines provides MESSAGE_MAX_LINES,
                         LocalMessageBubblePlaced provides { bubble ->
                             val bounds = bubble.boundsInRoot()
                             state.bubbleEdges = bounds.left to bounds.right
