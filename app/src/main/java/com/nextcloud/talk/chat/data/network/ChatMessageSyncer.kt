@@ -1116,18 +1116,20 @@ class ChatMessageSyncer @Inject constructor(
 
     /**
      * Stores the quotes of private replies in the conversation of the reply. The server sends such a quote as the
-     * parent of the reply, with the token of the conversation the quoted message was written in.
+     * parent of the reply, with the token of the conversation the quoted message was written in. The quote carries
+     * the expiration of the quoted message, but it stays on the server as long as the reply, so it expires with it.
      */
     private suspend fun upsertPrivateReplyQuotes(target: SyncTarget, chatMessages: List<ChatMessageDto>) {
         chatMessages
-            .mapNotNull { it.parentMessage }
-            .filter { it.metaData?.replyToConversationToken != null && it.hasFieldsForEntity() }
-            .forEach { quote ->
+            .mapNotNull { reply -> reply.parentMessage?.let { quote -> reply to quote } }
+            .filter { (_, quote) -> quote.metaData?.replyToConversationToken != null && quote.hasFieldsForEntity() }
+            .forEach { (reply, quote) ->
                 val entity = quote.asEntity(target.accountId).apply {
                     internalConversationId = target.internalConversationId
                     internalId = "${target.internalConversationId}@$id"
                     token = target.roomToken
                     referenceId = null
+                    expirationTimestamp = reply.expirationTimestamp
                 }
                 try {
                     chatDao.upsertChatMessageKeepingThreadData(entity)

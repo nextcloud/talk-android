@@ -587,6 +587,26 @@ class ChatMessageSyncerTest {
         }
 
     @Test
+    fun `the quote of a private reply expires with the reply, not with the quoted message`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                expirationTimestamp = 1000
+                metaData = ChatMessageMetaDataDto(replyToConversationToken = SOURCE_ROOM_TOKEN)
+            }
+            val reply = message(43).apply {
+                parentMessage = quote
+                expirationTimestamp = 0
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            val stored = argumentCaptor<ChatMessageEntity>()
+            verify(chatDao).upsertChatMessageKeepingThreadData(stored.capture())
+            assertEquals(0, stored.firstValue.expirationTimestamp)
+        }
+
+    @Test
     fun `an incomplete quote of a private reply is skipped without aborting the sync`() =
         runTest {
             val quote = message(42).apply {

@@ -314,6 +314,20 @@ class MessageInputViewModel :
         }
     }
 
+    /** Takes over only the quote of [draft], keeping the text typed so far. */
+    fun quoteFromDraft(draft: MessageDraft) {
+        _inputState.update {
+            it.copy(
+                quotedJsonId = draft.quotedJsonId,
+                quotedDisplayName = draft.quotedDisplayName,
+                quotedMessageText = draft.quotedMessageText,
+                quotedImageUrl = draft.quotedImageUrl,
+                quotedConversationToken = draft.quotedConversationToken,
+                quotedConversationName = draft.quotedConversationName
+            )
+        }
+    }
+
     fun toDraft(): MessageDraft =
         MessageDraft(
             messageText = _inputState.value.messageText,

@@ -498,6 +498,8 @@ interface ChatMessagesDao {
      * 'command' and 'reaction'. The user's own messages ([excludedActorId]) are additionally
      * excluded: the server advances the author's read marker on every post, so own messages are
      * never above the marker server-side — the exclusion compensates a lagging cached marker.
+     * The stored quote of a private reply (with a [ChatMessageEntity.replyToConversationToken]) stands for the hidden
+     * 'private_reply' link message, which the server does not count either.
      */
     @Query(
         """
@@ -507,6 +509,7 @@ interface ChatMessagesDao {
         AND isTemporary = 0
         AND id > :messageId
         AND messageType NOT IN ('system', 'comment_deleted', 'command', 'reaction')
+        AND replyToConversationToken IS NULL
         AND NOT (actorType = 'users' AND actorId = :excludedActorId)
         """
     )
@@ -526,6 +529,7 @@ interface ChatMessagesDao {
         AND isTemporary = 0
         AND id > :messageId
         AND messageType NOT IN ('system', 'comment_deleted', 'command', 'reaction')
+        AND replyToConversationToken IS NULL
         """
     )
     suspend fun countMessagesNewerThanIncludingOwn(internalConversationId: String, messageId: Long): Int

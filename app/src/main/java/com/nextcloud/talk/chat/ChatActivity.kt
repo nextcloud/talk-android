@@ -3579,9 +3579,11 @@ class ChatActivity :
     /**
      * Adds the quote of the private reply this conversation was opened for to its draft, keeping the text already
      * drafted. Does nothing when it was not opened for a private reply or the quote was already added.
+     *
+     * @return whether the quote was added
      */
-    fun takePrivateReplyQuote() {
-        val quote = privateReplyQuote ?: return
+    fun takePrivateReplyQuote(): Boolean {
+        val quote = privateReplyQuote ?: return false
         privateReplyQuote = null
         chatViewModel.messageDraft.apply {
             quotedJsonId = quote.getInt(KEY_PRIVATE_REPLY_MESSAGE_ID)
@@ -3592,6 +3594,7 @@ class ChatActivity :
             quotedConversationName = quote.getString(KEY_PRIVATE_REPLY_CONVERSATION_NAME)
         }
         chatViewModel.saveMessageDraft()
+        return true
     }
 
     fun forwardMessage(message: ChatMessage?) {

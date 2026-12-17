@@ -456,10 +456,12 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasIn
             if (!hasIntentDraft) {
                 chatViewModel.updateMessageDraft()
             }
-            chatActivity.takePrivateReplyQuote()
+            val isPrivateReplyQuoteTaken = chatActivity.takePrivateReplyQuote()
             val state = messageInputViewModel.inputState.value
             if (state.messageText.isEmpty() && state.quotedJsonId == null && state.editMessage == null) {
                 messageInputViewModel.initFromDraft(chatViewModel.messageDraft)
+            } else if (isPrivateReplyQuoteTaken) {
+                messageInputViewModel.quoteFromDraft(chatViewModel.messageDraft)
             }
             isInputStateInitialized = true
             chatViewModel.messageDraft = messageInputViewModel.toDraft()
