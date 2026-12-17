@@ -193,7 +193,8 @@ fun Modifier.messageContextMenuTracking(tracker: MessageContextMenuTracker): Mod
                                 event.changes.forEach { it.consume() }
                             }
                         } else {
-                            if (tracker.onPointerUp()) change.consume()
+                            // A cancelled touch arrives as a lift that is consumed already: it picks nothing.
+                            if (!change.isConsumed && tracker.onPointerUp()) change.consume()
                             break
                         }
                     }

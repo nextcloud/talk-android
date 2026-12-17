@@ -53,6 +53,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -238,13 +239,18 @@ fun MessageContextMenu(
             }
         }
     }
+    // Entries and emojis stay on screen while the menu animates out, but must not act a second time then.
     val pick: (MessageMenuEntry) -> Unit = { entry ->
-        entry.onClick()
-        if (!entry.keepsMenuOpen) close()
+        if (!isClosing) {
+            entry.onClick()
+            if (!entry.keepsMenuOpen) close()
+        }
     }
     val react: (String) -> Unit = { emoji ->
-        reactions?.onEmojiClick?.invoke(emoji)
-        close()
+        if (!isClosing) {
+            reactions?.onEmojiClick?.invoke(emoji)
+            close()
+        }
     }
 
     BackHandler(onBack = close)
@@ -710,7 +716,11 @@ private fun EmojiPickerSheet(onEmojiSelected: (String) -> Unit, onDismiss: () ->
     val selectedTabColor = MaterialTheme.colorScheme.primary.toArgb()
     val unselectedTabColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = backgroundColor) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = backgroundColor
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
