@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Eingehender Anrufbildschirm über dem Sperrbildschirm ist nicht zugelassen. Bitte zulassen, damit eingehende Anrufe auf dem Sperrbildschirm angezeigt werden!</string>
     <string name="full_screen_intent_permission_title">Eingehende Anrufe über dem Sperrbildschirm anzeigen</string>
     <string name="gplay_available_no">Google Play-Dienste sind nicht verfügbar. Benachrichtigungen werden nicht unterstützt</string>
+    <string name="group_none">Keine Gruppierung</string>
     <string name="hint_edited_message">(Bearbeitet)</string>
     <string name="internal_note">Interne Notiz</string>
     <string name="invisible">Unsichtbar</string>
@@ -765,7 +766,10 @@
     <string name="reaction_add_failed">Die Reaktion konnte nicht hinzugefügt werden</string>
     <string name="reaction_delete_failed">Die Reaktion konnte nicht entfernt werden</string>
     <string name="reaction_forbidden">Sie haben nicht die Berechtigung, in dieser Unterhaltung Reaktionen hinzuzufügen oder zu entfernen</string>
+    <string name="reactions_load_failed">Reaktionen konnten nicht geladen werden</string>
+    <string name="reactions_remove">Reaktion entfernen</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_tap_to_remove">Zum Entfernen antippen</string>
     <string name="reactions_you">Sie</string>
     <string name="read_storage_no_permission">Dateien können nicht ohne Berechtigung geteilt werden</string>
     <string name="recent_threads">Neueste Themen</string>
@@ -820,6 +824,8 @@
     <string name="show_all_threads">Alle Themen anzeigen</string>
     <string name="show_banned_participants">Gesperrte Teilnehmer anzeigen</string>
     <string name="silent_message_hint">Stille Nachricht</string>
+    <string name="sort_alphabetically">Alphabetisch</string>
+    <string name="sort_conversations">Unterhaltungen sortieren</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Sie dürfen keinen Anruf zu tätigen</string>
     <string name="start_thread">Ein Thema erstellen</string>
@@ -917,6 +923,10 @@
     <plurals name="polls_amount_voters">
         <item quantity="one">%d Stimme</item>
         <item quantity="other">%d Stimmen</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d Reaktion</item>
+        <item quantity="other">%1$s, %2$d Reaktionen</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d Unterhaltung mit ungelesenen Nachrichten</item>

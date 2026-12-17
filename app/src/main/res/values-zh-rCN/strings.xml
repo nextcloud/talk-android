@@ -60,6 +60,7 @@
     <string name="lock_conversation">锁定对话</string>
     <string name="lock_symbol">锁定头像</string>
     <string name="lower_hand">放下手 </string>
+    <string name="meetings">会议</string>
     <string name="mentioned">已提及</string>
     <string name="menu_item_sort_by_date_newest_first">从新到旧</string>
     <string name="menu_item_sort_by_date_oldest_first">从旧到新</string>
@@ -556,6 +557,8 @@
     <string name="shared_items_poll">投票</string>
     <string name="shared_items_recording">通话录制</string>
     <string name="shared_items_voice">语音</string>
+    <string name="sort_alphabetically">按字母顺序</string>
+    <string name="sort_conversations">排序对话</string>
     <string name="starred">收藏</string>
     <string name="startCallForbidden">您没有开始通话的权限。</string>
     <string name="start_thread">创建帖子</string>

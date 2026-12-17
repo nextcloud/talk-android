@@ -671,6 +671,7 @@
     <string name="reaction_add_failed">تعذّرت إضافة التفاعل</string>
     <string name="reaction_delete_failed">تعذّرت إزالة التفاعل</string>
     <string name="reactions_tab_all">الكل</string>
+    <string name="reactions_you">أنت</string>
     <string name="read_storage_no_permission">لا يمكن مشاركة الملفات على وحدة التخزين بدون أذونات</string>
     <string name="recent_threads">السلاسل الأخيرة</string>
     <string name="record_active_info">المكالمة قيد التسجيل</string>

@@ -84,6 +84,7 @@
     <string name="lock_conversation">Bloquear conversación</string>
     <string name="lock_symbol">Símbolo de bloqueo</string>
     <string name="lower_hand">Bajar la mano</string>
+    <string name="meetings">Reuniones</string>
     <string name="mentioned">Mencionado</string>
     <string name="menu_item_sort_by_date_newest_first">Nuevas primero</string>
     <string name="menu_item_sort_by_date_oldest_first">Antiguas primero</string>
@@ -655,6 +656,7 @@
     <string name="shared_items_recording">Grabación de llamada</string>
     <string name="shared_items_voice">Voz</string>
     <string name="show_banned_participants">Mostrar participantes bloqueados</string>
+    <string name="sort_alphabetically">Alfabético</string>
     <string name="starred">Favorito</string>
     <string name="startCallForbidden">No está autorizado a iniciar una llamada</string>
     <string name="start_thread">Crear un hilo</string>

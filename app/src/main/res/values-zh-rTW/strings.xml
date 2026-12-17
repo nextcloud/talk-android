@@ -95,6 +95,7 @@
     <string name="lower_hand">放手</string>
     <string name="media_message_content_description">檔案預覽</string>
     <string name="media_message_content_play">播放媒體檔案</string>
+    <string name="meetings">會議</string>
     <string name="mention_open_chat_with">使用 %1$s 開啟聊天</string>
     <string name="mentioned">已提及</string>
     <string name="menu_item_sort_by_date_newest_first">新的在前</string>
@@ -820,6 +821,8 @@
     <string name="show_all_threads">顯示所有討論串</string>
     <string name="show_banned_participants">顯示已封鎖的參與者</string>
     <string name="silent_message_hint">靜音訊息</string>
+    <string name="sort_alphabetically">字母</string>
+    <string name="sort_conversations">排序對話</string>
     <string name="starred">收藏</string>
     <string name="startCallForbidden">您不被允許開始通話</string>
     <string name="start_thread">建立討論串</string>

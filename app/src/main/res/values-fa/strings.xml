@@ -93,6 +93,7 @@
     <string name="lower_hand">پایین آوردن دست</string>
     <string name="media_message_content_description">پیش‌نمایش فایل</string>
     <string name="media_message_content_play">پخش فایل رسانه</string>
+    <string name="meetings">جلسات</string>
     <string name="mention_open_chat_with">باز کردن چت با %1$s</string>
     <string name="mentioned">ذکر شده</string>
     <string name="menu_item_sort_by_date_newest_first">جدیدترین‌ها اول</string>
@@ -696,6 +697,8 @@
     <string name="shared_items_voice">صدا</string>
     <string name="show_banned_participants">نمایش شرکت‌کنندگان مسدود شده</string>
     <string name="silent_message_hint">پیام بی‌صدا</string>
+    <string name="sort_alphabetically">بر اساس حروف الفبا</string>
+    <string name="sort_conversations">مرتب‌سازی گفتگوها</string>
     <string name="starred">مورد علاقه</string>
     <string name="startCallForbidden">شما مجاز به شروع تماس نیستید</string>
     <string name="start_thread">ایجاد یک موضوع</string>

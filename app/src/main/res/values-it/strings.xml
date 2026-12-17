@@ -84,6 +84,7 @@
     <string name="lock_conversation">Blocca conversazione</string>
     <string name="lock_symbol">Simbolo lucchetto</string>
     <string name="lower_hand">Abbassa la mano</string>
+    <string name="meetings">Meetings</string>
     <string name="mentioned">Citato</string>
     <string name="menu_item_sort_by_date_newest_first">Prima i più recenti</string>
     <string name="menu_item_sort_by_date_oldest_first">Prima i più datati</string>
@@ -639,6 +640,7 @@
     <string name="shared_items_recording">Registrazione chiamata</string>
     <string name="shared_items_voice">Voce</string>
     <string name="show_banned_participants">Mostra partecipanti banditi</string>
+    <string name="sort_alphabetically">Ordine alfabetico</string>
     <string name="starred">Preferito</string>
     <string name="startCallForbidden">Non ti è consentito avviare una chiamata</string>
     <string name="start_thread">Crea un argomeno</string>

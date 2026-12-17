@@ -479,6 +479,7 @@
     <string name="shared_items_poll">Encuesta</string>
     <string name="shared_items_recording">Grabación de llamada</string>
     <string name="shared_items_voice">Voz</string>
+    <string name="sort_alphabetically">Alfabéticamente</string>
     <string name="starred">Hacer favorito</string>
     <string name="startCallForbidden">No tienes permiso para iniciar una llamada</string>
     <string name="status_message">Mensaje de estado</string>

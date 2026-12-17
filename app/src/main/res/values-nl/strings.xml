@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Scherm voor inkomende oproep over het vergrendelscherm is niet toegestaan. Sta dit toe, zodat inkomende oproepen op het vergrendelscherm verschijnen!</string>
     <string name="full_screen_intent_permission_title">Inkomende oproep op vergrendelscherm weergeven</string>
     <string name="gplay_available_no">Google Play-services zijn niet beschikbaar. Meldingen worden niet ondersteund</string>
+    <string name="group_none">Geen indeling</string>
     <string name="hint_edited_message">(bewerkt)</string>
     <string name="internal_note">Interne notitie</string>
     <string name="invisible">Onzichtbaar</string>
@@ -86,7 +87,7 @@
     <string name="languages_error_title">Ophalen mislukt</string>
     <string name="later_today">Later vandaag</string>
     <string name="leave_call">Oproep verlaten</string>
-    <string name="left_conversation">Je hebt gesprek %1$s verlaten</string>
+    <string name="left_conversation">Je verliet gesprek %1$s</string>
     <string name="load_more_results">Meer resultaten laden</string>
     <string name="location_permission_denied">Locatierecht geweigerd</string>
     <string name="location_services_disabled">Locatieservices uitgeschakeld</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Hand omlaag</string>
     <string name="media_message_content_description">Bestandsvoorbeeld</string>
     <string name="media_message_content_play">Mediabestand afspelen</string>
+    <string name="meetings">Vergaderingen</string>
     <string name="mention_open_chat_with">Chat met %1$s openen</string>
     <string name="mentioned">Vermeld</string>
     <string name="menu_item_sort_by_date_newest_first">Nieuwste eerst</string>
@@ -426,7 +428,7 @@
     <string name="nc_message_sent">Bericht verstuurd</string>
     <string name="nc_microphone_enabled_audio_recording">Microfoon is ingeschakeld en audio wordt opgenomen</string>
     <string name="nc_microphone_permission_hint">Verleen het recht \"Microfoon\" om spraakoproepen te voeren.</string>
-    <string name="nc_missed_call">Je hebt een oproep van %s gemist</string>
+    <string name="nc_missed_call">Je miste een oproep van %s</string>
     <string name="nc_moderator">Moderator</string>
     <string name="nc_new_conversation">Nieuw gesprek</string>
     <string name="nc_new_conversation_visibility">Zichtbaarheid</string>
@@ -454,7 +456,7 @@
     <string name="nc_notification_channel_messages_description">Melden bij inkomende berichten</string>
     <string name="nc_notification_channel_uploads">Uploads</string>
     <string name="nc_notification_channel_uploads_description">Melden bij uploadvoortgang</string>
-    <string name="nc_notification_permission_hint">Verleen het recht \"Meldingen\" om meldingen van oproepen te tonen en oproepen op de achtergrond actief te houden.</string>
+    <string name="nc_notification_permission_hint">Verleen het recht \"Meldingen\" om meldingen van oproepen weer te geven en oproepen op de achtergrond actief te houden.</string>
     <string name="nc_notification_settings">Meldingsinstellingen</string>
     <string name="nc_notification_warning">Meldingen zijn niet goed ingesteld</string>
     <string name="nc_notifications_troubleshooting_dialog_text">Meldingsrecht en batterij-instellingen zijn goed ingesteld. Als je toch problemen hebt met het ontvangen van meldingen, controleer dan of de meldingskanalen voor gesprekken en berichten ingeschakeld zijn. Meer hulp is te vinden op DontKillMyApp.com of via de probleemoplossingschecklist. Als dit niet helpt, ga dan naar het diagnosevenster en stuur een bug report.</string>
@@ -520,7 +522,7 @@
     <string name="nc_retry">Opnieuw proberen</string>
     <string name="nc_room_retention">De ruimte is behouden</string>
     <string name="nc_save_message">Opslaan</string>
-    <string name="nc_save_participant_changes_text">Je hebt de geselecteerde deelnemers gewijzigd.</string>
+    <string name="nc_save_participant_changes_text">Je wijzigde de geselecteerde deelnemers.</string>
     <string name="nc_save_participant_changes_title">Wijzigingen opslaan?</string>
     <string name="nc_save_success">Succesvol opgeslagen</string>
     <string name="nc_schedule_message">Bericht plannen</string>
@@ -666,7 +668,7 @@
     <string name="nc_shortcut_created">Snelkoppeling gemaakt</string>
     <string name="nc_show_ecosystem_description">Suggesties voor Nextcloud-apps in het venster voor het kiezen van een account</string>
     <string name="nc_show_ecosystem_title">Appwisselaar weergeven</string>
-    <string name="nc_show_keyboard">Toetsenbord tonen</string>
+    <string name="nc_show_keyboard">Toetsenbord weergeven</string>
     <string name="nc_show_notification_warning_description">Als meldingen niet goed zijn ingesteld, regelmatig een waarschuwing weergeven</string>
     <string name="nc_show_notification_warning_title">Regelmatige meldingswaarschuwing weergeven</string>
     <string name="nc_sip_dial_in">Inbellen via SIP</string>
@@ -765,7 +767,10 @@
     <string name="reaction_add_failed">Kan de reactie niet toevoegen</string>
     <string name="reaction_delete_failed">Kan de reactie niet verwijderen</string>
     <string name="reaction_forbidden">Je mag in dit gesprek geen reacties toevoegen of verwijderen</string>
+    <string name="reactions_load_failed">Kan de reacties niet laden</string>
+    <string name="reactions_remove">Reactie verwijderen</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_tap_to_remove">Tik om te verwijderen</string>
     <string name="reactions_you">Jij</string>
     <string name="read_storage_no_permission">Bestanden delen vanuit de opslag is niet mogelijk zonder rechten</string>
     <string name="recent_threads">Recente threads</string>
@@ -817,9 +822,11 @@
     <string name="shared_items_poll">Peiling</string>
     <string name="shared_items_recording">Oproepopname</string>
     <string name="shared_items_voice">Spraakberichten</string>
-    <string name="show_all_threads">Alle threads tonen</string>
+    <string name="show_all_threads">Alle threads weergeven</string>
     <string name="show_banned_participants">Geblokkeerde deelnemers weergeven</string>
     <string name="silent_message_hint">Stil bericht</string>
+    <string name="sort_alphabetically">Alfabetisch</string>
+    <string name="sort_conversations">Gesprekken sorteren</string>
     <string name="starred">Favoriet</string>
     <string name="startCallForbidden">Je mag geen oproep starten</string>
     <string name="start_thread">Thread maken</string>
@@ -917,6 +924,10 @@
     <plurals name="polls_amount_voters">
         <item quantity="one">%d stem</item>
         <item quantity="other">%d stemmen</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reactie</item>
+        <item quantity="other">%1$s, %2$d reacties</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d gesprek met ongelezen berichten</item>

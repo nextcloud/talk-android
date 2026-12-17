@@ -83,6 +83,7 @@
     <string name="lock_conversation">Lock conversation</string>
     <string name="lock_symbol">Lock symbol</string>
     <string name="lower_hand">Lower hand</string>
+    <string name="meetings">Meetings</string>
     <string name="mentioned">Mentioned</string>
     <string name="menu_item_sort_by_date_newest_first">ໃໝ່ທີ່ສຸດກ່ອນ</string>
     <string name="menu_item_sort_by_date_oldest_first">ເກົ່າທີ່ສຸດກ່ອນ</string>
@@ -622,6 +623,7 @@
     <string name="shared_items_recording">Call recording</string>
     <string name="shared_items_voice">Voice</string>
     <string name="show_banned_participants">Show banned participants</string>
+    <string name="sort_alphabetically">Alphabetically</string>
     <string name="starred">ລາຍການທີ່ມັກ</string>
     <string name="startCallForbidden">You are not allowed to start a call</string>
     <string name="start_thread">Create a thread</string>

@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Kilit ekranında gelen aramaların görüntülenmesine izin verilmiyor. Gelen aramaların görüntülenmesi için lütfen izin verin!</string>
     <string name="full_screen_intent_permission_title">Kilit ekranında gelen aramalar görüntülensin</string>
     <string name="gplay_available_no">Google Play hizmetleri kullanılamıyor. Bildirimler desteklenmiyor</string>
+    <string name="group_none">Gruplama yok</string>
     <string name="hint_edited_message">(düzenlendi)</string>
     <string name="internal_note">İç not</string>
     <string name="invisible">Görünmez</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Eli indir</string>
     <string name="media_message_content_description">Dosya ön izlemesi</string>
     <string name="media_message_content_play">Ortam dosyası oynat</string>
+    <string name="meetings">Toplantılar</string>
     <string name="mention_open_chat_with">%1$s ile sohbeti aç</string>
     <string name="mentioned">Anılmış</string>
     <string name="menu_item_sort_by_date_newest_first">Yeniden eskiye</string>
@@ -810,6 +812,8 @@
     <string name="shared_items_voice">Ses</string>
     <string name="show_banned_participants">Yasaklanmış katılımcıları görüntüle</string>
     <string name="silent_message_hint">Sessiz ileti</string>
+    <string name="sort_alphabetically">Alfabetik</string>
+    <string name="sort_conversations">Görüşmeleri sırala</string>
     <string name="starred">Sık kullanılanlara ekle</string>
     <string name="startCallForbidden">Bir arama başlatma izniniz yok</string>
     <string name="start_thread">Bir yazışma oluştur</string>
