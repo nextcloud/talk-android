@@ -224,6 +224,7 @@ fun MessageContextMenu(
     state.onDismiss = onDismiss
     state.onClosed = onClosed
     var showEmojiPicker by rememberSaveable(messageId) { mutableStateOf(false) }
+    var showsMoreEntries by remember(messageId) { mutableStateOf(false) }
 
     LaunchedEffect(messageId) {
         keyboard?.hide()
@@ -304,7 +305,7 @@ fun MessageContextMenu(
                 Box(
                     modifier = Modifier
                         .clearAndSetSemantics { }
-                        .pointerInput(Unit) { consumeGestures(onTap = close) }
+                        .pointerInput(Unit) { consumeGestures(onTap = { showsMoreEntries = !showsMoreEntries }) }
                 ) {
                     // The copy turns into a single message with its sender while it is lifted out of its group,
                     // and a long text is cut, so that the menu keeps its room.
@@ -322,7 +323,14 @@ fun MessageContextMenu(
                 }
             },
             menu = {
-                MenuCard(tracker = tracker, header = header, entries = entries, onPick = pick)
+                MenuCard(
+                    tracker = tracker,
+                    header = header,
+                    entries = entries,
+                    showsMoreEntries = showsMoreEntries,
+                    onShowMoreEntries = { showsMoreEntries = true },
+                    onPick = pick
+                )
             }
         )
     }
@@ -676,15 +684,22 @@ private fun ReactionButton(
     }
 }
 
+/**
+ * The entries of the menu. A long menu shows the entries behind "More" only with [showsMoreEntries], which the
+ * menu turns on with [onShowMoreEntries].
+ */
+@Suppress("LongParameterList")
 @Composable
 private fun MenuCard(
     tracker: MessageContextMenuTracker,
     header: (@Composable () -> Unit)?,
     entries: List<MessageMenuEntry>,
+    showsMoreEntries: Boolean,
+    onShowMoreEntries: () -> Unit,
     onPick: (MessageMenuEntry) -> Unit
 ) {
     val canCollapse = entries.size > MAX_COLLAPSED_ENTRIES + 1
-    var isExpanded by remember { mutableStateOf(!canCollapse) }
+    val isExpanded = !canCollapse || showsMoreEntries
     val primaryEntries = if (canCollapse) entries.sortedBy { it.priority }.take(MAX_COLLAPSED_ENTRIES) else entries
     val moreEntries = entries - primaryEntries.toSet()
     val scrollState = rememberScrollState()
@@ -693,7 +708,7 @@ private fun MenuCard(
     LaunchedEffect(tracker.hoveredKey) {
         if (tracker.hoveredKey == MORE_ENTRIES_KEY) {
             delay(EXPAND_ON_HOVER_MILLIS)
-            isExpanded = true
+            onShowMoreEntries()
         }
     }
 
@@ -727,12 +742,11 @@ private fun MenuCard(
             if (isExpanded) {
                 moreEntries.forEach { EntryRow(it) }
             } else {
-                val expand = { isExpanded = true }
                 MenuEntryRow(
-                    modifier = with(tracker) { Modifier.dragTarget(MORE_ENTRIES_KEY, expand) },
-                    entry = moreEntriesEntry(expand),
+                    modifier = with(tracker) { Modifier.dragTarget(MORE_ENTRIES_KEY, onShowMoreEntries) },
+                    entry = moreEntriesEntry(onShowMoreEntries),
                     isHovered = tracker.hoveredKey == MORE_ENTRIES_KEY,
-                    onClick = expand
+                    onClick = onShowMoreEntries
                 )
             }
         }
