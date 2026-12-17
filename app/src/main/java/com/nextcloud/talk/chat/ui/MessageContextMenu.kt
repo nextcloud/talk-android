@@ -92,6 +92,10 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -254,7 +258,20 @@ fun MessageContextMenu(
 
     if (!state.isAnchorResolved) return
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val paneTitle = stringResource(R.string.message_context_menu_title)
+    val dismissLabel = stringResource(R.string.nc_common_dismiss)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics {
+                this.paneTitle = paneTitle
+                isTraversalGroup = true
+                dismiss(label = dismissLabel) {
+                    close()
+                    true
+                }
+            }
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

@@ -95,6 +95,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -773,13 +774,19 @@ class ChatActivity :
                     .windowInsetsTopHeight(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                     .background(MaterialTheme.colorScheme.surface)
             )
-            ChatScreenContent(isEdgeToEdge = isEdgeToEdge)
+            // While the context menu covers a message, TalkBack must only reach the menu, not the chat behind it.
+            val hiddenFromAccessibility = if (messageBoundsRegistry.coveredMessageId != null) {
+                Modifier.clearAndSetSemantics { }
+            } else {
+                Modifier
+            }
+            ChatScreenContent(isEdgeToEdge = isEdgeToEdge, modifier = hiddenFromAccessibility)
             MessageContextMenuContent()
         }
     }
 
     @Composable
-    private fun ChatScreenContent(isEdgeToEdge: Boolean) {
+    private fun ChatScreenContent(isEdgeToEdge: Boolean, modifier: Modifier = Modifier) {
         val bannerMargin = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp)
         // the chat scrolls on behind the message input and the navigation bar, the input keeps clear of the bottom
         // insets itself
@@ -796,7 +803,7 @@ class ChatActivity :
         val backdropState = rememberBackdropState()
         val hasCall by chatViewModel.hasCall.collectAsStateWithLifecycle(false)
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .then(
                     if (isEdgeToEdge) {
