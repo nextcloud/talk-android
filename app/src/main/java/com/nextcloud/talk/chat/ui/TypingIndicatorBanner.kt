@@ -14,16 +14,20 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -40,6 +44,13 @@ private const val MAX_NAME_LENGTH = 14
 private const val ANIMATION_DURATION_MS = 200
 private const val MAX_NAMED_PARTICIPANTS = 3
 private const val FOUR_PARTICIPANTS = 4
+
+/**
+ * How far the chat's floating controls (the "new messages" popup and the scroll-to-newest button) are lifted while
+ * the typing indicator is shown. The label is about 26dp tall (a 4dp gap to the input, 3dp above and below the 16dp
+ * text line), the popup normally sits 20dp above the input, so this leaves a 6dp gap between them.
+ */
+val TypingIndicatorFloatingControlsLift = 12.dp
 
 private data class TypingStrings(
     val isTyping: String,
@@ -59,22 +70,28 @@ fun TypingIndicatorBanner(names: List<String>, modifier: Modifier = Modifier) {
         typingXOthers = stringResource(R.string.typing_x_others)
     )
 
-    val text = remember(names, strings) {
-        buildTypingAnnotatedString(names, strings)
+    // the last names stay while it slides out, so it leaves as it came instead of shrinking to an empty label first
+    var shownNames by remember { mutableStateOf(names) }
+    if (names.isNotEmpty()) shownNames = names
+    val text = remember(shownNames, strings) {
+        buildTypingAnnotatedString(shownNames, strings)
     }
 
     AnimatedVisibility(
         visible = names.isNotEmpty(),
-        modifier = modifier,
+        // it slides in from its bottom edge, it must not be drawn over what lies below it
+        modifier = modifier.clipToBounds(),
         enter = slideInVertically(tween(ANIMATION_DURATION_MS)) { it },
         exit = slideOutVertically(tween(ANIMATION_DURATION_MS)) { it }
     ) {
         Text(
             text = text,
+            // keep TypingIndicatorFloatingControlsLift and the bottom padding of the list in ChatView in step
+            // when changing these sizes
             modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 16.dp, vertical = 1.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(percent = 50))
+                .padding(horizontal = 12.dp, vertical = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,

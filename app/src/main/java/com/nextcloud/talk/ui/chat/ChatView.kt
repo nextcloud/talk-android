@@ -8,6 +8,7 @@
 package com.nextcloud.talk.ui.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -102,7 +103,10 @@ private const val PREVIEW_SAMPLE_CHAT_COUNT = 50
 private const val PREVIEW_UNREAD_MARKER_OFFSET = 15
 
 private const val NO_COLLECTION_INFO_COUNT = 1
-private val listBottomPadding = 20.dp
+private const val FLOATING_CONTROLS_LIFT_ANIMATION_MS = 200
+
+// leaves room for a single-line typing indicator (TypingIndicatorBanner) below the newest message
+private val listBottomPadding = 30.dp
 
 private data class QuoteHighlightEvent(val messageId: Int, val nonce: Long)
 
@@ -119,7 +123,10 @@ data class ChatViewState(
     val markedAsUnreadByUser: Boolean = false,
     val downloadingFileState: List<String> = listOf(),
     val stickyHeaderTopOffset: Dp = 0.dp,
-    val selectedMessageIds: Set<Int> = emptySet()
+    val selectedMessageIds: Set<Int> = emptySet(),
+    // lifts the "new messages" popup and the scroll-to-newest button above what is shown over the end of the list,
+    // such as the typing indicator; the list itself does not move
+    val floatingControlsLift: Dp = 0.dp
 )
 
 data class ChatViewCallbacks(
@@ -391,6 +398,11 @@ fun ChatView(
         onSeen = { callbacks.onNewestMessageSeen?.invoke(it) }
     )
 
+    val floatingControlsLift by animateDpAsState(
+        targetValue = state.floatingControlsLift,
+        animationSpec = tween(FLOATING_CONTROLS_LIFT_ANIMATION_MS),
+        label = "floatingControlsLift"
+    )
     val stickyDateHeaderAlpha by animateFloatAsState(
         targetValue = if (stickyDateHeader && stickyDateHeaderText.isNotEmpty()) 1f else 0f,
         animationSpec = tween(durationMillis = if (stickyDateHeader) 500 else 1000),
@@ -536,7 +548,7 @@ fun ChatView(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .offset { IntOffset(0, -bottomOverlayHeightPx()) }
-                    .padding(bottom = 20.dp)
+                    .padding(bottom = 20.dp + floatingControlsLift)
             )
         }
 
@@ -546,7 +558,7 @@ fun ChatView(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, -bottomOverlayHeightPx()) }
-                .padding(end = 16.dp, bottom = 24.dp),
+                .padding(end = 16.dp, bottom = 24.dp + floatingControlsLift),
             enter = fadeIn() + scaleIn(),
             exit = fadeOut() + scaleOut()
         ) {

@@ -150,6 +150,7 @@ import com.nextcloud.talk.chat.ui.RecentThreadMenuItem
 import com.nextcloud.talk.chat.ui.ShowReactionsModalBottomSheet
 import com.nextcloud.talk.chat.ui.TempMessageActionsBottomSheet
 import com.nextcloud.talk.chat.ui.TypingIndicatorBanner
+import com.nextcloud.talk.chat.ui.TypingIndicatorFloatingControlsLift
 import com.nextcloud.talk.chat.ui.backdropSource
 import com.nextcloud.talk.chat.ui.buildMessageActionsState
 import com.nextcloud.talk.chat.ui.rememberBackdropState
@@ -1227,7 +1228,12 @@ class ChatActivity :
                         hasChatPermission = participantPermissions?.hasChatPermission() == true,
                         downloadingFileState = downloadingFileState.value,
                         stickyHeaderTopOffset = overflowHeightDp,
-                        selectedMessageIds = selectedMessageIds
+                        selectedMessageIds = selectedMessageIds,
+                        floatingControlsLift = if (isTypingIndicatorVisible && typingParticipantNames.isNotEmpty()) {
+                            TypingIndicatorFloatingControlsLift
+                        } else {
+                            0.dp
+                        }
                     ),
                     callbacks = ChatViewCallbacks(
                         onLoadMore = { messageId, direction -> loadMoreMessages(messageId, direction) },
