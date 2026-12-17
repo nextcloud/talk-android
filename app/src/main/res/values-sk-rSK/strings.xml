@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Obrazovka prichádzajúceho hovoru nad uzamknutou obrazovkou nie je povolená. Povoľte to, aby sa prichádzajúce hovory zobrazovali na uzamknutej obrazovke!</string>
     <string name="full_screen_intent_permission_title">Zobrazovať prichádzajúci hovor nad uzamknutou obrazovkou</string>
     <string name="gplay_available_no">Služby Google Play nie sú k dispozícii. Upozornenia nie sú podporované</string>
+    <string name="group_none">Bez zoskupovania</string>
     <string name="hint_edited_message">(editované)</string>
     <string name="internal_note">Interná poznámka</string>
     <string name="invisible">Neviditeľný</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Dať ruku dole</string>
     <string name="media_message_content_description">Ukážka súboru</string>
     <string name="media_message_content_play">Prehrať mediálny súbor</string>
+    <string name="meetings">Stretnutia</string>
     <string name="mention_open_chat_with">Otvoriť chat s používateľom %1$s</string>
     <string name="mentioned">Spomenutý/á</string>
     <string name="menu_item_sort_by_date_newest_first">Najnovšie prvé</string>
@@ -765,7 +767,10 @@
     <string name="reaction_add_failed">Nepodarilo sa pridať reakciu</string>
     <string name="reaction_delete_failed">Nepodarilo sa odstrániť reakciu</string>
     <string name="reaction_forbidden">V tejto konverzácii nemáte povolenie pridávať ani odstraňovať reakcie</string>
+    <string name="reactions_load_failed">Nepodarilo sa načítať reakcie</string>
+    <string name="reactions_remove">Odstrániť reakciu</string>
     <string name="reactions_tab_all">Všetko</string>
+    <string name="reactions_tap_to_remove">Ťuknutím odstránite</string>
     <string name="reactions_you">Vy</string>
     <string name="read_storage_no_permission">Zdieľanie súborov z úložiska nie je možné bez oprávnenia</string>
     <string name="recent_threads">Nedávne vlákna</string>
@@ -820,6 +825,8 @@
     <string name="show_all_threads">Zobraziť všetky vlákna</string>
     <string name="show_banned_participants">Zobraziť zabanovaných účastníkov</string>
     <string name="silent_message_hint">Tichá správa</string>
+    <string name="sort_alphabetically">Abecedne</string>
+    <string name="sort_conversations">Zoradiť konverzácie</string>
     <string name="starred">Obľúbené</string>
     <string name="startCallForbidden">Nemáte oprávnenie začať hovor</string>
     <string name="start_thread">Vytvoriť vlákno</string>
@@ -931,6 +938,12 @@
         <item quantity="few">%d hlasy</item>
         <item quantity="many">%d hlasov</item>
         <item quantity="other">%d hlasov</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reakcia</item>
+        <item quantity="few">%1$s, %2$d reakcie</item>
+        <item quantity="many">%1$s, %2$d reakcie</item>
+        <item quantity="other">%1$s, %2$d reakcií</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d konverzácia s neprečítanými správami</item>

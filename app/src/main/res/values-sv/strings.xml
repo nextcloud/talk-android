@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Behörighet att visa inkommande samtalsskärm över låsskärmen är inte beviljad. Bevilja detta så att inkommande samtal visas på låsskärmen!</string>
     <string name="full_screen_intent_permission_title">Visa inkommande samtal över låsskärmen</string>
     <string name="gplay_available_no">Google Play-tjänster är inte tillgängliga. Aviseringar stöds inte</string>
+    <string name="group_none">Ingen gruppering</string>
     <string name="hint_edited_message">(redigerad)</string>
     <string name="internal_note">Intern anteckning</string>
     <string name="invisible">Osynlig</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Ta ner handen</string>
     <string name="media_message_content_description">Förhandsvisa fil</string>
     <string name="media_message_content_play">Spela upp mediefil</string>
+    <string name="meetings">Möten</string>
     <string name="mention_open_chat_with">Öppna chatt med %1$s</string>
     <string name="mentioned">Omnämnd</string>
     <string name="menu_item_sort_by_date_newest_first">Nyast först</string>
@@ -820,6 +822,8 @@
     <string name="show_all_threads">Visa alla trådar</string>
     <string name="show_banned_participants">Visa blockerade deltagare</string>
     <string name="silent_message_hint">Tyst meddelande</string>
+    <string name="sort_alphabetically">Alfabetiskt</string>
+    <string name="sort_conversations">Sortera konversationer</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Du får inte starta ett samtal</string>
     <string name="start_thread">Skapa en tråd</string>

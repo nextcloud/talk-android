@@ -565,6 +565,7 @@
     <string name="shared_items_recording">Samtaleopptak</string>
     <string name="shared_items_voice">Svarer</string>
     <string name="show_banned_participants">Vis utestengte deltakere</string>
+    <string name="sort_alphabetically">Alfabetisk</string>
     <string name="starred">Favoritt</string>
     <string name="startCallForbidden">Du har ikke lov til å starte et anrop</string>
     <string name="status_message">Statusmelding</string>

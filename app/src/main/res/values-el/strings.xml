@@ -477,6 +477,7 @@
     <string name="shared_items_other">Άλλο</string>
     <string name="shared_items_poll">Δημοσκόπηση</string>
     <string name="shared_items_voice">Ομιλία</string>
+    <string name="sort_alphabetically">Αλφαβητικά</string>
     <string name="starred">Αγαπημένο</string>
     <string name="start_thread">Δημιουργία συζήτησης</string>
     <string name="status_message">Μήνυμα κατάστασης</string>

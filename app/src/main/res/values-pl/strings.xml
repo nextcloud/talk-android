@@ -92,6 +92,7 @@
     <string name="lower_hand">Opuścić rękę</string>
     <string name="media_message_content_description">Podgląd pliku</string>
     <string name="media_message_content_play">Odtwórz plik multimedialny</string>
+    <string name="meetings">Spotkania</string>
     <string name="mention_open_chat_with">Otwórz czat z %1$s</string>
     <string name="mentioned">Wspomniany</string>
     <string name="menu_item_sort_by_date_newest_first">Od najnowszych</string>
@@ -680,6 +681,8 @@
     <string name="shared_items_voice">Połączenie głosowe</string>
     <string name="show_banned_participants">Pokaż zablokowanych uczestników</string>
     <string name="silent_message_hint">Cicha wiadomość</string>
+    <string name="sort_alphabetically">Alfabetycznie</string>
+    <string name="sort_conversations">Sortuj rozmowy</string>
     <string name="starred">Ulubione</string>
     <string name="startCallForbidden">Nie możesz rozpocząć połączenia</string>
     <string name="start_thread">Utwórz wątek</string>

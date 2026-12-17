@@ -483,6 +483,7 @@
     <string name="shared_items_poll">투표</string>
     <string name="shared_items_recording">통화 녹음</string>
     <string name="shared_items_voice">음성 번호</string>
+    <string name="sort_alphabetically">가나다순</string>
     <string name="starred">즐겨찾기</string>
     <string name="startCallForbidden">통화를 시작하도록 허가되지 않았습니다.</string>
     <string name="status_message">상태 메시지</string>

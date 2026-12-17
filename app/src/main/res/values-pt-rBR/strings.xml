@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">A exibição de chamadas recebidas na tela de bloqueio não está habilitada. Por favor, habilite essa função para que as chamadas recebidas apareçam na tela de bloqueio!</string>
     <string name="full_screen_intent_permission_title">Exibir chamadas de entrada em cima da tela de bloqueio</string>
     <string name="gplay_available_no">Os serviços do Google Play não estão disponíveis. Notificações não são suportadas</string>
+    <string name="group_none">Sem agrupamento</string>
     <string name="hint_edited_message">(editado)</string>
     <string name="internal_note">Nota interna</string>
     <string name="invisible">Invisível</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Baixar mão</string>
     <string name="media_message_content_description">Visualização do arquivo</string>
     <string name="media_message_content_play">Reproduzir arquivo de mídia</string>
+    <string name="meetings">Reuniões</string>
     <string name="mention_open_chat_with">Abrir bate-papo com %1$s</string>
     <string name="mentioned">Mencionado</string>
     <string name="menu_item_sort_by_date_newest_first">Mais novo primeiro</string>
@@ -814,6 +816,8 @@
     <string name="show_all_threads">Mostrar todos os fios</string>
     <string name="show_banned_participants">Mostrar participantes banidos</string>
     <string name="silent_message_hint">Mensagem silenciosa</string>
+    <string name="sort_alphabetically">Alfabeticamente</string>
+    <string name="sort_conversations">Ordenar conversas</string>
     <string name="starred">Favorito</string>
     <string name="startCallForbidden">Você não tem permissão para iniciar uma chamada</string>
     <string name="start_thread">Criar um fio</string>

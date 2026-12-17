@@ -464,6 +464,7 @@
     <string name="shared_items_other">Muu</string>
     <string name="shared_items_poll">Kysely</string>
     <string name="shared_items_voice">Ääni</string>
+    <string name="sort_alphabetically">Aakkosjärjestys</string>
     <string name="starred">Suosikki</string>
     <string name="startCallForbidden">Sinulla ei ole oikeutta aloittaa puhelua</string>
     <string name="status_message">Tilaviesti</string>

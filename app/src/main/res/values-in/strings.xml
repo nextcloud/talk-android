@@ -95,6 +95,7 @@
     <string name="lower_hand">Turunkan tangan</string>
     <string name="media_message_content_description">Pratinjau berkas</string>
     <string name="media_message_content_play">Putar berkas media</string>
+    <string name="meetings">Rapat</string>
     <string name="mention_open_chat_with">Buka obrolan dengan %1$s</string>
     <string name="mentioned">Disebut</string>
     <string name="menu_item_sort_by_date_newest_first">Terbaru</string>
@@ -798,6 +799,8 @@
     <string name="shared_items_voice">Suara</string>
     <string name="show_banned_participants">Tampilkan peserta yang diblokir</string>
     <string name="silent_message_hint">Pesan tanpa notifikasi</string>
+    <string name="sort_alphabetically">Secara alfabet</string>
+    <string name="sort_conversations">Urutkan percakapan</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Anda tidak diizinkan memulai panggilan</string>
     <string name="start_thread">Buat utas</string>

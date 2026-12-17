@@ -83,6 +83,7 @@
     <string name="lock_conversation">سۆھبەتنى قۇلۇپلاڭ</string>
     <string name="lock_symbol">قۇلۇپ بەلگىسى</string>
     <string name="lower_hand">تۆۋەن قول</string>
+    <string name="meetings">يىغىنلار</string>
     <string name="mentioned">تىلغا ئېلىنغان</string>
     <string name="menu_item_sort_by_date_newest_first">ئەڭ يېڭى</string>
     <string name="menu_item_sort_by_date_oldest_first">ئەڭ كونا</string>
@@ -626,6 +627,7 @@
     <string name="shared_items_recording">چاقىرىش خاتىرىسى</string>
     <string name="shared_items_voice">ئاۋاز</string>
     <string name="show_banned_participants">چەكلەنگەن قاتناشقۇچىلارنى كۆرسىتىش</string>
+    <string name="sort_alphabetically">ئېلىپبە شەكلىدە</string>
     <string name="starred">ئامراق</string>
     <string name="startCallForbidden">سىزنىڭ تېلېفوننى باشلىشىڭىزغا رۇخسەت قىلىنمايدۇ</string>
     <string name="start_thread">بىر يىپ قۇر</string>

@@ -83,6 +83,7 @@
     <string name="lock_conversation">Заблокувати розмову</string>
     <string name="lock_symbol">Символ блокування</string>
     <string name="lower_hand">Опустити руку</string>
+    <string name="meetings">Зустрічі</string>
     <string name="mentioned">Згадані</string>
     <string name="menu_item_sort_by_date_newest_first">Новіші спочатку</string>
     <string name="menu_item_sort_by_date_oldest_first">Старіші спочатку</string>
@@ -623,6 +624,7 @@
     <string name="shared_items_recording">Запис розмови</string>
     <string name="shared_items_voice">Голос</string>
     <string name="show_banned_participants">Показати заборонених учасників</string>
+    <string name="sort_alphabetically">Назва</string>
     <string name="starred">Із зірочкою</string>
     <string name="startCallForbidden">Ви не маєте права починати розмову</string>
     <string name="start_thread">Створіть тему</string>
