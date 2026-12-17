@@ -57,6 +57,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,9 +107,12 @@ import com.nextcloud.talk.R
 import com.nextcloud.talk.ui.theme.protectEmojiPickerScrollGesture
 import com.nextcloud.talk.ui.theme.themeEmojiPickerCategoryTabs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import kotlin.math.roundToInt
 
 private const val MAX_RECENTS = 8
@@ -183,6 +187,9 @@ data class MessageMenuReactions(val selfReactions: Set<String>, val onEmojiClick
  * it and the menu below it fit on the screen. The finger that opened the menu with a long press can be dragged
  * onto an emoji or an entry and lifted there to pick it, see [MessageContextMenuTracker].
  *
+ * The menu closes when [isOpen] turns false or when it asks for that itself with [onDismiss], which it calls at once.
+ * It then animates back to the row and calls [onClosed] at the end; the caller keeps composing it until then.
+ *
  * Must fill the whole window: the bounds from [boundsRegistry] are in root coordinates and placed as they are.
  */
 @Suppress("LongParameterList", "LongMethod")
@@ -195,6 +202,8 @@ fun MessageContextMenu(
     reactions: MessageMenuReactions?,
     entries: List<MessageMenuEntry>,
     onDismiss: () -> Unit,
+    isOpen: Boolean = true,
+    onClosed: () -> Unit = {},
     header: (@Composable () -> Unit)? = null,
     messageContent: @Composable () -> Unit
 ) {
@@ -202,76 +211,61 @@ fun MessageContextMenu(
     val haptic = LocalHapticFeedback.current
     val keyboard = LocalSoftwareKeyboardController.current
     val isPreview = LocalInspectionMode.current
-    val progress = remember(messageId) { Animatable(if (isPreview) 1f else 0f) }
-    var anchor by remember(messageId) { mutableStateOf<Rect?>(null) }
-    var isAnchorResolved by remember(messageId) { mutableStateOf(isPreview) }
-    var isClosing by remember(messageId) { mutableStateOf(false) }
+    val state = remember(messageId) { MenuState(messageId, tracker, boundsRegistry, scope, isPreview) }
+    state.onDismiss = onDismiss
+    state.onClosed = onClosed
     var showEmojiPicker by rememberSaveable(messageId) { mutableStateOf(false) }
 
     LaunchedEffect(messageId) {
         keyboard?.hide()
-        // After a recreation the rows are laid out a few frames after the menu is composed.
-        var frames = 0
-        while (anchor == null && frames < ANCHOR_LOOKUP_FRAMES) {
-            anchor = boundsRegistry.boundsInRoot(messageId)
-            if (anchor == null) withFrameNanos { }
-            frames++
-        }
-        isAnchorResolved = true
-        tracker.isMenuShown = true
-        tracker.startDrag()
-        progress.animateTo(1f, tween(ANIMATION_MILLIS))
+        state.open()
     }
 
     LaunchedEffect(tracker.hoveredKey) {
         if (tracker.hoveredKey != null) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
 
-    val close: () -> Unit = {
-        if (!isClosing) {
-            isClosing = true
-            tracker.isMenuShown = false
-            tracker.cancelDrag()
-            scope.launch {
-                boundsRegistry.boundsInRoot(messageId)?.let { anchor = it }
-                progress.animateTo(0f, tween(ANIMATION_MILLIS))
-                onDismiss()
-            }
-        }
+    val close: () -> Unit = { state.close() }
+    LaunchedEffect(isOpen) {
+        if (!isOpen) state.close()
+    }
+    // An entry that opened another screen stops this one before the animation ends: it is not finished later.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (state.isClosing) state.finishClosing()
     }
     // Entries and emojis stay on screen while the menu animates out, but must not act a second time then.
     val pick: (MessageMenuEntry) -> Unit = { entry ->
-        if (!isClosing) {
+        if (!state.isClosing) {
             entry.onClick()
-            if (!entry.keepsMenuOpen) close()
+            if (!entry.keepsMenuOpen) state.close()
         }
     }
     val react: (String) -> Unit = { emoji ->
-        if (!isClosing) {
+        if (!state.isClosing) {
             reactions?.onEmojiClick?.invoke(emoji)
-            close()
+            state.close()
         }
     }
 
     BackHandler(onBack = close)
-    DisposableEffect(tracker) {
-        onDispose { tracker.isMenuShown = false }
+    DisposableEffect(state) {
+        onDispose { state.dispose() }
     }
 
-    if (!isAnchorResolved) return
+    if (!state.isAnchorResolved) return
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = progress.value }
+                .graphicsLayer { alpha = state.progress.value }
                 .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
                 .pointerInput(Unit) { consumeGestures(onTap = close) }
         )
         MessageContextMenuLayout(
-            anchor = anchor,
+            anchor = state.anchor,
             incoming = incoming,
-            progress = { progress.value },
+            progress = { state.progress.value },
             reactionBar = {
                 if (reactions != null) {
                     ReactionBar(
@@ -310,6 +304,76 @@ fun MessageContextMenu(
 }
 
 /** Consumes every gesture before the content below can react to it, and calls [onTap] when one ends. */
+/**
+ * Opens and closes one message context menu: the move of the copy between the row and its place in the menu, and
+ * what the chat and the tracker are told meanwhile.
+ */
+@Stable
+private class MenuState(
+    private val messageId: Int,
+    private val tracker: MessageContextMenuTracker,
+    private val boundsRegistry: MessageBoundsRegistry,
+    private val scope: CoroutineScope,
+    isPreview: Boolean
+) {
+    val progress = Animatable(if (isPreview) 1f else 0f)
+    var anchor by mutableStateOf<Rect?>(null)
+        private set
+    var isAnchorResolved by mutableStateOf(isPreview)
+        private set
+    var isClosing by mutableStateOf(false)
+        private set
+    private var isClosed = false
+    var onDismiss: () -> Unit = {}
+    var onClosed: () -> Unit = {}
+
+    suspend fun open() {
+        // After a recreation the rows are laid out a few frames after the menu is composed.
+        var frames = 0
+        while (anchor == null && frames < ANCHOR_LOOKUP_FRAMES) {
+            anchor = boundsRegistry.boundsInRoot(messageId)
+            if (anchor == null) withFrameNanos { }
+            frames++
+        }
+        isAnchorResolved = true
+        // Composed in the same frame as the copy of the row, so the row never blinks.
+        boundsRegistry.coveredMessageId = messageId
+        tracker.isMenuShown = true
+        tracker.startDrag()
+        progress.animateTo(1f, tween(ANIMATION_MILLIS))
+    }
+
+    fun close() {
+        if (isClosing) return
+        isClosing = true
+        tracker.isMenuShown = false
+        tracker.cancelDrag()
+        // Told at once, so that a recreated screen does not open the menu again.
+        onDismiss()
+        scope.launch {
+            boundsRegistry.boundsInRoot(messageId)?.let { anchor = it }
+            progress.animateTo(0f, tween(ANIMATION_MILLIS))
+            finishClosing()
+        }
+    }
+
+    fun finishClosing() {
+        if (isClosed) return
+        isClosed = true
+        uncover()
+        onClosed()
+    }
+
+    fun dispose() {
+        tracker.isMenuShown = false
+        uncover()
+    }
+
+    private fun uncover() {
+        if (boundsRegistry.coveredMessageId == messageId) boundsRegistry.coveredMessageId = null
+    }
+}
+
 private suspend fun PointerInputScope.consumeGestures(onTap: () -> Unit) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()

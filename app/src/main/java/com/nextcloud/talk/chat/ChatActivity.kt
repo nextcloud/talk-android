@@ -1218,7 +1218,6 @@ class ChatActivity :
                     overflowContainerHeightPx.intValue.toDp()
                 }
                 val selectedMessageIds by chatViewModel.messageSelection.ids.collectAsStateWithLifecycle()
-                val contextMenuMessageId by chatViewModel.messageActionsMessageId.collectAsStateWithLifecycle()
                 ChatView(
                     state = ChatViewState(
                         chatItems = uiState.items,
@@ -1237,7 +1236,7 @@ class ChatActivity :
                         } else {
                             0.dp
                         },
-                        contextMenuMessageId = contextMenuMessageId?.toInt()
+                        contextMenuMessageId = messageBoundsRegistry.coveredMessageId
                     ),
                     callbacks = ChatViewCallbacks(
                         onLoadMore = { messageId, direction -> loadMoreMessages(messageId, direction) },
@@ -1320,16 +1319,20 @@ class ChatActivity :
     @Composable
     private fun MessageContextMenuContent() {
         val messageActionsMessageId by chatViewModel.messageActionsMessageId.collectAsStateWithLifecycle()
-        val messageActionsMessage by produceState<ChatMessage?>(null, messageActionsMessageId) {
-            value = messageActionsMessageId?.let { id -> chatViewModel.getMessageById(id).first() }
+        // Kept after the ViewModel let go of it, so that the menu can animate out.
+        var shownMessage by remember { mutableStateOf<ChatMessage?>(null) }
+        LaunchedEffect(messageActionsMessageId) {
+            messageActionsMessageId?.let { id -> shownMessage = chatViewModel.getMessageById(id).first() }
         }
         val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
         val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
         val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle()
-        val msg = messageActionsMessage ?: return
+        val msg = shownMessage ?: return
         val messageId = msg.jsonMessageId
+        val isOpen = messageActionsMessageId == messageId.toLong()
         val chatItem = uiState.items.firstOrNull { it.containsMessage(messageId) }
         val dismiss = { chatViewModel.dismissMessageActions() }
+        val closed = { if (shownMessage?.jsonMessageId == messageId) shownMessage = null }
         val messageContent: @Composable () -> Unit = {
             ChatMessageLocals { MessageContextMenuMessage(chatItem, uiState.isOneToOneConversation) }
         }
@@ -1352,6 +1355,8 @@ class ChatActivity :
                     onCopy = { copyMessage(msg) }
                 ),
                 onDismiss = dismiss,
+                isOpen = isOpen,
+                onClosed = closed,
                 messageContent = messageContent
             )
         } else if (participantPermissions != null && ::spreedCapabilities.isInitialized) {
@@ -1366,6 +1371,8 @@ class ChatActivity :
                 tracker = messageContextMenuTracker,
                 boundsRegistry = messageBoundsRegistry,
                 onDismiss = dismiss,
+                isOpen = isOpen,
+                onClosed = closed,
                 messageContent = messageContent
             )
         }

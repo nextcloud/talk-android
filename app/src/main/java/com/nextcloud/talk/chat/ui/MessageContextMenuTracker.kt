@@ -7,6 +7,7 @@
 
 package com.nextcloud.talk.chat.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -51,6 +52,10 @@ class MessageContextMenuTracker {
     private val targets = mutableListOf<Target>()
     internal var screenCoordinates: LayoutCoordinates? = null
     private var pressedPosition: Offset? = null
+    private var downPosition: Offset? = null
+    private var downUptimeMillis = 0L
+    private var movedUptimeMillis: Long? = null
+    private var longPressTimeoutMillis = 0L
     private var dragStart: Offset? = null
     private var isDragging = false
     private var isPastTouchSlop = false
@@ -73,9 +78,14 @@ class MessageContextMenuTracker {
     internal val dragPosition: Offset?
         get() = pressedPosition.takeIf { isDraggingOverMenu }
 
-    /** Continues the gesture that is still pressed, if any, as a drag over the menu. */
+    /**
+     * Continues the gesture that is still pressed as a drag over the menu, if it is the long press that opened it. A
+     * finger put down after the menu was opened by a tap, or one that moved before the long press, is left alone.
+     */
     fun startDrag() {
         val position = pressedPosition ?: return
+        val stillUntil = movedUptimeMillis ?: SystemClock.uptimeMillis()
+        if (stillUntil - downUptimeMillis < longPressTimeoutMillis) return
         isDragging = true
         isPastTouchSlop = false
         dragStart = position
@@ -111,13 +121,25 @@ class MessageContextMenuTracker {
     internal fun toRoot(position: Offset): Offset =
         screenCoordinates?.takeIf { it.isAttached }?.localToRoot(position) ?: position
 
-    internal fun onPointerDown(position: Offset) {
+    internal fun onPointerDown(position: Offset, uptimeMillis: Long, longPressTimeoutMillis: Long) {
+        pressedPosition = position
+        downPosition = position
+        downUptimeMillis = uptimeMillis
+        movedUptimeMillis = null
+        this.longPressTimeoutMillis = longPressTimeoutMillis
+    }
+
+    internal fun onPointerPosition(position: Offset) {
         pressedPosition = position
     }
 
     /** @return true while the gesture drags over the menu: the event must not reach the content below then. */
-    internal fun onPointerMove(position: Offset, touchSlop: Float): Boolean {
+    internal fun onPointerMove(position: Offset, uptimeMillis: Long, touchSlop: Float): Boolean {
         pressedPosition = position
+        val down = downPosition
+        if (movedUptimeMillis == null && down != null && (position - down).getDistance() > touchSlop) {
+            movedUptimeMillis = uptimeMillis
+        }
         if (!isDragging) return false
         val start = dragStart ?: position
         // Targets moved under the resting finger by the opening menu must not be picked without a move.
@@ -178,7 +200,7 @@ fun Modifier.messageContextMenuTracking(tracker: MessageContextMenuTracker): Mod
                 try {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val downPosition = tracker.toRoot(down.position)
-                    tracker.onPointerDown(downPosition)
+                    tracker.onPointerDown(downPosition, down.uptimeMillis, viewConfiguration.longPressTimeoutMillis)
                     if (tracker.canRestartDrag(downPosition)) {
                         // A tap stays a tap, a moving finger drags over the menu.
                         val isReleased = awaitReleaseOrMove(down.id, downPosition, tracker, viewConfiguration.touchSlop)
@@ -189,7 +211,8 @@ fun Modifier.messageContextMenuTracking(tracker: MessageContextMenuTracker): Mod
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (change.pressed) {
-                            if (tracker.onPointerMove(tracker.toRoot(change.position), viewConfiguration.touchSlop)) {
+                            val position = tracker.toRoot(change.position)
+                            if (tracker.onPointerMove(position, change.uptimeMillis, viewConfiguration.touchSlop)) {
                                 event.changes.forEach { it.consume() }
                             }
                         } else {
@@ -219,7 +242,7 @@ private suspend fun AwaitPointerEventScope.awaitReleaseOrMove(
             isReleased = true
         } else {
             position = tracker.toRoot(change.position)
-            tracker.onPointerDown(position)
+            tracker.onPointerPosition(position)
         }
     }
     return isReleased
@@ -232,6 +255,9 @@ class MessageBoundsRegistry {
     }
 
     private val coordinates = mutableMapOf<Int, LayoutCoordinates>()
+
+    /** The message whose row the context menu covers with its copy: the chat hides that row meanwhile. */
+    var coveredMessageId by mutableStateOf<Int?>(null)
 
     /** Unclipped bounds of the row showing [messageId] in root coordinates, or null if it is not laid out. */
     fun boundsInRoot(messageId: Int): Rect? =

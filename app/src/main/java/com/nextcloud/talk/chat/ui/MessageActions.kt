@@ -250,6 +250,8 @@ fun MessageActionsContextMenu(
     tracker: MessageContextMenuTracker,
     boundsRegistry: MessageBoundsRegistry,
     onDismiss: () -> Unit,
+    isOpen: Boolean = true,
+    onClosed: () -> Unit = {},
     messageContent: @Composable () -> Unit
 ) {
     var showDeleteConfirmation by remember { mutableStateOf(false) }
@@ -266,6 +268,8 @@ fun MessageActionsContextMenu(
         },
         entries = messageMenuEntries(actionsState, callbacks, onDeleteRequest = { showDeleteConfirmation = true }),
         onDismiss = onDismiss,
+        isOpen = isOpen,
+        onClosed = onClosed,
         header = if (actionsState.showEditInfo) {
             { EditedInfo(editedBy = actionsState.lastEditedBy, editedAt = actionsState.lastEditedAt) }
         } else {
