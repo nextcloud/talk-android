@@ -235,7 +235,7 @@ fun MediaMessage(
     }
     val hasCaption = captionText != null
     val mediaInset = 4.dp
-    val rounding = LocalGroupedCornerRounding.current()
+    val rounding = LocalUngroupedFraction.current()
     val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding) {
         shape(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding)
     }
@@ -503,7 +503,7 @@ fun UploadingMediaMessage(
     val isVideo = typeContent.mimeType?.startsWith(Mimetype.VIDEO_PREFIX) == true
 
     val mediaInset = 4.dp
-    val rounding = LocalGroupedCornerRounding.current()
+    val rounding = LocalUngroupedFraction.current()
     val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding) {
         shape(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding)
     }

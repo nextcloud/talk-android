@@ -59,16 +59,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -105,6 +108,7 @@ import com.nextcloud.talk.utils.TextMatchers
 import java.time.LocalDate
 import coil.request.ImageRequest
 import com.nextcloud.talk.ui.withAuthHeader
+import kotlin.math.roundToInt
 
 private val regularTextSize = 16.sp
 private val timeTextSize = 12.sp
@@ -142,10 +146,11 @@ internal val LocalShowThreadButton = compositionLocalOf { true }
 internal val LocalAvatarClickHandler = compositionLocalOf<(Int) -> Unit> { {} }
 
 /**
- * How far the corners of a bubble on the side of its group are rounded like those of a single message, from 0 to 1.
- * The message context menu animates its copy of the message to round corners with it.
+ * How far a message in a group is shown like a single one, from 0 to 1: the corners of its bubble on the side of its
+ * group are rounded, and in a group chat its sender is shown, in a color that can be read on the dimmed chat. The
+ * message context menu animates its copy of the message with it, so that it is clear whose message it is.
  */
-internal val LocalGroupedCornerRounding = compositionLocalOf<() -> Float> { { 0f } }
+internal val LocalUngroupedFraction = compositionLocalOf<() -> Float> { { 0f } }
 
 /** Told where the bubble of a message is placed: the message context menu aligns its popups with it. */
 internal val LocalMessageBubblePlaced = compositionLocalOf<((LayoutCoordinates) -> Unit)?> { null }
@@ -153,7 +158,7 @@ internal val LocalMessageBubblePlaced = compositionLocalOf<((LayoutCoordinates) 
 /** Most lines the text of a message shows before it is ellipsized, e.g. in the message context menu. */
 internal val LocalMessageTextMaxLines = compositionLocalOf { Int.MAX_VALUE }
 
-/** Radius of a bubble corner that is [small] while [isGrouped], see [LocalGroupedCornerRounding]. */
+/** Radius of a bubble corner that is [small] while [isGrouped], see [LocalUngroupedFraction]. */
 internal fun groupedCornerRadius(isGrouped: Boolean, small: Dp, big: Dp, rounding: Float): Dp =
     if (isGrouped) lerp(small, big, rounding) else big
 
@@ -259,7 +264,7 @@ fun MessageScaffold(
         showInlineMetadata = showInlineMetadata
     )
 
-    val rounding = LocalGroupedCornerRounding.current()
+    val rounding = LocalUngroupedFraction.current()
     val shape = remember(incoming, uiMessage.isGrouped, uiMessage.isGroupedWithNext, rounding) {
         val groupedSideTop = groupedCornerRadius(uiMessage.isGrouped, bubbleRadiusSmall, bubbleRadiusBig, rounding)
         val groupedSideBottom =
@@ -313,11 +318,18 @@ fun MessageScaffold(
     }
 }
 
+/** How far the sender of [uiMessage] is shown, see [LocalUngroupedFraction]. */
+@Composable
+private fun senderFraction(uiMessage: ChatMessageUi): Float =
+    if (uiMessage.isGrouped) LocalUngroupedFraction.current() else 1f
+
 @Composable
 private fun RowScope.MessageLeadingDecoration(uiMessage: ChatMessageUi, isOneToOneConversation: Boolean) {
     val onAvatarClick = LocalAvatarClickHandler.current
-    if (uiMessage.incoming && isOneToOneConversation && !uiMessage.isGrouped) {
+    val senderFraction = senderFraction(uiMessage)
+    if (uiMessage.incoming && isOneToOneConversation && senderFraction > 0f) {
         val avatarModifier = Modifier
+            .graphicsLayer { alpha = senderFraction }
             .size(48.dp)
             .align(Alignment.Top)
             .padding(end = 8.dp)
@@ -373,6 +385,28 @@ private fun RowScope.MessageLeadingDecoration(uiMessage: ChatMessageUi, isOneToO
     }
 }
 
+/** Name of the sender above the bubble, turning light while the message is lifted out onto the dimmed chat. */
+@Composable
+private fun SenderName(uiMessage: ChatMessageUi) {
+    val senderFraction = senderFraction(uiMessage)
+    if (senderFraction == 0f) return
+    val color = lerp(colorScheme.onSurfaceVariant, Color.White, LocalUngroupedFraction.current())
+    Text(
+        text = uiMessage.actorDisplayName,
+        fontSize = authorTextSize,
+        color = color,
+        modifier = Modifier
+            .clipToBounds()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, (placeable.height * senderFraction).roundToInt()) {
+                    placeable.placeRelativeWithLayer(0, 0) { alpha = senderFraction }
+                }
+            }
+            .padding(start = 4.dp, bottom = 2.dp)
+    )
+}
+
 @Suppress("LongParameterList")
 @Composable
 private fun MessageBubbleWithReactions(
@@ -399,13 +433,8 @@ private fun MessageBubbleWithReactions(
         isFirstMessageOfThreadInNormalChat(uiMessage, conversationThreadId)
 
     Column(horizontalAlignment = if (incoming) Alignment.Start else Alignment.End) {
-        if (incoming && isOneToOneConversation && !uiMessage.isGrouped) {
-            Text(
-                text = uiMessage.actorDisplayName,
-                fontSize = authorTextSize,
-                color = colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
-            )
+        if (incoming && isOneToOneConversation) {
+            SenderName(uiMessage)
         }
         val onBubblePlaced = LocalMessageBubblePlaced.current
         Surface(

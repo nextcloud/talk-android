@@ -109,7 +109,7 @@ import androidx.core.util.Consumer
 import androidx.emoji2.emojipicker.EmojiPickerView
 import androidx.emoji2.emojipicker.RecentEmojiProvider
 import com.nextcloud.talk.R
-import com.nextcloud.talk.ui.chat.LocalGroupedCornerRounding
+import com.nextcloud.talk.ui.chat.LocalUngroupedFraction
 import com.nextcloud.talk.ui.chat.LocalMessageBubblePlaced
 import com.nextcloud.talk.ui.chat.LocalMessageTextMaxLines
 import com.nextcloud.talk.ui.theme.protectEmojiPickerScrollGesture
@@ -306,11 +306,11 @@ fun MessageContextMenu(
                         .clearAndSetSemantics { }
                         .pointerInput(Unit) { consumeGestures(onTap = close) }
                 ) {
-                    // The copy is rounded like a single message while it is lifted out of its group, and a long
-                    // text is cut, so that the menu keeps its room.
-                    val rounding = remember(state) { { state.progress.value } }
+                    // The copy turns into a single message with its sender while it is lifted out of its group,
+                    // and a long text is cut, so that the menu keeps its room.
+                    val ungrouped = remember(state) { { state.progress.value } }
                     CompositionLocalProvider(
-                        LocalGroupedCornerRounding provides rounding,
+                        LocalUngroupedFraction provides ungrouped,
                         LocalMessageTextMaxLines provides MESSAGE_MAX_LINES,
                         LocalMessageBubblePlaced provides { bubble ->
                             val bounds = bubble.boundsInRoot()
