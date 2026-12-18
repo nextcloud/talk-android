@@ -66,7 +66,8 @@ interface ChatNetworkDataSource {
         replyTo: Int,
         sendWithoutNotification: Boolean,
         referenceId: String,
-        threadTitle: String?
+        threadTitle: String?,
+        replyToToken: String? = null
     ): ChatOverallSingleMessage
 
     suspend fun pullChatMessages(
