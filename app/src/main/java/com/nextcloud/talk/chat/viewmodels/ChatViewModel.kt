@@ -337,8 +337,7 @@ class ChatViewModel @AssistedInject constructor(
         val results: List<SearchMessageEntry> = emptyList(),
         val selectedIndex: Int = -1,
         val isLoading: Boolean = false,
-        val hasMore: Boolean = false,
-        val error: Boolean = false
+        val hasMore: Boolean = false
     ) {
         val selectedResult: SearchMessageEntry?
             get() = results.getOrNull(selectedIndex)
@@ -375,6 +374,13 @@ class ChatViewModel @AssistedInject constructor(
 
     private val _noSearchResults = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val noSearchResults: MutableSharedFlow<Unit> = _noSearchResults
+
+    // An event and not a part of the search state: an error must be reported once, not again on later state changes
+    private val _searchFailures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val searchFailures: SharedFlow<Unit> = _searchFailures
+
+    // The query whose search failed, to search it again when back online
+    private var failedSearchQuery: String? = null
 
     // Newest message list from the database, updated before the throttled rebuild of the UI items. It is the
     // source of truth for the user's own sends (temporary copy with its send status, then the accepted
@@ -949,7 +955,8 @@ class ChatViewModel @AssistedInject constructor(
     }
 
     fun onSearchQueryChanged(query: String) {
-        _searchUiState.update { it.copy(query = query, error = false) }
+        _searchUiState.update { it.copy(query = query) }
+        failedSearchQuery = null
         // A jump to a result of the previous query must not highlight it after the query changed
         searchJumpJob?.cancel()
 
@@ -961,8 +968,7 @@ class ChatViewModel @AssistedInject constructor(
                     results = emptyList(),
                     selectedIndex = -1,
                     isLoading = false,
-                    hasMore = false,
-                    error = false
+                    hasMore = false
                 )
             }
             clearMessageHighlight()
@@ -975,7 +981,7 @@ class ChatViewModel @AssistedInject constructor(
         }
         helper.cancelSearch()
         searchRequestJob?.cancel()
-        _searchUiState.update { it.copy(isLoading = true, error = false) }
+        _searchUiState.update { it.copy(isLoading = true) }
         keepHighlightOnlyIfStillMatching(query)
 
         searchRequestJob = viewModelScope.launch {
@@ -993,8 +999,7 @@ class ChatViewModel @AssistedInject constructor(
                         results = navigableResults,
                         selectedIndex = if (navigableResults.isNotEmpty()) 0 else -1,
                         isLoading = false,
-                        hasMore = result.hasMore,
-                        error = false
+                        hasMore = result.hasMore
                     )
                 }
                 if (navigableResults.isNotEmpty()) {
@@ -1006,8 +1011,21 @@ class ChatViewModel @AssistedInject constructor(
                 // Ignore cancellation; request was superseded by a newer one.
             } catch (@Suppress("Detekt.TooGenericExceptionCaught") throwable: Throwable) {
                 logger.e(TAG, "Message search failed for query \"$query\"", throwable)
-                _searchUiState.update { state -> state.copy(isLoading = false, error = true) }
+                // The results of the previous query don't belong to this one: don't navigate them
+                _searchUiState.update {
+                    it.copy(results = emptyList(), selectedIndex = -1, isLoading = false, hasMore = false)
+                }
+                failedSearchQuery = query
+                _searchFailures.tryEmit(Unit)
             }
+        }
+    }
+
+    /** Searches the current query again if its search failed, e.g. when the device is back online. */
+    fun retryFailedSearch() {
+        val query = _searchUiState.value.query
+        if (_chatMode.value == ChatMode.SEARCH_MODE && failedSearchQuery == query) {
+            onSearchQueryChanged(query)
         }
     }
 
@@ -1038,7 +1056,7 @@ class ChatViewModel @AssistedInject constructor(
         }
         val queryAtStart = _searchUiState.value.query
 
-        _searchUiState.update { it.copy(isLoading = true, error = false) }
+        _searchUiState.update { it.copy(isLoading = true) }
 
         searchRequestJob?.cancel()
         searchRequestJob = viewModelScope.launch {
@@ -1066,8 +1084,7 @@ class ChatViewModel @AssistedInject constructor(
                         results = navigableResults,
                         selectedIndex = nextIndex,
                         isLoading = false,
-                        hasMore = result.hasMore,
-                        error = false
+                        hasMore = result.hasMore
                     )
                 }
                 if (navigableResults.isNotEmpty()) {
@@ -1080,7 +1097,8 @@ class ChatViewModel @AssistedInject constructor(
                 // Ignore cancellation; request was superseded.
             } catch (@Suppress("Detekt.TooGenericExceptionCaught") throwable: Throwable) {
                 logger.e(TAG, "Failed to load more search results", throwable)
-                _searchUiState.update { state -> state.copy(isLoading = false, error = true) }
+                _searchUiState.update { it.copy(isLoading = false) }
+                _searchFailures.tryEmit(Unit)
             }
         }
     }

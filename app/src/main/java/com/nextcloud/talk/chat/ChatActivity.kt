@@ -1695,13 +1695,6 @@ class ChatActivity :
     @SuppressLint("SetTextI18n", "ResourceAsColor")
     @Suppress("LongMethod")
     private fun initObservers() {
-        data class SearchObserverState(
-            val selectedIndex: Int,
-            val resultsCount: Int,
-            val hasError: Boolean,
-            val isLoading: Boolean
-        )
-
         Log.d(TAG, "initObservers Called")
 
         lifecycleScope.launch {
@@ -1716,25 +1709,30 @@ class ChatActivity :
 
         lifecycleScope.launch {
             chatViewModel.searchUiState
-                .map {
-                    SearchObserverState(
-                        selectedIndex = it.selectedIndex,
-                        resultsCount = it.results.size,
-                        hasError = it.error,
-                        isLoading = it.isLoading
-                    )
-                }
+                .map { it.isLoading }
                 .distinctUntilChanged()
-                .collectLatest { state ->
+                .collectLatest { isLoading ->
                     val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
-                    updateSearchLoadingIndicator(
-                        isLoading = inSearchMode && state.isLoading
-                    )
-                    if (inSearchMode && state.hasError) {
-                        logger.e(TAG, "Error while searching messages")
-                        Toast.makeText(this@ChatActivity, R.string.nc_common_error_sorry, Toast.LENGTH_SHORT).show()
-                    }
+                    updateSearchLoadingIndicator(isLoading = inSearchMode && isLoading)
                 }
+        }
+
+        lifecycleScope.launch {
+            chatViewModel.searchFailures.collect {
+                val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
+                // When offline, the "no connection" banner already tells why the search failed
+                if (inSearchMode && networkMonitor.isOnline.value) {
+                    showSnackbar(R.string.nc_common_error_sorry, SnackbarDuration.Short)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            networkMonitor.isOnline.collect { isOnline ->
+                if (isOnline) {
+                    chatViewModel.retryFailedSearch()
+                }
+            }
         }
 
         lifecycleScope.launch {
