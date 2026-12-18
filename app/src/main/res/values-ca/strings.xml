@@ -582,6 +582,7 @@
     <string name="shared_items_recording">Enregistrament de trucades</string>
     <string name="shared_items_voice">Veu</string>
     <string name="show_banned_participants">Mostra els participants prohibits</string>
+    <string name="sort_alphabetically">Alfabèticament</string>
     <string name="starred">Preferits</string>
     <string name="startCallForbidden">No teniu permís per a iniciar una trucada</string>
     <string name="status_message">Missatge d\'estat</string>

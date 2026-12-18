@@ -89,6 +89,7 @@
     <string name="lower_hand">Přestat se hlásit</string>
     <string name="media_message_content_description">Náhled souboru</string>
     <string name="media_message_content_play">Přehrát multimediální soubor</string>
+    <string name="meetings">Schůze</string>
     <string name="mention_open_chat_with">Otevřít chat s %1$s</string>
     <string name="mentioned">Zmíněni</string>
     <string name="menu_item_sort_by_date_newest_first">Nejnovější jako první</string>
@@ -698,6 +699,8 @@
     <string name="shared_items_voice">Hlas</string>
     <string name="show_banned_participants">Zobrazit vyloučené účasníky</string>
     <string name="silent_message_hint">Zpráva bez notifikace</string>
+    <string name="sort_alphabetically">Abecedně</string>
+    <string name="sort_conversations">Seřadit konverzace</string>
     <string name="starred">Oblíbené</string>
     <string name="startCallForbidden">Nemáte oprávnění pro zahájení hovoru</string>
     <string name="start_thread">Vytvořit vlákno</string>

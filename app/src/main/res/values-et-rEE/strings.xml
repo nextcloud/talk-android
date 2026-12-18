@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Sa ei näe helisevat kõnet lukustusvaates. Palun anna rakendusele vastavad õigused!</string>
     <string name="full_screen_intent_permission_title">Näita helisevat kõnet lukustusvaates</string>
     <string name="gplay_available_no">Google Play teenused pole saadaval. Teavitused pole toetatud</string>
+    <string name="group_group_first">Esmalt grupp</string>
     <string name="group_none">Grupeerimist pole</string>
+    <string name="group_private_first">Esmalt privaatne</string>
     <string name="hint_edited_message">(muudetud)</string>
     <string name="internal_note">Sisemine märge</string>
     <string name="invisible">Nähtamatu</string>
@@ -714,6 +716,7 @@
     <string name="nc_zoom_out">Suumi välja</string>
     <string name="next_week">Järgmine nädal</string>
     <string name="no_conversations_archived">Arhiveeritud vestlusi pole</string>
+    <string name="no_meetings">Sul pole ühtegi kohtumist kavandatud</string>
     <string name="no_offline_messages_saved">Ühtegi vallasrežiimis salvestatud sõnumit ei leidu</string>
     <string name="no_phone_book_integration_due_to_permissions">Telefoninumbrite lõiming ei toimi puuduvate õiguste tõttu</string>
     <string name="no_scheduled_messages_offline">Puudub ühendus serveriga. Ajastatud sõnumite andmete laadimine pole võimalik</string>
@@ -826,6 +829,7 @@
     <string name="show_banned_participants">Näita suhtluskeelu saanud osalejaid</string>
     <string name="silent_message_hint">Vaikne sõnum</string>
     <string name="sort_alphabetically">Tähestiku järjekorras</string>
+    <string name="sort_by_activity">Tegevuse alusel</string>
     <string name="sort_conversations">Järjesta vestlusi</string>
     <string name="starred">Lemmik</string>
     <string name="startCallForbidden">Sul pole luba kõne algatamiseks</string>

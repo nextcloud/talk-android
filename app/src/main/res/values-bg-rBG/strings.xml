@@ -484,6 +484,7 @@
     <string name="shared_items_poll">Анкета</string>
     <string name="shared_items_recording">Запис на обаждане</string>
     <string name="shared_items_voice">Гласов</string>
+    <string name="sort_alphabetically">По азбучен ред</string>
     <string name="starred">Любими</string>
     <string name="startCallForbidden">Нямате право да започнете разговор</string>
     <string name="status_message">Съобщение за състояние</string>

@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Skærmen for indgående opkald over låseskærmen er ikke tilladt. Giv tilladelse, så indgående opkald vises på låseskærmen!</string>
     <string name="full_screen_intent_permission_title">Vis indgående opkald over låseskærmen</string>
     <string name="gplay_available_no">Google Play-tjenester er ikke tilgængelige. Notifikationer understøttes ikke</string>
+    <string name="group_group_first">Grupper først</string>
     <string name="group_none">Ingen gruppering</string>
+    <string name="group_private_first">Private først</string>
     <string name="hint_edited_message">(redigeret)</string>
     <string name="internal_note">Intern note</string>
     <string name="invisible">Usynlig</string>
@@ -96,6 +98,7 @@
     <string name="lower_hand">Tag hånden ned</string>
     <string name="media_message_content_description">Forhåndsvisning af fil</string>
     <string name="media_message_content_play">Afspil mediefil</string>
+    <string name="meetings">Møder</string>
     <string name="mention_open_chat_with">Åbn chat med %1$s</string>
     <string name="mentioned">Omtalt</string>
     <string name="menu_item_sort_by_date_newest_first">Nyeste først</string>
@@ -713,6 +716,7 @@
     <string name="nc_zoom_out">Zoom ud</string>
     <string name="next_week">Næste uge</string>
     <string name="no_conversations_archived">Ingen arkiverede samtaler</string>
+    <string name="no_meetings">Du har ingen planlagte møder</string>
     <string name="no_offline_messages_saved">Ingen offlinebeskeder gemt</string>
     <string name="no_phone_book_integration_due_to_permissions">Ingen telefonnummerintegration på grund af manglende tilladelser</string>
     <string name="no_scheduled_messages_offline">Ingen forbindelse til serveren – planlagte beskeder kunne ikke indlæses</string>
@@ -825,6 +829,7 @@
     <string name="show_banned_participants">Vis udelukkede deltagere</string>
     <string name="silent_message_hint">Lydløs besked</string>
     <string name="sort_alphabetically">Alfabetisk</string>
+    <string name="sort_by_activity">Efter aktivitet</string>
     <string name="sort_conversations">Sortér samtaler</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Du har ikke tilladelse til at starte et opkald</string>

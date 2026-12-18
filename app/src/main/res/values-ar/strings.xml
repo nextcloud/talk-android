@@ -69,6 +69,7 @@
     <string name="file_list_folder">مُجلّد</string>
     <string name="file_list_loading">التحميل جارٍ …</string>
     <string name="fourHours">4 ساعات</string>
+    <string name="group_none">بلا تجميع</string>
     <string name="hint_edited_message">(معدّلة)</string>
     <string name="internal_note">ملاحظة داخلية</string>
     <string name="invisible">غير مرئي</string>
@@ -86,6 +87,7 @@
     <string name="lower_hand">خفض اليد </string>
     <string name="media_message_content_description">معاينة الملف</string>
     <string name="media_message_content_play">تشغيل ملف الوسائط</string>
+    <string name="meetings">الاجتماعات</string>
     <string name="mention_open_chat_with">فتح المحادثة مع %1$s</string>
     <string name="mentioned">مَذكورٌ</string>
     <string name="menu_item_sort_by_date_newest_first">الأحدث أولاً</string>
@@ -725,6 +727,8 @@
     <string name="show_all_threads">إظهار كل السلاسل</string>
     <string name="show_banned_participants">عرض المشاركين المحظورين</string>
     <string name="silent_message_hint">رسالة صامتة</string>
+    <string name="sort_alphabetically">أبجديا</string>
+    <string name="sort_conversations">ترتيب المحادثات</string>
     <string name="starred">المفضلة</string>
     <string name="startCallForbidden">لا يُمكنُك إجراءُ مكالمة</string>
     <string name="start_thread">إنشاء سلسلة</string>
