@@ -90,10 +90,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -132,6 +135,7 @@ import com.nextcloud.talk.chat.audio.openMessageIntent
 import com.nextcloud.talk.chat.audio.toChatAudioTrack
 import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.chat.data.model.FileParameters
+import com.nextcloud.talk.chat.ui.BlurredBackdrop
 import com.nextcloud.talk.chat.ui.ChatEmptyState
 import com.nextcloud.talk.chat.ui.ChatEmptyStateType
 import com.nextcloud.talk.chat.ui.ChatToolbar
@@ -146,7 +150,9 @@ import com.nextcloud.talk.chat.ui.RecentThreadMenuItem
 import com.nextcloud.talk.chat.ui.ShowReactionsModalBottomSheet
 import com.nextcloud.talk.chat.ui.TempMessageActionsBottomSheet
 import com.nextcloud.talk.chat.ui.TypingIndicatorBanner
+import com.nextcloud.talk.chat.ui.backdropSource
 import com.nextcloud.talk.chat.ui.buildMessageActionsState
+import com.nextcloud.talk.chat.ui.rememberBackdropState
 import com.nextcloud.talk.chat.viewmodels.ChatViewModel
 import com.nextcloud.talk.chat.viewmodels.MessageInputViewModel
 import com.nextcloud.talk.chat.viewmodels.SelectionLimit
@@ -203,6 +209,7 @@ import com.nextcloud.talk.ui.chat.LocalChatAudioUi
 import com.nextcloud.talk.ui.chat.LocalUploadProgressProvider
 import com.nextcloud.talk.ui.chat.LocalUploadedLocalPreviewProvider
 import com.nextcloud.talk.ui.chat.chatAudioPlayerCallbacks
+import com.nextcloud.talk.ui.chat.isPartlyAboveBottomOverlay
 import com.nextcloud.talk.ui.dialog.DateTimeCompose
 import com.nextcloud.talk.ui.dialog.GetPinnedOptionsDialog
 import com.nextcloud.talk.ui.dialog.SaveToStorageDialogFragment
@@ -349,6 +356,15 @@ class ChatActivity :
     private val upcomingEventUiState =
         mutableStateOf<ChatViewModel.UpcomingEventUIState>(ChatViewModel.UpcomingEventUIState.None)
     private val overflowContainerHeightPx = mutableIntStateOf(0)
+    private val messageInputHeightPx = mutableIntStateOf(0)
+
+    /**
+     * How much of the message input, from its bottom, has the chat blurred behind it: from the middle of the input
+     * card down, so nothing shows sharp next to its lower rounded corners, and all of it during a call, so nothing
+     * shows sharp around the banner of the call above the card either.
+     */
+    private fun blurredInputHeightPx(hasCall: Boolean): Int =
+        if (hasCall) messageInputHeightPx.intValue else messageInputHeightPx.intValue / 2
     private val snackbarHostState = SnackbarHostState()
     private var dialogContent by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var isChatListVisible by mutableStateOf(false)
@@ -732,11 +748,7 @@ class ChatActivity :
 
     @Composable
     private fun ChatScreen() {
-        val insetsPadding = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
-        } else {
-            Modifier
-        }
+        val isEdgeToEdge = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -749,17 +761,39 @@ class ChatActivity :
                     .windowInsetsTopHeight(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                     .background(MaterialTheme.colorScheme.surface)
             )
-            ChatScreenContent(modifier = insetsPadding)
+            ChatScreenContent(isEdgeToEdge = isEdgeToEdge)
         }
     }
 
     @Composable
-    private fun ChatScreenContent(modifier: Modifier) {
+    private fun ChatScreenContent(isEdgeToEdge: Boolean) {
         val bannerMargin = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp)
+        // the chat scrolls on behind the message input and the navigation bar, the input keeps clear of the bottom
+        // insets itself
+        val bottomInsets = if (isEdgeToEdge) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+        } else {
+            WindowInsets(0)
+        }
+        val density = LocalDensity.current
+        // read while laying out, so the chat follows e.g. the keyboard in the same frame as the input does
+        val bottomOverlayHeightPx = remember(bottomInsets, density) {
+            { messageInputHeightPx.intValue + bottomInsets.getBottom(density) }
+        }
+        val backdropState = rememberBackdropState()
+        val hasCall by chatViewModel.hasCall.collectAsStateWithLifecycle(false)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(modifier)
+                .then(
+                    if (isEdgeToEdge) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Box {
@@ -772,10 +806,16 @@ class ChatActivity :
                         .weight(1f)
                 ) {
                     if (isEmptyStateVisible) {
-                        chatEmptyStateType.value?.let { ChatEmptyState(it) }
+                        Box(modifier = Modifier.offset { IntOffset(0, -bottomOverlayHeightPx() / 2) }) {
+                            chatEmptyStateType.value?.let { ChatEmptyState(it) }
+                        }
                     }
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        ChatListContent()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .backdropSource(backdropState)
+                    ) {
+                        ChatListContent(bottomOverlayHeightPx)
                     }
                     Column(
                         modifier = Modifier
@@ -787,28 +827,62 @@ class ChatActivity :
                         PinnedMessageContent(modifier = Modifier.padding(4.dp))
                         OutOfOfficeContent(modifier = bannerMargin)
                     }
+                    if (isTypingIndicatorVisible) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .offset { IntOffset(0, -bottomOverlayHeightPx()) }
+                        ) {
+                            TypingIndicatorBanner(names = typingParticipantNames)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            // taps next to the input must not reach the messages hidden behind it
+                            .pointerInput(Unit) {}
+                    ) {
+                        BlurredBackdrop(
+                            state = backdropState,
+                            background = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .layout { measurable, constraints ->
+                                    val height = blurredInputHeightPx(hasCall) + bottomInsets.getBottom(this)
+                                    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                }
+                        )
+                        Box(
+                            modifier = Modifier
+                                .windowInsetsPadding(bottomInsets)
+                                .onSizeChanged { messageInputHeightPx.intValue = it.height }
+                        ) {
+                            if (isMessageInputVisible && isMessageInputLoaded) {
+                                chatMessageInput.Content()
+                            }
+                        }
+                    }
                     if (isVoiceRecordingLockVisible) {
                         VoiceRecordingLock(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(16.dp)
-                                .offset { IntOffset(0, voiceRecordingLockOffsetPx.roundToInt()) }
+                                .offset {
+                                    IntOffset(0, voiceRecordingLockOffsetPx.roundToInt() - bottomOverlayHeightPx())
+                                }
                         )
                     }
-                    if (isTypingIndicatorVisible) {
-                        Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-                            TypingIndicatorBanner(names = typingParticipantNames)
-                        }
-                    }
                     ConversationDeleteNoticeContent(modifier = bannerMargin)
-                }
-                if (isMessageInputVisible && isMessageInputLoaded) {
-                    chatMessageInput.Content()
                 }
             }
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(bottomInsets)
             ) { data ->
                 val onClick = (data.visuals as? ChatSnackbarVisuals)?.isClickable == true
                 Snackbar(
@@ -1012,7 +1086,9 @@ class ChatActivity :
     private suspend fun centerItemInViewportIfVisible(listState: LazyListState, index: Int) {
         val layoutInfo = listState.layoutInfo
         val target = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-        val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+        // the list is reversed: its leading padding lies under the message input at the bottom
+        val viewportCenter =
+            (layoutInfo.viewportStartOffset + layoutInfo.beforeContentPadding + layoutInfo.viewportEndOffset) / 2f
         val itemCenter = target.offset + (target.size / 2f)
         val distanceToCenter = itemCenter - viewportCenter
 
@@ -1074,7 +1150,7 @@ class ChatActivity :
 
     @Suppress("CyclomaticComplexMethod")
     @Composable
-    private fun ChatListContent() {
+    private fun ChatListContent(bottomOverlayHeightPx: () -> Int) {
         val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
         val chatMode by chatViewModel.chatMode.collectAsStateWithLifecycle()
         val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
@@ -1177,7 +1253,8 @@ class ChatActivity :
                             onCancelUpload = { referenceId -> chatViewModel.cancelUpload(referenceId) }
                         )
                     ),
-                    listState = listState
+                    listState = listState,
+                    bottomOverlayHeightPx = bottomOverlayHeightPx
                 )
             }
         }
@@ -1375,14 +1452,15 @@ class ChatActivity :
     }
 
     @Composable
-    private fun LazyListState.visibleItemsWithThreshold(): List<String> =
-        remember(this) {
+    private fun LazyListState.visibleItemsWithThreshold(): List<String> {
+        val density = LocalDensity.current
+        return remember(this, density) {
             derivedStateOf {
                 val visibleItemsInfo = layoutInfo.visibleItemsInfo
                 if (layoutInfo.totalItemsCount == 0) {
                     emptyList()
                 } else {
-                    visibleItemsInfo.mapNotNull { it.key as? String }
+                    visibleItemsInfo.filter { it.isPartlyAboveBottomOverlay(density) }.mapNotNull { it.key as? String }
                 }
             }
         }.value.mapNotNull { key ->
@@ -1401,6 +1479,7 @@ class ChatActivity :
 
             result
         }
+    }
 
     private fun onLoadQuotedMessage(messageId: Int) {
         lifecycleScope.launch {

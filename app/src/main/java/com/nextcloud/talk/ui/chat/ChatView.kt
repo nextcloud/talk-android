@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -61,7 +63,10 @@ import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -97,6 +102,7 @@ private const val PREVIEW_SAMPLE_CHAT_COUNT = 50
 private const val PREVIEW_UNREAD_MARKER_OFFSET = 15
 
 private const val NO_COLLECTION_INFO_COUNT = 1
+private val listBottomPadding = 20.dp
 
 private data class QuoteHighlightEvent(val messageId: Int, val nonce: Long)
 
@@ -130,10 +136,12 @@ data class ChatViewCallbacks(
 fun ChatView(
     state: ChatViewState,
     callbacks: ChatViewCallbacks = ChatViewCallbacks(),
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    bottomOverlayHeightPx: () -> Int = { 0 }
 ) {
     val viewThemeUtils = LocalViewThemeUtils.current
     val colorScheme = viewThemeUtils.getColorScheme(LocalContext.current)
+    val density = LocalDensity.current
 
     val showUnreadPopup = remember { mutableStateOf(state.initialShowUnreadPopup) }
     val coroutineScope = rememberCoroutineScope()
@@ -175,13 +183,15 @@ fun ChatView(
     var didScrollToUnreadMarker by remember { mutableStateOf(false) }
     var hadUnreadMarker by remember { mutableStateOf(false) }
 
-    val handleQuotedMessageClick: (Int) -> Unit = remember(coroutineScope, listState) {
+    val handleQuotedMessageClick: (Int) -> Unit = remember(coroutineScope, listState, density) {
         { messageId ->
             coroutineScope.launch {
                 val targetIndex = latestChatItems.indexOfFirst { it.containsMessage(messageId) }
 
                 if (targetIndex >= 0) {
-                    val isVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == targetIndex }
+                    val isVisible = listState.layoutInfo.visibleItemsInfo.any {
+                        it.index == targetIndex && it.isAboveBottomOverlay(density)
+                    }
                     if (!isVisible) {
                         listState.scrollToItem(targetIndex)
                         listState.centerItemInViewportIfVisible(targetIndex)
@@ -331,7 +341,6 @@ fun ChatView(
     }
 
     // Sticky date header
-    val density = LocalDensity.current
     val overflowPx = with(density) { state.stickyHeaderTopOffset.roundToPx() }
 
     val stickyDateHeaderText by remember(listState, state.chatItems, overflowPx) {
@@ -393,7 +402,9 @@ fun ChatView(
             state = listState,
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            contentPadding = PaddingValues(top = state.stickyHeaderTopOffset, bottom = 20.dp),
+            contentPadding = remember(state.stickyHeaderTopOffset, density, bottomOverlayHeightPx) {
+                BelowOverlayPadding(state.stickyHeaderTopOffset, density, bottomOverlayHeightPx)
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .semantics {
@@ -524,6 +535,7 @@ fun ChatView(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .offset { IntOffset(0, -bottomOverlayHeightPx()) }
                     .padding(bottom = 20.dp)
             )
         }
@@ -533,6 +545,7 @@ fun ChatView(
             visible = showScrollToNewest,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .offset { IntOffset(0, -bottomOverlayHeightPx()) }
                 .padding(end = 16.dp, bottom = 24.dp),
             enter = fadeIn() + scaleIn(),
             exit = fadeOut() + scaleOut()
@@ -559,6 +572,33 @@ fun ChatView(
         }
     }
 }
+
+/**
+ * Padding of the reversed chat list that keeps the newest message above what is drawn over the bottom of the list,
+ * e.g. the message input. [bottomOverlayHeightPx] is read while laying out, so a change only lays the list out again.
+ */
+private class BelowOverlayPadding(
+    private val top: Dp,
+    private val density: Density,
+    private val bottomOverlayHeightPx: () -> Int
+) : PaddingValues {
+    override fun calculateTopPadding(): Dp = top
+    override fun calculateBottomPadding(): Dp = with(density) { bottomOverlayHeightPx().toDp() } + listBottomPadding
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+}
+
+/**
+ * Whether no part of the item of the reversed chat list lies behind what is drawn over the bottom of the list, e.g.
+ * the message input. Only the part of the bottom content padding of the list above the gap to the newest message lies
+ * behind it.
+ */
+fun LazyListItemInfo.isAboveBottomOverlay(density: Density): Boolean =
+    offset >= -with(density) { listBottomPadding.roundToPx() }
+
+/** Whether some part of the item of the reversed chat list shows above what is drawn over the bottom of the list. */
+fun LazyListItemInfo.isPartlyAboveBottomOverlay(density: Density): Boolean =
+    offset + size > -with(density) { listBottomPadding.roundToPx() }
 
 /**
  * Calls [onSeen] with [newestReportableMessageId] once it stayed on screen for [READ_MARKER_DEBOUNCE_MILLIS]
@@ -673,7 +713,9 @@ fun formatTime(localDate: LocalDate): String {
 
 private suspend fun LazyListState.centerItemInViewportIfVisible(index: Int) {
     val targetItem = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-    val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+    // the list is reversed: its leading padding lies under the message input at the bottom
+    val viewportCenter =
+        (layoutInfo.viewportStartOffset + layoutInfo.beforeContentPadding + layoutInfo.viewportEndOffset) / 2f
     val itemCenter = targetItem.offset + (targetItem.size / 2f)
     val distanceToCenter = itemCenter - viewportCenter
 
