@@ -241,6 +241,9 @@ interface NcApiCoroutines {
         @Field("internalNote") internalNote: String
     ): TalkBanDto
 
+    @POST
+    suspend fun sendCallNotification(@Header("Authorization") authorization: String, @Url url: String): GenericOverall
+
     @DELETE
     suspend fun removeAttendeeFromConversation(
         @Header("Authorization") authorization: String,

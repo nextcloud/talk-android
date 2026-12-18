@@ -491,6 +491,9 @@ How to translate with transifex:
     <string name="nc_demote_owner_to_participant">Demote from owner to participant</string>
     <!-- Shown when the server refuses to change a participant's rank -->
     <string name="nc_participant_type_change_failed">Could not change the type of the participant</string>
+    <string name="nc_send_call_notification">Send call notification</string>
+    <string name="nc_call_notification_sent">Call notification sent</string>
+    <string name="nc_call_notification_failed">Could not send call notification</string>
     <!-- Shown when demoting would leave the conversation without any moderator -->
     <string name="nc_last_moderator_cannot_be_demoted">The last moderator of a conversation can not be demoted</string>
     <string name="nc_remove_participant">Remove participant</string>

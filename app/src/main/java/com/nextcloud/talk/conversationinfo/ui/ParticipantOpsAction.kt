@@ -15,4 +15,5 @@ sealed class ParticipantOpsAction {
     object DemoteFromModerator : ParticipantOpsAction()
     object RemoveFromConversation : ParticipantOpsAction()
     object Ban : ParticipantOpsAction()
+    object SendCallNotification : ParticipantOpsAction()
 }

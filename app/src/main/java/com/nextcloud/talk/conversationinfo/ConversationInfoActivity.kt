@@ -93,6 +93,7 @@ import com.nextcloud.talk.utils.ShortcutManagerHelper
 import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
 import com.nextcloud.talk.utils.copyPasswordToClipboard
+import com.nextcloud.talk.utils.singletons.ApplicationWideCurrentRoomHolder
 import io.reactivex.Observer
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
@@ -247,7 +248,9 @@ class ConversationInfoActivity : BaseActivity() {
                     callbacks = buildCallbacks(
                         onPasswordRequest = { passwordRequest = it },
                         onLobbyTimerRequest = { showLobbyTimerPicker = true }
-                    )
+                    ),
+                    snackbarHostState = snackbarHostState,
+                    isSelfInCallOnThisDevice = ::isSelfInCallOnThisDevice
                 )
                 if (showLobbyTimerPicker) {
                     LobbyTimerPicker(uiState.conversation?.lobbyTimer ?: 0L) { showLobbyTimerPicker = false }
@@ -780,13 +783,26 @@ class ConversationInfoActivity : BaseActivity() {
         viewModel.setParticipantForOps(model)
     }
 
+    /**
+     * Whether this device is in the call of this conversation. The server's inCall of the own participant merges all of
+     * the user's sessions, but ringing someone requires the session of this device to be in the call.
+     */
+    private fun isSelfInCallOnThisDevice(): Boolean {
+        val holder = ApplicationWideCurrentRoomHolder.getInstance()
+        return holder.isInCall && holder.isCurrentRoom(conversationToken, conversationUser.id)
+    }
+
     @Suppress("ReturnCount")
     private fun handleParticipantOpsAction(action: ParticipantOpsAction, model: ParticipantModel) {
         val state = viewModel.uiState.value
         val conv = state.conversation ?: return
         val caps = state.spreedCapabilities ?: return
-        if (!ConversationUtils.canModerate(conv, caps)) return
         val participant = model.participant
+        if (action == ParticipantOpsAction.SendCallNotification) {
+            participant.attendeeId?.let { viewModel.sendCallNotification(conversationUser, conversationToken, it) }
+            return
+        }
+        if (!ConversationUtils.canModerate(conv, caps)) return
         val apiVersion = ApiUtils.getConversationApiVersion(conversationUser, intArrayOf(ApiUtils.API_V4, 1))
         when (action) {
             ParticipantOpsAction.PromoteToModerator,
@@ -808,6 +824,7 @@ class ConversationInfoActivity : BaseActivity() {
 
             ParticipantOpsAction.RemoveFromConversation -> removeAttendeeFromConversation(apiVersion, participant)
             ParticipantOpsAction.Ban -> handleBan(participant)
+            ParticipantOpsAction.SendCallNotification -> Unit
         }
     }
 

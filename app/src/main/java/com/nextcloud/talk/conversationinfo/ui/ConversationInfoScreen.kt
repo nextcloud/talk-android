@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -47,6 +48,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -141,10 +144,13 @@ data class ConversationInfoScreenCallbacks(
 @Composable
 fun ConversationInfoScreen(
     state: ConversationInfoUiState,
-    callbacks: ConversationInfoScreenCallbacks = ConversationInfoScreenCallbacks()
+    callbacks: ConversationInfoScreenCallbacks = ConversationInfoScreenCallbacks(),
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    isSelfInCallOnThisDevice: () -> Boolean = { false }
 ) {
     val participantOpsSheetState = rememberModalBottomSheetState()
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
         topBar = {
             TopAppBar(
@@ -276,6 +282,7 @@ fun ConversationInfoScreen(
                 model = participantForOps,
                 conversation = state.conversation,
                 spreedCapabilities = state.spreedCapabilities,
+                isSelfInCall = isSelfInCallOnThisDevice(),
                 onAction = { action ->
                     callbacks.onParticipantOpsDismiss()
                     callbacks.onParticipantOpsAction(action, participantForOps)

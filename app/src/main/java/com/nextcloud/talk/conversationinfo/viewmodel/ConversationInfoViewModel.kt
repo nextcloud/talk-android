@@ -660,6 +660,28 @@ class ConversationInfoViewModel @Inject constructor(
     }
 
     /**
+     * Rings the participant for the running call of the conversation and reports the result in a snackbar.
+     */
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    fun sendCallNotification(user: User, token: String, attendeeId: Long) {
+        viewModelScope.launch {
+            val messageRes = try {
+                conversationsRepository.sendCallNotification(
+                    user.getCredentials(),
+                    ApiUtils.getUrlForCallNotification(ApiUtils.API_V4, user.baseUrl, token, attendeeId)
+                )
+                R.string.nc_call_notification_sent
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e(TAG, "Error sending a call notification", exception)
+                R.string.nc_call_notification_failed
+            }
+            _uiEvent.emit(ConversationInfoUiEvent.ShowSnackbar(messageRes))
+        }
+    }
+
+    /**
      * Bans the participant, then removes them from the conversation and reloads the participants. The removal
      * waits for the ban to be stored, so that it does not race with the server's own removal of the banned
      * participant.

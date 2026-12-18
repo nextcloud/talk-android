@@ -188,6 +188,9 @@ class ConversationsRepositoryImpl(private val api: NcApi, private val coroutineA
         attendeeId: Long
     ): GenericOverall = coroutineApi.removeAttendeeFromConversation(credentials, url, attendeeId)
 
+    override suspend fun sendCallNotification(credentials: String, url: String): GenericOverall =
+        coroutineApi.sendCallNotification(credentials, url)
+
     override suspend fun markConversationAsRead(credentials: String, url: String, messageId: Int?): GenericOverall {
         val response = coroutineApi.setChatReadMarker(credentials, url, messageId)
         if (!response.isSuccessful) {
