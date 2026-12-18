@@ -972,6 +972,7 @@ class ChatViewModel @AssistedInject constructor(
         helper.cancelSearch()
         searchRequestJob?.cancel()
         _searchUiState.update { it.copy(isLoading = true, error = false) }
+        keepHighlightOnlyIfStillMatching(query)
 
         searchRequestJob = viewModelScope.launch {
             try {
@@ -995,8 +996,6 @@ class ChatViewModel @AssistedInject constructor(
                 if (navigableResults.isNotEmpty()) {
                     jumpToSearchSelection()
                 } else {
-                    // Don't keep showing matches of a previous (shorter) query that no longer match
-                    clearMessageHighlight()
                     _noSearchResults.tryEmit(Unit)
                 }
             } catch (_: CancellationException) {
@@ -1170,6 +1169,30 @@ class ChatViewModel @AssistedInject constructor(
                 highlightedSearchTerm = searchTerm?.trim()?.takeIf { it.isNotEmpty() },
                 highlightTriggerNonce = System.nanoTime()
             )
+        }
+    }
+
+    /**
+     * While the search for a changed query is running (or when it fails), the highlight of the previous query must not
+     * mark text that doesn't match anymore. Keep it, with the new term, only when the highlighted message still
+     * contains the query: clearing it on every keystroke would make it flicker.
+     */
+    private fun keepHighlightOnlyIfStillMatching(query: String) {
+        val state = _uiState.value
+        val messageId = state.highlightedMessageId ?: return
+        val term = query.trim()
+        val highlightedMessage = state.items
+            .firstOrNull { it.containsMessage(messageId) }
+            ?.let { item ->
+                when (item) {
+                    is ChatItem.MediaGroupItem -> item.messages.firstOrNull { it.id == messageId }
+                    else -> item.messageOrNull()
+                }
+            }
+        if (term.isNotEmpty() && highlightedMessage?.message?.contains(term, ignoreCase = true) == true) {
+            _uiState.update { it.copy(highlightedSearchTerm = term) }
+        } else {
+            clearMessageHighlight()
         }
     }
 
