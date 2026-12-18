@@ -1771,11 +1771,7 @@ class ChatActivity :
                 val now = System.currentTimeMillis()
                 if (inSearchMode && now - lastNoMoreResultsToastTime >= NO_MORE_RESULTS_TOAST_THROTTLE_MS) {
                     lastNoMoreResultsToastTime = now
-                    Toast.makeText(
-                        this@ChatActivity,
-                        R.string.message_search_no_more_results,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    showSnackbar(R.string.message_search_no_more_results, SnackbarDuration.Short)
                 }
             }
         }
@@ -1786,11 +1782,7 @@ class ChatActivity :
                 val now = System.currentTimeMillis()
                 if (inSearchMode && now - lastNoSearchResultsToastTime >= NO_MORE_RESULTS_TOAST_THROTTLE_MS) {
                     lastNoSearchResultsToastTime = now
-                    Toast.makeText(
-                        this@ChatActivity,
-                        R.string.message_search_no_results,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    showSnackbar(R.string.message_search_no_results, SnackbarDuration.Short)
                 }
             }
         }
