@@ -211,6 +211,7 @@ class CallActivity : CallBaseActivity() {
     @Volatile
     internal var callForegroundService: CallForegroundService? = null
     private var isBoundToService = false
+    private var hasAttachedSession = false
     private var pendingNewIntent: Intent? = null
     private var pendingRestartIntent: Intent? = null
     private var recordingConsentDialog: AlertDialog? = null
@@ -465,6 +466,7 @@ class CallActivity : CallBaseActivity() {
         }
 
         service.attachSession(extras, conversationUser)
+        hasAttachedSession = true
 
         val colorScheme = viewThemeUtils.getColorScheme(this)
         binding!!.callViewModeButton.setContent {
@@ -1394,12 +1396,12 @@ class CallActivity : CallBaseActivity() {
         recordingConsentDialog?.dismiss()
         recordingConsentDialog = null
 
-        if (callViewModel.isSessionAttached) {
+        if (hasAttachedSession) {
             if (signalingMessageReceiver != null) {
                 signalingMessageReceiver!!.removeListener(localParticipantMessageListener)
                 signalingMessageReceiver!!.removeListener(offerMessageListener)
             }
-            if (!callViewModel.isLeaving) {
+            if (callViewModel.isSessionAttached && !callViewModel.isLeaving) {
                 teardownCallEngine(shutDownView = true)
                 callForegroundService?.hangup(shutDownView = true, endCallForAll = false)
             }
