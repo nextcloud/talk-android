@@ -480,6 +480,7 @@ class CallForegroundService : Service() {
             hasCamera.value = true
             isPushToTalkActive.value = false
             isLocalVideoEnabled.value = false
+            setActiveScreenShareSession(null)
             isLocalScreenSharing.value = false
             isScreenSharingPending.value = false
             isScreenSharingAllowed.value = false
