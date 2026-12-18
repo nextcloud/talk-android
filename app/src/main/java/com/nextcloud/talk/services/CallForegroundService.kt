@@ -25,7 +25,6 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaPlayer
 import android.media.MediaRecorder
-import android.net.Uri
 import android.os.Binder
 import android.os.Build
 import android.os.Bundle
@@ -78,7 +77,6 @@ import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.ConversationUtils.checkIfVoiceRoom
 import com.nextcloud.talk.utils.NotificationUtils
-import com.nextcloud.talk.utils.NotificationUtils.getCallRingtoneUri
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_VOICE_ONLY
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_WITHOUT_NOTIFICATION
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
@@ -543,7 +541,7 @@ class CallForegroundService : Service() {
             }
         }
 
-        isCallingSoundRequested = true
+        isCallingSoundRequested = !callViewModel.isIncomingCallFromNotification
         maybeStartCallingSound()
     }
 
@@ -1294,7 +1292,7 @@ class CallForegroundService : Service() {
         syncRemoteAudioPlayout()
         when (newStatus) {
             CallStatus.CONNECTING -> {
-                isCallingSoundRequested = true
+                isCallingSoundRequested = !callViewModel.isIncomingCallFromNotification
                 maybeStartCallingSound()
             }
 
@@ -1845,46 +1843,45 @@ class CallForegroundService : Service() {
 
     @Suppress("Detekt.TooGenericExceptionCaught")
     private fun maybeStartCallingSound() {
-        if (!isCallingSoundRequested || mediaPlayer != null || audioManager?.isAudioRouteReady != true) {
+        if (!isCallingSoundRequested ||
+            callViewModel.isIncomingCallFromNotification ||
+            mediaPlayer != null ||
+            audioManager?.isAudioRouteReady != true
+        ) {
             return
         }
-        val ringtoneUri: Uri? = if (callViewModel.isIncomingCallFromNotification) {
-            if (::appPreferences.isInitialized) getCallRingtoneUri(applicationContext, appPreferences) else null
-        } else {
-            ("android.resource://" + applicationContext.packageName + "/raw/tr110_1_kap8_3_freiton1").toUri()
-        }
-        if (ringtoneUri != null) {
-            val player = MediaPlayer()
-            mediaPlayer = player
-            try {
-                player.setDataSource(applicationContext, ringtoneUri)
-                val audioAttributes = AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                    .build()
-                player.setAudioAttributes(audioAttributes)
-                player.setOnPreparedListener { preparedPlayer ->
-                    if (mediaPlayer === preparedPlayer &&
-                        isCallingSoundRequested &&
-                        audioManager?.isAudioRouteReady == true
-                    ) {
-                        preparedPlayer.isLooping = true
-                        preparedPlayer.start()
-                    } else {
-                        if (mediaPlayer === preparedPlayer) {
-                            mediaPlayer = null
-                        }
-                        preparedPlayer.release()
+        val ringtoneUri = ("android.resource://" + applicationContext.packageName + "/raw/tr110_1_kap8_3_freiton1")
+            .toUri()
+        val player = MediaPlayer()
+        mediaPlayer = player
+        try {
+            player.setDataSource(applicationContext, ringtoneUri)
+            val audioAttributes = AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .build()
+            player.setAudioAttributes(audioAttributes)
+            player.setOnPreparedListener { preparedPlayer ->
+                if (mediaPlayer === preparedPlayer &&
+                    isCallingSoundRequested &&
+                    audioManager?.isAudioRouteReady == true
+                ) {
+                    preparedPlayer.isLooping = true
+                    preparedPlayer.start()
+                } else {
+                    if (mediaPlayer === preparedPlayer) {
+                        mediaPlayer = null
                     }
+                    preparedPlayer.release()
                 }
-                player.prepareAsync()
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to play calling sound", e)
-                if (mediaPlayer === player) {
-                    mediaPlayer = null
-                }
-                player.release()
             }
+            player.prepareAsync()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to play calling sound", e)
+            if (mediaPlayer === player) {
+                mediaPlayer = null
+            }
+            player.release()
         }
     }
 

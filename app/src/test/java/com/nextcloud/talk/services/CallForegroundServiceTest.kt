@@ -162,7 +162,7 @@ class CallForegroundServiceTest {
     }
 
     @Test
-    fun `attachSession populates CallViewModel, marks incoming call answered, and requests calling sound`() {
+    fun `attachSession populates CallViewModel, marks incoming call answered, and skips calling sound`() {
         val user = buildUser(current = true)
         val extras = Bundle().apply {
             putString(KEY_ROOM_TOKEN, "tok-1")
@@ -188,7 +188,7 @@ class CallForegroundServiceTest {
         assertTrue(vm.isIncomingCallFromNotification)
         assertEquals(12345, vm.notificationId)
         verify(mockTelecomManager).markIncomingCallAnswered("tok-1")
-        assertTrue(service.isCallingSoundRequested)
+        assertFalse(service.isCallingSoundRequested)
     }
 
     @Test
