@@ -127,8 +127,14 @@ fun MediaGroupMessage(
     // Same corner-shape function MediaMessage uses for a single image, so the grid's own outer
     // corner nests inside the bubble's corner the same way a single image's does, instead of a
     // fixed, position-unaware radius.
-    val groupShape = remember(representative.incoming, representative.isGrouped, representative.isGroupedWithNext) {
-        shape(representative.incoming, representative.isGrouped, representative.isGroupedWithNext)
+    val rounding = LocalUngroupedFraction.current()
+    val groupShape = remember(
+        representative.incoming,
+        representative.isGrouped,
+        representative.isGroupedWithNext,
+        rounding
+    ) {
+        shape(representative.incoming, representative.isGrouped, representative.isGroupedWithNext, rounding)
     }
 
     CompositionLocalProvider(

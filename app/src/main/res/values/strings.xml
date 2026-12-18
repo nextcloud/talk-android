@@ -1149,6 +1149,7 @@ How to translate with transifex:
     <string name="pinned_go_to_message">Go to message</string>
     <string name="pinned_dismiss">Dismiss</string>
     <string name="pinned_message_options">Message options</string>
+    <string name="message_context_menu_title">Message actions</string>
 
     <string name="nc_send_later">Send later</string>
     <string name="nc_schedule_message">Schedule message</string>

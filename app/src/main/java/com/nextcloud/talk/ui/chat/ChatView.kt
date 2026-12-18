@@ -74,6 +74,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.nextcloud.talk.R
+import com.nextcloud.talk.chat.ui.MessageBoundsRegistry
 import com.nextcloud.talk.chat.ui.model.ChatMessageUi
 import com.nextcloud.talk.chat.ui.model.MessageStatusIcon
 import com.nextcloud.talk.chat.ui.model.MessageTypeContent
@@ -126,7 +127,8 @@ data class ChatViewState(
     val selectedMessageIds: Set<Int> = emptySet(),
     // lifts the "new messages" popup and the scroll-to-newest button above what is shown over the end of the list,
     // such as the typing indicator; the list itself does not move
-    val floatingControlsLift: Dp = 0.dp
+    val floatingControlsLift: Dp = 0.dp,
+    val contextMenuMessageId: Int? = null
 )
 
 data class ChatViewCallbacks(
@@ -144,7 +146,8 @@ fun ChatView(
     state: ChatViewState,
     callbacks: ChatViewCallbacks = ChatViewCallbacks(),
     listState: LazyListState = rememberLazyListState(),
-    bottomOverlayHeightPx: () -> Int = { 0 }
+    bottomOverlayHeightPx: () -> Int = { 0 },
+    messageBounds: MessageBoundsRegistry? = null
 ) {
     val viewThemeUtils = LocalViewThemeUtils.current
     val colorScheme = viewThemeUtils.getColorScheme(LocalContext.current)
@@ -433,9 +436,9 @@ fun ChatView(
                 when (chatItem) {
                     is ChatViewModel.ChatItem.MessageItem -> {
                         Box(
-                            modifier = Modifier.padding(
-                                top = if (!chatItem.uiMessage.isGrouped) 4.dp else 0.dp
-                            )
+                            modifier = Modifier
+                                .padding(top = if (!chatItem.uiMessage.isGrouped) 4.dp else 0.dp)
+                                .contextMenuAnchor(chatItem, messageBounds, state.contextMenuMessageId)
                         ) {
                             ChatMessageView(
                                 message = chatItem.uiMessage,
@@ -475,9 +478,9 @@ fun ChatView(
 
                     is ChatViewModel.ChatItem.MediaGroupItem -> {
                         Box(
-                            modifier = Modifier.padding(
-                                top = if (!chatItem.messages.first().isGrouped) 4.dp else 0.dp
-                            )
+                            modifier = Modifier
+                                .padding(top = if (!chatItem.messages.first().isGrouped) 4.dp else 0.dp)
+                                .contextMenuAnchor(chatItem, messageBounds, state.contextMenuMessageId)
                         ) {
                             MediaGroupMessage(
                                 messages = chatItem.messages,
@@ -616,6 +619,28 @@ fun LazyListItemInfo.isPartlyAboveBottomOverlay(density: Density): Boolean =
  * Calls [onSeen] with [newestReportableMessageId] once it stayed on screen for [READ_MARKER_DEBOUNCE_MILLIS]
  * while the chat is resumed. A wait that has not finished when the chat is left or scrolled away is dropped.
  */
+/**
+ * Registers where the row of [chatItem] is for the message context menu, and hides the row while the menu shows a
+ * copy of it.
+ */
+@Composable
+private fun Modifier.contextMenuAnchor(
+    chatItem: ChatViewModel.ChatItem,
+    messageBounds: MessageBoundsRegistry?,
+    contextMenuMessageId: Int?
+): Modifier {
+    val registered = if (messageBounds == null) {
+        this
+    } else {
+        with(messageBounds) { messageBounds(chatItem.messageIds()) }
+    }
+    return if (contextMenuMessageId != null && chatItem.containsMessage(contextMenuMessageId)) {
+        registered.alpha(0f)
+    } else {
+        registered
+    }
+}
+
 @Composable
 private fun ReportNewestMessageSeen(isAtNewest: Boolean, newestReportableMessageId: Int?, onSeen: (Int) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
