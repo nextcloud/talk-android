@@ -78,6 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Экран входящего вызова поверх экрана блокировки не разрешён. Разрешите его, чтобы входящие вызовы показывались на экране блокировки!</string>
     <string name="full_screen_intent_permission_title">Показывать входящий вызов на экране блокировки</string>
     <string name="gplay_available_no">Сервисы Google Play недоступны. Уведомления не поддерживаются.</string>
+    <string name="group_group_first">Сначала групповые</string>
+    <string name="group_none">Без группировки</string>
+    <string name="group_private_first">Сначала личные</string>
     <string name="hint_edited_message">(изменено)</string>
     <string name="internal_note">Внутреннее примечание</string>
     <string name="invisible">Невидимый</string>
@@ -95,6 +98,7 @@
     <string name="lower_hand">Опустить руку</string>
     <string name="media_message_content_description">Предпросмотр файла</string>
     <string name="media_message_content_play">Воспроизвести медиафайл</string>
+    <string name="meetings">Встречи</string>
     <string name="mention_open_chat_with">Открыть чат с %1$s</string>
     <string name="mentioned">Упомянул</string>
     <string name="menu_item_sort_by_date_newest_first">Сначала новые</string>
@@ -712,6 +716,7 @@
     <string name="nc_zoom_out">Отдалить</string>
     <string name="next_week">Следующая неделя</string>
     <string name="no_conversations_archived">Нет архивированных обсуждений</string>
+    <string name="no_meetings">Нет запланированных встреч</string>
     <string name="no_offline_messages_saved">Нет сообщений, сохранённых для работы без сети</string>
     <string name="no_phone_book_integration_due_to_permissions">Интеграция с номерами телефонов недоступна: нет разрешений</string>
     <string name="no_scheduled_messages_offline">Нет соединения с сервером. Не удалось загрузить запланированные сообщения.</string>
@@ -765,7 +770,10 @@
     <string name="reaction_add_failed">Не удалось добавить реакцию</string>
     <string name="reaction_delete_failed">Не удалось удалить реакцию</string>
     <string name="reaction_forbidden">Вам не разрешено добавлять или удалять реакции в этом обсуждении</string>
+    <string name="reactions_load_failed">Не удалось загрузить реакции</string>
+    <string name="reactions_remove">Удалить реакцию</string>
     <string name="reactions_tab_all">Все</string>
+    <string name="reactions_tap_to_remove">Нажмите, чтобы удалить</string>
     <string name="reactions_you">Вы</string>
     <string name="read_storage_no_permission">Общий доступ к файлам из хранилища невозможен без разрешений</string>
     <string name="recent_threads">Недавние темы</string>
@@ -820,6 +828,9 @@
     <string name="show_all_threads">Показать все темы</string>
     <string name="show_banned_participants">Показать заблокированных участников</string>
     <string name="silent_message_hint">Беззвучное сообщение</string>
+    <string name="sort_alphabetically">В алфавитном порядке</string>
+    <string name="sort_by_activity">По активности</string>
+    <string name="sort_conversations">Сортировать обсуждения</string>
     <string name="starred">Избранное</string>
     <string name="startCallForbidden">Вам не разрешено начинать вызов</string>
     <string name="start_thread">Создать тему</string>
@@ -931,6 +942,12 @@
         <item quantity="few">%d голоса</item>
         <item quantity="many">%d голосов</item>
         <item quantity="other">%d голоса</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d реакция</item>
+        <item quantity="few">%1$s, %2$d реакции</item>
+        <item quantity="many">%1$s, %2$d реакций</item>
+        <item quantity="other">%1$s, %2$d реакции</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d обсуждение с непрочитанными сообщениями</item>

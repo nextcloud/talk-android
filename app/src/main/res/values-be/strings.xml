@@ -86,6 +86,7 @@
     <string name="lower_hand">Апусціць руку</string>
     <string name="media_message_content_description">Перадпрагляд файла</string>
     <string name="media_message_content_play">Прайграць медыяфайл</string>
+    <string name="meetings">Сустрэчы</string>
     <string name="mentioned">Згаданы</string>
     <string name="menu_item_sort_by_date_newest_first">Спачатку новыя</string>
     <string name="menu_item_sort_by_date_oldest_first">Спачатку старыя</string>
@@ -594,6 +595,7 @@
     <string name="raise_hand">Падняць руку</string>
     <string name="reaction_forbidden">У вас няма дазволу дадаваць або выдаляць рэакцыі ў гэтай размове</string>
     <string name="reactions_tab_all">Усе</string>
+    <string name="reactions_you">Вы</string>
     <string name="read_storage_no_permission">Абагульванне файлаў са сховішча немагчыма без дазволаў</string>
     <string name="recent_threads">Нядаўнія гутаркі</string>
     <string name="record_active_info">Выклік запісваецца</string>

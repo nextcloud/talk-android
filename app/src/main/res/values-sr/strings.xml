@@ -83,6 +83,7 @@
     <string name="lock_conversation">Закључај разговор</string>
     <string name="lock_symbol">Симбол катанца</string>
     <string name="lower_hand">Спуштена рука</string>
+    <string name="meetings">Састанци</string>
     <string name="mentioned">Поменут</string>
     <string name="menu_item_sort_by_date_newest_first">Прво новије</string>
     <string name="menu_item_sort_by_date_oldest_first">Прво старије</string>
@@ -626,6 +627,7 @@
     <string name="shared_items_recording">Снимање позива</string>
     <string name="shared_items_voice">Гласовна пошта</string>
     <string name="show_banned_participants">Прикажи забрањене кориснике</string>
+    <string name="sort_alphabetically">Абецедно</string>
     <string name="starred">Омиљени</string>
     <string name="startCallForbidden">Није вам дозвољене да започнете позив</string>
     <string name="start_thread">Креирај нит</string>

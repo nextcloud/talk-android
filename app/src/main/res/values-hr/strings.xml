@@ -50,6 +50,7 @@
     <string name="lock_conversation">Zaključaj razgovor</string>
     <string name="lock_symbol">Simbol zaključavanja</string>
     <string name="lower_hand">Spusti ruku</string>
+    <string name="meetings">Sastanci</string>
     <string name="menu_item_sort_by_date_newest_first">Najnoviji prvi</string>
     <string name="menu_item_sort_by_date_oldest_first">Najstariji prvi</string>
     <string name="menu_item_sort_by_name_a_z">A – Z</string>
@@ -471,6 +472,8 @@
     <string name="shared_items_other">Drugo</string>
     <string name="shared_items_poll">Anketa</string>
     <string name="shared_items_voice">Glas</string>
+    <string name="sort_alphabetically">Abecedno</string>
+    <string name="sort_conversations">Sortiraj razgovore</string>
     <string name="starred">Favorit</string>
     <string name="start_thread">Stvori nit</string>
     <string name="status_message">Poruka statusa</string>

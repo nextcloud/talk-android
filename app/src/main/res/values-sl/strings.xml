@@ -55,6 +55,7 @@
     <string name="lock_conversation">Zakleni pogovor</string>
     <string name="lock_symbol">Simbol zaklepa</string>
     <string name="lower_hand">Spusti roko</string>
+    <string name="meetings">Srečanja</string>
     <string name="menu_item_sort_by_date_newest_first">najprej najnovejše</string>
     <string name="menu_item_sort_by_date_oldest_first">najprej najstarejše</string>
     <string name="menu_item_sort_by_name_a_z">po abecedi naraščajoče A–Ž</string>
@@ -505,6 +506,7 @@
     <string name="shared_items_poll">Anketa</string>
     <string name="shared_items_recording">Posnetek klica</string>
     <string name="shared_items_voice">Glasovna pošta</string>
+    <string name="sort_alphabetically">Abecedno</string>
     <string name="starred">Priljubljeno</string>
     <string name="startCallForbidden">Ni ustreznih dovoljenj za začetek klica</string>
     <string name="status_message">Sporočilo stanja</string>

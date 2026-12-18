@@ -195,11 +195,12 @@ class RetrofitChatNetwork(private val ncApiCoroutines: NcApiCoroutines) : ChatNe
         extractedLinkToPreview: String
     ): ReferenceDto? {
         val openGraphLink = ApiUtils.getUrlForOpenGraph(baseUrl)
-        return ncApiCoroutines.getOpenGraph(
+        val references = ncApiCoroutines.getOpenGraph(
             credentials,
             openGraphLink,
             extractedLinkToPreview
-        ).ocs?.data?.references?.entries?.iterator()?.next()?.value
+        ).ocs?.data?.references
+        return references?.get(extractedLinkToPreview) ?: references?.values?.firstOrNull()
     }
 
     override suspend fun unbindRoom(credentials: String, baseUrl: String, roomToken: String): GenericOverall {

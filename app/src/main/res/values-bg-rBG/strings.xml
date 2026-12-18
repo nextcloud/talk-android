@@ -442,6 +442,7 @@
     <string name="previously_set">Предишно зададени</string>
     <string name="raise_hand">Вдигане на ръка</string>
     <string name="reactions_tab_all">Всички</string>
+    <string name="reactions_you">Вие</string>
     <string name="read_storage_no_permission">Споделянето на файлове от хранилище не е възможно без права</string>
     <string name="record_active_info">Разговорът се записва</string>
     <string name="record_cancel_start">Отмяна на стартирането на записа</string>
@@ -483,6 +484,7 @@
     <string name="shared_items_poll">Анкета</string>
     <string name="shared_items_recording">Запис на обаждане</string>
     <string name="shared_items_voice">Гласов</string>
+    <string name="sort_alphabetically">По азбучен ред</string>
     <string name="starred">Любими</string>
     <string name="startCallForbidden">Нямате право да започнете разговор</string>
     <string name="status_message">Съобщение за състояние</string>

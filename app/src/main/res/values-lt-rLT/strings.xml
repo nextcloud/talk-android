@@ -95,6 +95,7 @@
     <string name="lower_hand">Nuleisti ranką</string>
     <string name="media_message_content_description">Failo peržiūra</string>
     <string name="media_message_content_play">Paleisti medijos failą</string>
+    <string name="meetings">Susitikimai</string>
     <string name="mention_open_chat_with">Atverti pokalbį su %1$s</string>
     <string name="mentioned">Paminėta</string>
     <string name="menu_item_sort_by_date_newest_first">Naujausi pirmi</string>
@@ -725,6 +726,8 @@
     <string name="shared_items_voice">Balsas</string>
     <string name="show_banned_participants">Rodyti užblokuotus dalyvius</string>
     <string name="silent_message_hint">Tyli žinutė</string>
+    <string name="sort_alphabetically">Pagal abėcėlę</string>
+    <string name="sort_conversations">Rūšiuoti pokalbius</string>
     <string name="starred">Mėgstamas</string>
     <string name="startCallForbidden">Jums neleidžiama pradėti skambučio</string>
     <string name="start_thread">Sukurti temą</string>

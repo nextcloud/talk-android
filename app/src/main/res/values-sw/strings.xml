@@ -83,6 +83,7 @@
     <string name="lock_conversation">Funga mazungumzo</string>
     <string name="lock_symbol">Funga ishara</string>
     <string name="lower_hand">Mkono wa chini</string>
+    <string name="meetings">Mikutano</string>
     <string name="mentioned">Imetajwa</string>
     <string name="menu_item_sort_by_date_newest_first">Mpya kwanza</string>
     <string name="menu_item_sort_by_date_oldest_first">Ya zamani kwanza</string>
@@ -643,6 +644,7 @@
     <string name="shared_items_recording">Kurekodi simu</string>
     <string name="shared_items_voice">Sauti</string>
     <string name="show_banned_participants">Onesha washiriki waliozuiliwa</string>
+    <string name="sort_alphabetically">Kialfabeti</string>
     <string name="starred">Kipendwa</string>
     <string name="startCallForbidden">Huruhusiwi kuanzisha simu</string>
     <string name="start_thread">Unda mjadala</string>
