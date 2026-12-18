@@ -44,6 +44,9 @@ import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -177,11 +180,18 @@ fun SharedItemsScreen(
     callbacks: SharedItemsScreenCallbacks
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val selectedType = (viewState as? SharedItemsViewModel.TypesLoadedState)?.selectedType
+    val typesLoadedState = viewState as? SharedItemsViewModel.TypesLoadedState
+    val selectedType = typesLoadedState?.selectedType
     // Another type may not fill the screen, and then the hidden app bar could not be scrolled back.
     LaunchedEffect(selectedType) {
         scrollBehavior.state.heightOffset = 0f
     }
+    val tabs = remember(typesLoadedState?.types) {
+        tabTypes.filter { (type, _) -> typesLoadedState?.types?.contains(type) == true }
+    }
+    val selectedIndex = tabs.indexOfFirst { (type, _) -> type == selectedType }.coerceAtLeast(0)
+    // A new pager state when the tabs change, so its pages always match them.
+    val pagerState = key(tabs) { rememberPagerState(initialPage = selectedIndex) { tabs.size } }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
@@ -197,10 +207,10 @@ fun SharedItemsScreen(
                     ),
                     scrollBehavior = scrollBehavior
                 )
-                if (viewState is SharedItemsViewModel.TypesLoadedState) {
+                if (typesLoadedState != null) {
                     SharedItemsTabs(
-                        types = viewState.types,
-                        selectedType = viewState.selectedType,
+                        tabs = tabs,
+                        selectedIndex = pagerState.currentPage,
                         onTypeSelected = callbacks.onTypeSelected
                     )
                 }
@@ -214,22 +224,69 @@ fun SharedItemsScreen(
                 .background(MaterialTheme.colorScheme.surface)
         ) {
             when (viewState) {
-                SharedItemsViewModel.TypesErrorState,
-                is SharedItemsViewModel.ItemsErrorState ->
+                SharedItemsViewModel.TypesErrorState ->
                     ErrorView(onRetry = callbacks.onRetry, modifier = Modifier.align(Alignment.Center))
 
                 SharedItemsViewModel.NoSharedItemsState ->
                     EmptyView(modifier = Modifier.align(Alignment.Center))
 
-                is SharedItemsViewModel.LoadedState ->
-                    // A new list state per type, so each type starts at the top.
-                    key(viewState.selectedType) {
-                        SharedItemsContent(viewState, isDownloading, callbacks)
-                    }
-
-                SharedItemsViewModel.InitialState,
                 is SharedItemsViewModel.TypesLoadedState ->
+                    SharedItemsPager(viewState, tabs, selectedIndex, pagerState, isDownloading, callbacks)
+
+                SharedItemsViewModel.InitialState ->
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+        }
+    }
+}
+
+/**
+ * One page per tab. Only the page of the selected type shows its items: a page swiped to selects its type once the
+ * pager settles, and a selected type scrolls the pager to its page.
+ */
+@Composable
+private fun SharedItemsPager(
+    state: SharedItemsViewModel.TypesLoadedState,
+    tabs: List<Pair<SharedItemType, Int>>,
+    selectedIndex: Int,
+    pagerState: PagerState,
+    isDownloading: (fileId: String) -> Flow<Boolean>,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    LaunchedEffect(pagerState, selectedIndex) {
+        if (pagerState.settledPage != selectedIndex) {
+            pagerState.animateScrollToPage(selectedIndex)
+        }
+    }
+    val currentTabs by rememberUpdatedState(tabs)
+    val currentSelectedType by rememberUpdatedState(state.selectedType)
+    val currentOnTypeSelected by rememberUpdatedState(callbacks.onTypeSelected)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .collect { page ->
+                val type = currentTabs.getOrNull(page)?.first
+                if (type != null && type != currentSelectedType) {
+                    currentOnTypeSelected(type)
+                }
+            }
+    }
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier.fillMaxSize(),
+        key = { page -> tabs[page].first }
+    ) { page ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                tabs[page].first != state.selectedType ->
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+
+                state is SharedItemsViewModel.ItemsErrorState ->
+                    ErrorView(onRetry = callbacks.onRetry, modifier = Modifier.align(Alignment.Center))
+
+                state is SharedItemsViewModel.LoadedState ->
+                    SharedItemsContent(state, isDownloading, callbacks)
+
+                else -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }
     }
@@ -237,12 +294,10 @@ fun SharedItemsScreen(
 
 @Composable
 private fun SharedItemsTabs(
-    types: Set<SharedItemType>,
-    selectedType: SharedItemType,
+    tabs: List<Pair<SharedItemType, Int>>,
+    selectedIndex: Int,
     onTypeSelected: (SharedItemType) -> Unit
 ) {
-    val tabs = tabTypes.filter { (type, _) -> type in types }
-    val selectedIndex = tabs.indexOfFirst { (type, _) -> type == selectedType }.coerceAtLeast(0)
     val containerColor = MaterialTheme.colorScheme.surface
     // Keeps the tabs clear of a display cutout in landscape.
     Box(
@@ -255,10 +310,10 @@ private fun SharedItemsTabs(
             containerColor = containerColor,
             edgePadding = 0.dp
         ) {
-            tabs.forEach { (type, labelRes) ->
+            tabs.forEachIndexed { index, (type, labelRes) ->
                 Tab(
-                    selected = type == selectedType,
-                    onClick = { if (type != selectedType) onTypeSelected(type) },
+                    selected = index == selectedIndex,
+                    onClick = { if (index != selectedIndex) onTypeSelected(type) },
                     text = { Text(stringResource(labelRes)) }
                 )
             }
