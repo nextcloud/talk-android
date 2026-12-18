@@ -1799,6 +1799,12 @@ class ChatActivity :
             chatViewModel.uiState.collectLatest { state ->
                 val nonce = state.highlightTriggerNonce
                 val messageId = state.highlightedMessageId
+                if (messageId == null && pendingHighlightedMessageId != null) {
+                    // The highlight was cleared (e.g. the search query doesn't match anymore): don't scroll to it later
+                    logSearchNavigation("pending dropped messageId=$pendingHighlightedMessageId")
+                    pendingHighlightedMessageId = null
+                    pendingHighlightRetryJob?.cancel()
+                }
                 if (nonce != null && messageId != null && nonce != lastHandledHighlightNonce) {
                     lastHandledHighlightNonce = nonce
                     val wasScrolled = scrollToMessageById(messageId.toLong())

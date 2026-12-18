@@ -361,6 +361,7 @@ class ChatViewModel @AssistedInject constructor(
 
     private var messageSearchHelper: MessageSearchHelper? = null
     private var searchRequestJob: Job? = null
+    private var searchJumpJob: Job? = null
     private val contextAnchorMessageId = MutableStateFlow<Long?>(null)
 
     private val _chatMode = MutableStateFlow(ChatMode.DEFAULT_MODE)
@@ -941,6 +942,7 @@ class ChatViewModel @AssistedInject constructor(
 
     fun exitSearchMode() {
         searchRequestJob?.cancel()
+        searchJumpJob?.cancel()
         messageSearchHelper?.cancelSearch()
         _searchUiState.value = SearchUiState()
         switchToDefaultMode()
@@ -948,6 +950,8 @@ class ChatViewModel @AssistedInject constructor(
 
     fun onSearchQueryChanged(query: String) {
         _searchUiState.update { it.copy(query = query, error = false) }
+        // A jump to a result of the previous query must not highlight it after the query changed
+        searchJumpJob?.cancel()
 
         if (query.length < MIN_CHARS_FOR_SEARCH) {
             searchRequestJob?.cancel()
@@ -1097,8 +1101,10 @@ class ChatViewModel @AssistedInject constructor(
         val result = _searchUiState.value.selectedResult ?: return
         val messageId = result.messageId?.toLongOrNull() ?: return
         val targetThreadId = result.threadId?.toLongOrNull()?.takeIf { result.isThreadReplyResult() }
+        val query = _searchUiState.value.query
 
-        viewModelScope.launch {
+        searchJumpJob?.cancel()
+        searchJumpJob = viewModelScope.launch {
             val foundLocally = _uiState.value.items.any { it.containsMessage(messageId.toInt()) }
             if (!foundLocally) {
                 loadMessageContextAndSwitchMode(
@@ -1107,7 +1113,11 @@ class ChatViewModel @AssistedInject constructor(
                     mode = ChatMode.SEARCH_MODE
                 )
             }
-            triggerMessageHighlight(messageId.toInt(), _searchUiState.value.query)
+            // Loading the context takes a while: don't highlight a result that isn't selected anymore
+            val state = _searchUiState.value
+            if (state.query == query && state.selectedResult == result) {
+                triggerMessageHighlight(messageId.toInt(), query)
+            }
         }
     }
 
