@@ -372,6 +372,9 @@ class ChatViewModel @AssistedInject constructor(
     private val _noMoreSearchResults = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val noMoreSearchResults: MutableSharedFlow<Unit> = _noMoreSearchResults
 
+    private val _noSearchResults = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val noSearchResults: MutableSharedFlow<Unit> = _noSearchResults
+
     // Newest message list from the database, updated before the throttled rebuild of the UI items. It is the
     // source of truth for the user's own sends (temporary copy with its send status, then the accepted
     // message) when the read marker is decided, see onNewestMessageSeen.
@@ -933,7 +936,7 @@ class ChatViewModel @AssistedInject constructor(
         resetUnreadMarkerCache()
         contextAnchorMessageId.value = null
         _chatMode.value = ChatMode.DEFAULT_MODE
-        _uiState.update { it.copy(highlightedMessageId = null, highlightedSearchTerm = null) }
+        clearMessageHighlight()
     }
 
     fun exitSearchMode() {
@@ -958,6 +961,7 @@ class ChatViewModel @AssistedInject constructor(
                     error = false
                 )
             }
+            clearMessageHighlight()
             return
         }
 
@@ -990,6 +994,10 @@ class ChatViewModel @AssistedInject constructor(
                 }
                 if (navigableResults.isNotEmpty()) {
                     jumpToSearchSelection()
+                } else {
+                    // Don't keep showing matches of a previous (shorter) query that no longer match
+                    clearMessageHighlight()
+                    _noSearchResults.tryEmit(Unit)
                 }
             } catch (_: CancellationException) {
                 // Ignore cancellation; request was superseded by a newer one.
@@ -1163,6 +1171,10 @@ class ChatViewModel @AssistedInject constructor(
                 highlightTriggerNonce = System.nanoTime()
             )
         }
+    }
+
+    private fun clearMessageHighlight() {
+        _uiState.update { it.copy(highlightedMessageId = null, highlightedSearchTerm = null) }
     }
 
     private fun resetUnreadMarkerCache() {

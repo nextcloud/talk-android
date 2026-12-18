@@ -475,6 +475,7 @@ class ChatActivity :
     private var lastHandledHighlightNonce: Long? = null
     private var pendingHighlightedMessageId: Long? = null
     private var lastNoMoreResultsToastTime: Long = 0L
+    private var lastNoSearchResultsToastTime: Long = 0L
     private var pendingHighlightRetryJob: Job? = null
     private var recentThreadsRefreshJob: Job? = null
     private var centerSelectedMessageJob: Job? = null
@@ -1773,6 +1774,21 @@ class ChatActivity :
                     Toast.makeText(
                         this@ChatActivity,
                         R.string.message_search_no_more_results,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            chatViewModel.noSearchResults.collect {
+                val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
+                val now = System.currentTimeMillis()
+                if (inSearchMode && now - lastNoSearchResultsToastTime >= NO_MORE_RESULTS_TOAST_THROTTLE_MS) {
+                    lastNoSearchResultsToastTime = now
+                    Toast.makeText(
+                        this@ChatActivity,
+                        R.string.message_search_no_results,
                         Toast.LENGTH_SHORT
                     ).show()
                 }
