@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">A exibição de chamadas recebidas na tela de bloqueio não está habilitada. Por favor, habilite essa função para que as chamadas recebidas apareçam na tela de bloqueio!</string>
     <string name="full_screen_intent_permission_title">Exibir chamadas de entrada em cima da tela de bloqueio</string>
     <string name="gplay_available_no">Os serviços do Google Play não estão disponíveis. Notificações não são suportadas</string>
+    <string name="group_group_first">Grupo primeiro</string>
     <string name="group_none">Sem agrupamento</string>
+    <string name="group_private_first">Privado primeiro</string>
     <string name="hint_edited_message">(editado)</string>
     <string name="internal_note">Nota interna</string>
     <string name="invisible">Invisível</string>
@@ -377,6 +379,7 @@
     <string name="nc_license_summary">GNU General Public License, Versão 3</string>
     <string name="nc_license_title">Licença</string>
     <string name="nc_limit_hit">O limite de %s caracteres foi atingido</string>
+    <string name="nc_listable_scope_failed">Não foi possível alterar quem pode visualizar a conversa</string>
     <string name="nc_lobby">Sala de Espera</string>
     <string name="nc_lobby_start_date">Esta reunião está agendada para %1$s</string>
     <string name="nc_lobby_start_soon">A reunião vai começar em breve</string>
@@ -415,6 +418,7 @@
     <string name="nc_meeting_ended">Reunião encerrada</string>
     <string name="nc_mention_all_allowed">Permitir que os participantes mencionem @all</string>
     <string name="nc_mention_everyone">Todos</string>
+    <string name="nc_mention_permissions_failed">Não foi possível alterar quem pode mencionar @all</string>
     <string name="nc_message_failed">Falha ao enviar a mensagem</string>
     <string name="nc_message_failed_to_send">Falha ao enviar mensagem:</string>
     <string name="nc_message_not_added_to_notes">Não foi possível adicionar a mensagem às notas</string>
@@ -520,6 +524,8 @@
     <string name="nc_retry">Tentar novamente</string>
     <string name="nc_room_retention">A sala é mantida com sucesso</string>
     <string name="nc_save_message">Salvar</string>
+    <string name="nc_save_participant_changes_text">Você alterou os participantes selecionados.</string>
+    <string name="nc_save_participant_changes_title">Deseja salvar as alterações?</string>
     <string name="nc_save_success">Salvo com sucesso</string>
     <string name="nc_schedule_message">Agendar mensagem</string>
     <string name="nc_schedule_message_title">Agendar mensagem</string>
@@ -668,7 +674,9 @@
     <string name="nc_show_notification_warning_description">Quando as notificações não estiverem configuradas corretamente, mostre um aviso regular</string>
     <string name="nc_show_notification_warning_title">Mostrar aviso de notificação regular</string>
     <string name="nc_sip_dial_in">Discagem SIP</string>
+    <string name="nc_sip_dial_in_without_pin">Permitir acesso por discagem sem PIN</string>
     <string name="nc_sip_meeting_id">ID da reunião</string>
+    <string name="nc_sip_state_failed">Não foi possível alterar a discagem SIP</string>
     <string name="nc_sip_your_pin">Seu PIN</string>
     <string name="nc_sort_by">Ordenar por</string>
     <string name="nc_start_group_chat">Iniciar bate-papo em grupo</string>
@@ -708,6 +716,7 @@
     <string name="nc_zoom_out">Diminuir zoom</string>
     <string name="next_week">Próxima semana</string>
     <string name="no_conversations_archived">Nenhuma conversa arquivada</string>
+    <string name="no_meetings">Você não tem reuniões agendadas</string>
     <string name="no_offline_messages_saved">Nenhuma mensagem off-line foi salva</string>
     <string name="no_phone_book_integration_due_to_permissions">Sem integração de número de telefone devido à falta de permissões</string>
     <string name="no_scheduled_messages_offline">Sem conexão com o servidor - Não foi possível carregar as mensagens agendadas</string>
@@ -761,7 +770,10 @@
     <string name="reaction_add_failed">Não foi possível adicionar a reação</string>
     <string name="reaction_delete_failed">Não foi possível remover a reação</string>
     <string name="reaction_forbidden">Você não tem permissão para adicionar ou remover reações nesta conversa</string>
+    <string name="reactions_load_failed">Não foi possível carregar as reações</string>
+    <string name="reactions_remove">Remover reação</string>
     <string name="reactions_tab_all">Todos</string>
+    <string name="reactions_tap_to_remove">Toque para remover</string>
     <string name="reactions_you">Você</string>
     <string name="read_storage_no_permission">O compartilhamento de arquivos do armazenamento não é possível sem permissões</string>
     <string name="recent_threads">Fios recentes</string>
@@ -817,6 +829,7 @@
     <string name="show_banned_participants">Mostrar participantes banidos</string>
     <string name="silent_message_hint">Mensagem silenciosa</string>
     <string name="sort_alphabetically">Alfabeticamente</string>
+    <string name="sort_by_activity">Por atividade</string>
     <string name="sort_conversations">Ordenar conversas</string>
     <string name="starred">Favorito</string>
     <string name="startCallForbidden">Você não tem permissão para iniciar uma chamada</string>
@@ -888,6 +901,11 @@
     <string name="voice_room">Sala de voz</string>
     <string name="voice_room_preset">Entre diretamente na chamada, ideal para colocar o papo em dia ou reuniões espontâneas</string>
     <string name="whats_your_status">Qual é o seu status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Adicionar %d participante</item>
+        <item quantity="many">Adicionar %d de participantes</item>
+        <item quantity="other">Adicionar %d participantes</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d nova mensagem</item>
         <item quantity="many">%d de novas mensagens</item>
@@ -917,6 +935,11 @@
         <item quantity="one">%d voto</item>
         <item quantity="many">%d votos</item>
         <item quantity="other">%d votos</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reação</item>
+        <item quantity="many">%1$s, %2$d de reações</item>
+        <item quantity="other">%1$s, %2$d reações</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d conversa com mensagens não lidas</item>

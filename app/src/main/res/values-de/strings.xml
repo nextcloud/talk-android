@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Eingehender Anrufbildschirm über dem Sperrbildschirm ist nicht zugelassen. Bitte zulassen, damit eingehende Anrufe auf dem Sperrbildschirm angezeigt werden!</string>
     <string name="full_screen_intent_permission_title">Eingehende Anrufe über dem Sperrbildschirm anzeigen</string>
     <string name="gplay_available_no">Google Play-Dienste sind nicht verfügbar. Benachrichtigungen werden nicht unterstützt</string>
+    <string name="group_group_first">Gruppenunterhaltungen zuerst</string>
     <string name="group_none">Keine Gruppierung</string>
+    <string name="group_private_first">Private Unterhaltungen zuerst</string>
     <string name="hint_edited_message">(Bearbeitet)</string>
     <string name="internal_note">Interne Notiz</string>
     <string name="invisible">Unsichtbar</string>
@@ -96,6 +98,7 @@
     <string name="lower_hand">Hand herunternehmen</string>
     <string name="media_message_content_description">Dateivorschau</string>
     <string name="media_message_content_play">Mediendatei abspielen</string>
+    <string name="meetings">Besprechungen</string>
     <string name="mention_open_chat_with">Chat mit %1$s öffnen</string>
     <string name="mentioned">Erwähnt</string>
     <string name="menu_item_sort_by_date_newest_first">Neue zuerst</string>
@@ -713,6 +716,7 @@
     <string name="nc_zoom_out">Herauszoomen</string>
     <string name="next_week">Nächste Woche</string>
     <string name="no_conversations_archived">Keine archivierten Unterhaltungen</string>
+    <string name="no_meetings">Keine Besprechungen geplant</string>
     <string name="no_offline_messages_saved">Keine Offlinenachrichten gespeichert</string>
     <string name="no_phone_book_integration_due_to_permissions">Keine Rufnummernintegration aufgrund fehlender Berechtigungen</string>
     <string name="no_scheduled_messages_offline">Keine Verbindung zum Server - Geplante Nachrichten konnten nicht geladen werden</string>
@@ -825,6 +829,7 @@
     <string name="show_banned_participants">Gesperrte Teilnehmer anzeigen</string>
     <string name="silent_message_hint">Stille Nachricht</string>
     <string name="sort_alphabetically">Alphabetisch</string>
+    <string name="sort_by_activity">Nach Aktivität</string>
     <string name="sort_conversations">Unterhaltungen sortieren</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Sie dürfen keinen Anruf zu tätigen</string>
