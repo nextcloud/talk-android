@@ -486,6 +486,7 @@ class ChatActivity :
     private var lastHandledHighlightNonce: Long? = null
     private var pendingHighlightedMessageId: Long? = null
     private var lastNoMoreResultsToastTime: Long = 0L
+    private var lastNoSearchResultsToastTime: Long = 0L
     private var pendingHighlightRetryJob: Job? = null
     private var recentThreadsRefreshJob: Job? = null
     private var centerSelectedMessageJob: Job? = null
@@ -1772,13 +1773,6 @@ class ChatActivity :
     @SuppressLint("SetTextI18n", "ResourceAsColor")
     @Suppress("LongMethod")
     private fun initObservers() {
-        data class SearchObserverState(
-            val selectedIndex: Int,
-            val resultsCount: Int,
-            val hasError: Boolean,
-            val isLoading: Boolean
-        )
-
         Log.d(TAG, "initObservers Called")
 
         lifecycleScope.launch {
@@ -1793,25 +1787,30 @@ class ChatActivity :
 
         lifecycleScope.launch {
             chatViewModel.searchUiState
-                .map {
-                    SearchObserverState(
-                        selectedIndex = it.selectedIndex,
-                        resultsCount = it.results.size,
-                        hasError = it.error,
-                        isLoading = it.isLoading
-                    )
-                }
+                .map { it.isLoading }
                 .distinctUntilChanged()
-                .collectLatest { state ->
+                .collectLatest { isLoading ->
                     val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
-                    updateSearchLoadingIndicator(
-                        isLoading = inSearchMode && state.isLoading
-                    )
-                    if (inSearchMode && state.hasError) {
-                        logger.e(TAG, "Error while searching messages")
-                        Toast.makeText(this@ChatActivity, R.string.nc_common_error_sorry, Toast.LENGTH_SHORT).show()
-                    }
+                    updateSearchLoadingIndicator(isLoading = inSearchMode && isLoading)
                 }
+        }
+
+        lifecycleScope.launch {
+            chatViewModel.searchFailures.collect {
+                val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
+                // When offline, the "no connection" banner already tells why the search failed
+                if (inSearchMode && networkMonitor.isOnline.value) {
+                    showSnackbar(R.string.nc_common_error_sorry, SnackbarDuration.Short)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            networkMonitor.isOnline.collect { isOnline ->
+                if (isOnline) {
+                    chatViewModel.retryFailedSearch()
+                }
+            }
         }
 
         lifecycleScope.launch {
@@ -1848,11 +1847,18 @@ class ChatActivity :
                 val now = System.currentTimeMillis()
                 if (inSearchMode && now - lastNoMoreResultsToastTime >= NO_MORE_RESULTS_TOAST_THROTTLE_MS) {
                     lastNoMoreResultsToastTime = now
-                    Toast.makeText(
-                        this@ChatActivity,
-                        R.string.message_search_no_more_results,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    showSnackbar(R.string.message_search_no_more_results, SnackbarDuration.Short)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            chatViewModel.noSearchResults.collect {
+                val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
+                val now = System.currentTimeMillis()
+                if (inSearchMode && now - lastNoSearchResultsToastTime >= NO_MORE_RESULTS_TOAST_THROTTLE_MS) {
+                    lastNoSearchResultsToastTime = now
+                    showSnackbar(R.string.message_search_no_results, SnackbarDuration.Short)
                 }
             }
         }
@@ -1861,6 +1867,12 @@ class ChatActivity :
             chatViewModel.uiState.collectLatest { state ->
                 val nonce = state.highlightTriggerNonce
                 val messageId = state.highlightedMessageId
+                if (messageId == null && pendingHighlightedMessageId != null) {
+                    // The highlight was cleared (e.g. the search query doesn't match anymore): don't scroll to it later
+                    logSearchNavigation("pending dropped messageId=$pendingHighlightedMessageId")
+                    pendingHighlightedMessageId = null
+                    pendingHighlightRetryJob?.cancel()
+                }
                 if (nonce != null && messageId != null && nonce != lastHandledHighlightNonce) {
                     lastHandledHighlightNonce = nonce
                     val wasScrolled = scrollToMessageById(messageId.toLong())

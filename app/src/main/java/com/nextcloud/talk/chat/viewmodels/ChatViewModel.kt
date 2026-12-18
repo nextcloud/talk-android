@@ -337,8 +337,7 @@ class ChatViewModel @AssistedInject constructor(
         val results: List<SearchMessageEntry> = emptyList(),
         val selectedIndex: Int = -1,
         val isLoading: Boolean = false,
-        val hasMore: Boolean = false,
-        val error: Boolean = false
+        val hasMore: Boolean = false
     ) {
         val selectedResult: SearchMessageEntry?
             get() = results.getOrNull(selectedIndex)
@@ -361,6 +360,7 @@ class ChatViewModel @AssistedInject constructor(
 
     private var messageSearchHelper: MessageSearchHelper? = null
     private var searchRequestJob: Job? = null
+    private var searchJumpJob: Job? = null
     private val contextAnchorMessageId = MutableStateFlow<Long?>(null)
 
     private val _chatMode = MutableStateFlow(ChatMode.DEFAULT_MODE)
@@ -371,6 +371,16 @@ class ChatViewModel @AssistedInject constructor(
 
     private val _noMoreSearchResults = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val noMoreSearchResults: MutableSharedFlow<Unit> = _noMoreSearchResults
+
+    private val _noSearchResults = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val noSearchResults: MutableSharedFlow<Unit> = _noSearchResults
+
+    // An event and not a part of the search state: an error must be reported once, not again on later state changes
+    private val _searchFailures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val searchFailures: SharedFlow<Unit> = _searchFailures
+
+    // The query whose search failed, to search it again when back online
+    private var failedSearchQuery: String? = null
 
     // Newest message list from the database, updated before the throttled rebuild of the UI items. It is the
     // source of truth for the user's own sends (temporary copy with its send status, then the accepted
@@ -939,18 +949,22 @@ class ChatViewModel @AssistedInject constructor(
         resetUnreadMarkerCache()
         contextAnchorMessageId.value = null
         _chatMode.value = ChatMode.DEFAULT_MODE
-        _uiState.update { it.copy(highlightedMessageId = null, highlightedSearchTerm = null) }
+        clearMessageHighlight()
     }
 
     fun exitSearchMode() {
         searchRequestJob?.cancel()
+        searchJumpJob?.cancel()
         messageSearchHelper?.cancelSearch()
         _searchUiState.value = SearchUiState()
         switchToDefaultMode()
     }
 
     fun onSearchQueryChanged(query: String) {
-        _searchUiState.update { it.copy(query = query, error = false) }
+        _searchUiState.update { it.copy(query = query) }
+        failedSearchQuery = null
+        // A jump to a result of the previous query must not highlight it after the query changed
+        searchJumpJob?.cancel()
 
         if (query.length < MIN_CHARS_FOR_SEARCH) {
             searchRequestJob?.cancel()
@@ -960,10 +974,10 @@ class ChatViewModel @AssistedInject constructor(
                     results = emptyList(),
                     selectedIndex = -1,
                     isLoading = false,
-                    hasMore = false,
-                    error = false
+                    hasMore = false
                 )
             }
+            clearMessageHighlight()
             return
         }
 
@@ -973,7 +987,8 @@ class ChatViewModel @AssistedInject constructor(
         }
         helper.cancelSearch()
         searchRequestJob?.cancel()
-        _searchUiState.update { it.copy(isLoading = true, error = false) }
+        _searchUiState.update { it.copy(isLoading = true) }
+        keepHighlightOnlyIfStillMatching(query)
 
         searchRequestJob = viewModelScope.launch {
             try {
@@ -990,19 +1005,33 @@ class ChatViewModel @AssistedInject constructor(
                         results = navigableResults,
                         selectedIndex = if (navigableResults.isNotEmpty()) 0 else -1,
                         isLoading = false,
-                        hasMore = result.hasMore,
-                        error = false
+                        hasMore = result.hasMore
                     )
                 }
                 if (navigableResults.isNotEmpty()) {
                     jumpToSearchSelection()
+                } else {
+                    _noSearchResults.tryEmit(Unit)
                 }
             } catch (_: CancellationException) {
                 // Ignore cancellation; request was superseded by a newer one.
             } catch (@Suppress("Detekt.TooGenericExceptionCaught") throwable: Throwable) {
                 logger.e(TAG, "Message search failed for query \"$query\"", throwable)
-                _searchUiState.update { state -> state.copy(isLoading = false, error = true) }
+                // The results of the previous query don't belong to this one: don't navigate them
+                _searchUiState.update {
+                    it.copy(results = emptyList(), selectedIndex = -1, isLoading = false, hasMore = false)
+                }
+                failedSearchQuery = query
+                _searchFailures.tryEmit(Unit)
             }
+        }
+    }
+
+    /** Searches the current query again if its search failed, e.g. when the device is back online. */
+    fun retryFailedSearch() {
+        val query = _searchUiState.value.query
+        if (_chatMode.value == ChatMode.SEARCH_MODE && failedSearchQuery == query) {
+            onSearchQueryChanged(query)
         }
     }
 
@@ -1033,7 +1062,7 @@ class ChatViewModel @AssistedInject constructor(
         }
         val queryAtStart = _searchUiState.value.query
 
-        _searchUiState.update { it.copy(isLoading = true, error = false) }
+        _searchUiState.update { it.copy(isLoading = true) }
 
         searchRequestJob?.cancel()
         searchRequestJob = viewModelScope.launch {
@@ -1061,8 +1090,7 @@ class ChatViewModel @AssistedInject constructor(
                         results = navigableResults,
                         selectedIndex = nextIndex,
                         isLoading = false,
-                        hasMore = result.hasMore,
-                        error = false
+                        hasMore = result.hasMore
                     )
                 }
                 if (navigableResults.isNotEmpty()) {
@@ -1075,7 +1103,8 @@ class ChatViewModel @AssistedInject constructor(
                 // Ignore cancellation; request was superseded.
             } catch (@Suppress("Detekt.TooGenericExceptionCaught") throwable: Throwable) {
                 logger.e(TAG, "Failed to load more search results", throwable)
-                _searchUiState.update { state -> state.copy(isLoading = false, error = true) }
+                _searchUiState.update { it.copy(isLoading = false) }
+                _searchFailures.tryEmit(Unit)
             }
         }
     }
@@ -1096,8 +1125,10 @@ class ChatViewModel @AssistedInject constructor(
         val result = _searchUiState.value.selectedResult ?: return
         val messageId = result.messageId?.toLongOrNull() ?: return
         val targetThreadId = result.threadId?.toLongOrNull()?.takeIf { result.isThreadReplyResult() }
+        val query = _searchUiState.value.query
 
-        viewModelScope.launch {
+        searchJumpJob?.cancel()
+        searchJumpJob = viewModelScope.launch {
             val foundLocally = _uiState.value.items.any { it.containsMessage(messageId.toInt()) }
             if (!foundLocally) {
                 loadMessageContextAndSwitchMode(
@@ -1106,7 +1137,11 @@ class ChatViewModel @AssistedInject constructor(
                     mode = ChatMode.SEARCH_MODE
                 )
             }
-            triggerMessageHighlight(messageId.toInt(), _searchUiState.value.query)
+            // Loading the context takes a while: don't highlight a result that isn't selected anymore
+            val state = _searchUiState.value
+            if (state.query == query && state.selectedResult == result) {
+                triggerMessageHighlight(messageId.toInt(), query)
+            }
         }
     }
 
@@ -1169,6 +1204,34 @@ class ChatViewModel @AssistedInject constructor(
                 highlightTriggerNonce = System.nanoTime()
             )
         }
+    }
+
+    /**
+     * While the search for a changed query is running (or when it fails), the highlight of the previous query must not
+     * mark text that doesn't match anymore. Keep it, with the new term, only when the highlighted message still
+     * contains the query: clearing it on every keystroke would make it flicker.
+     */
+    private fun keepHighlightOnlyIfStillMatching(query: String) {
+        val state = _uiState.value
+        val messageId = state.highlightedMessageId ?: return
+        val term = query.trim()
+        val highlightedMessage = state.items
+            .firstOrNull { it.containsMessage(messageId) }
+            ?.let { item ->
+                when (item) {
+                    is ChatItem.MediaGroupItem -> item.messages.firstOrNull { it.id == messageId }
+                    else -> item.messageOrNull()
+                }
+            }
+        if (term.isNotEmpty() && highlightedMessage?.message?.contains(term, ignoreCase = true) == true) {
+            _uiState.update { it.copy(highlightedSearchTerm = term) }
+        } else {
+            clearMessageHighlight()
+        }
+    }
+
+    private fun clearMessageHighlight() {
+        _uiState.update { it.copy(highlightedMessageId = null, highlightedSearchTerm = null) }
     }
 
     private fun resetUnreadMarkerCache() {
