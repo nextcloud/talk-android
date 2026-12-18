@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -69,6 +70,11 @@ class SharedItemsViewModel @Inject constructor(
     private val _viewState = MutableStateFlow<ViewState>(InitialState)
     val viewState: StateFlow<ViewState> = _viewState.asStateFlow()
 
+    private val _loadedItems = MutableStateFlow<Map<SharedItemType, SharedItems>>(emptyMap())
+
+    /** The items loaded so far per type. A type selected again shows them instead of loading them again. */
+    val loadedItems: StateFlow<Map<SharedItemType, SharedItems>> = _loadedItems.asStateFlow()
+
     sealed interface Event {
         data object UnpinFailed : Event
     }
@@ -105,7 +111,7 @@ class SharedItemsViewModel @Inject constructor(
                 _viewState.value = InitialState
                 loadAvailableTypes()
             }
-            is ItemsErrorState -> initialLoadItems(state.selectedType)
+            is ItemsErrorState -> loadFirstPage(state.types, state.selectedType)
             is LoadedState -> if (state.nextPageState == NextPageState.FAILED) requestNextPage(state)
             else -> Unit
         }
@@ -127,9 +133,7 @@ class SharedItemsViewModel @Inject constructor(
             if (types.isEmpty()) {
                 _viewState.value = NoSharedItemsState
             } else {
-                val selectedType = chooseInitialType(types)
-                _viewState.value = TypesLoadedState(types, selectedType)
-                initialLoadItems(selectedType)
+                loadFirstPage(types, chooseInitialType(types))
             }
         }
     }
@@ -140,20 +144,41 @@ class SharedItemsViewModel @Inject constructor(
             else -> newTypes.toList().first()
         }
 
-    fun initialLoadItems(type: SharedItemType) {
-        val state = _viewState.value
-        if (state is TypesLoadedState) {
+    /** Shows the items of [type], loading its first page unless its items were loaded before. */
+    fun selectType(type: SharedItemType) {
+        val state = _viewState.value as? TypesLoadedState ?: return
+        if (type != state.selectedType) {
+            showType(state.types, type)
+        }
+    }
+
+    private fun showType(types: Set<SharedItemType>, type: SharedItemType) {
+        val items = _loadedItems.value[type]
+        if (items != null) {
             itemsJob?.cancel()
-            _viewState.value = LoadingItemsState(state.types, type)
-            itemsJob = viewModelScope.launch {
-                val firstPage = loadItems(type, null)
-                if (firstPage != null) {
-                    onFirstPageLoaded(type, firstPage)
-                } else {
-                    onFirstPageFailed(type)
-                }
+            _viewState.value = LoadedState(types, type, items)
+        } else {
+            loadFirstPage(types, type)
+        }
+    }
+
+    private fun loadFirstPage(types: Set<SharedItemType>, type: SharedItemType) {
+        itemsJob?.cancel()
+        _viewState.value = LoadingItemsState(types, type)
+        itemsJob = viewModelScope.launch {
+            val firstPage = loadItems(type, null)
+            if (firstPage != null) {
+                onFirstPageLoaded(type, firstPage)
+            } else {
+                onFirstPageFailed(type)
             }
         }
+    }
+
+    /** Shows [state] and keeps its items for when its type is selected again. */
+    private fun showLoaded(state: LoadedState) {
+        _loadedItems.update { it + (state.selectedType to state.items) }
+        _viewState.value = state
     }
 
     /**
@@ -193,7 +218,7 @@ class SharedItemsViewModel @Inject constructor(
     private fun setNextPageState(nextPageState: NextPageState) {
         val state = _viewState.value as? LoadedState ?: return
         if (state.nextPageState != nextPageState) {
-            _viewState.value = LoadedState(state.types, state.selectedType, state.items, nextPageState)
+            showLoaded(LoadedState(state.types, state.selectedType, state.items, nextPageState))
         }
     }
 
@@ -246,37 +271,33 @@ class SharedItemsViewModel @Inject constructor(
     }
 
     /**
-     * Removes [item] from the shown items of its [type], if they are still shown. Without items left, the type is no
-     * longer offered.
+     * Removes [item] from the loaded items of its [type]. Without items left, the type is no longer offered while it
+     * is shown.
      */
     private fun removeItem(item: SharedItem, type: SharedItemType) {
-        val state = _viewState.value as? LoadedState ?: return
-        if (state.selectedType != type || item !in state.items.items) return
-        val items = state.items
-        val remaining = items.items - item
-        if (remaining.isEmpty() && !items.moreItemsExisting) {
-            val types = state.types - state.selectedType
+        val items = _loadedItems.value[type] ?: return
+        if (item !in items.items) return
+        val remaining = SharedItems(items.items - item, items.type, items.lastSeenId, items.moreItemsExisting)
+        val state = _viewState.value as? LoadedState
+        if (state == null || state.selectedType != type) {
+            _loadedItems.update { it + (type to remaining) }
+        } else if (remaining.items.isEmpty() && !remaining.moreItemsExisting) {
+            _loadedItems.update { it - type }
+            val types = state.types - type
             if (types.isEmpty()) {
                 _viewState.value = NoSharedItemsState
             } else {
-                val selectedType = chooseInitialType(types)
-                _viewState.value = TypesLoadedState(types, selectedType)
-                initialLoadItems(selectedType)
+                showType(types, chooseInitialType(types))
             }
         } else {
-            _viewState.value = LoadedState(
-                state.types,
-                state.selectedType,
-                SharedItems(remaining, items.type, items.lastSeenId, items.moreItemsExisting),
-                state.nextPageState
-            )
+            showLoaded(LoadedState(state.types, type, remaining, state.nextPageState))
         }
     }
 
     private fun onFirstPageLoaded(type: SharedItemType, firstPage: SharedItems) {
         val state = _viewState.value
         if (state is LoadingItemsState && state.selectedType == type) {
-            _viewState.value = LoadedState(state.types, type, firstPage)
+            showLoaded(LoadedState(state.types, type, firstPage))
         }
     }
 
@@ -292,15 +313,17 @@ class SharedItemsViewModel @Inject constructor(
         // Only append to the list the page was requested for, so a page can never be added twice
         // or end up in the list of another type.
         if (state is LoadedState && state.selectedType == type && state.items.lastSeenId == cursor) {
-            _viewState.value = LoadedState(
-                state.types,
-                type,
-                SharedItems(
-                    // the lists are keyed by message, so a message the pages share is shown once
-                    (state.items.items + nextPage.items).distinctBy { it.messageId },
-                    state.items.type,
-                    nextPage.lastSeenId,
-                    nextPage.moreItemsExisting
+            showLoaded(
+                LoadedState(
+                    state.types,
+                    type,
+                    SharedItems(
+                        // the lists are keyed by message, so a message the pages share is shown once
+                        (state.items.items + nextPage.items).distinctBy { it.messageId },
+                        state.items.type,
+                        nextPage.lastSeenId,
+                        nextPage.moreItemsExisting
+                    )
                 )
             )
         }

@@ -44,6 +44,9 @@ import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -162,26 +165,40 @@ class SharedItemsScreenCallbacks(
     val onGoToMessage: (SharedItem) -> Unit,
     /** Null when the user may not unpin messages, which then show no button to unpin them. */
     val onUnpinClick: ((SharedPinnedItem) -> Unit)?
-)
+) {
+    /** For the items of a type that is not selected, as [onLoadMore] loads the items of the selected type. */
+    fun withoutLoadMore() =
+        SharedItemsScreenCallbacks(onTypeSelected, onRetry, {}, onItemClick, onGoToMessage, onUnpinClick)
+}
 
 /**
+ * @param loadedItems the items loaded so far per type, shown on the pages of the types that are not selected
  * @param isDownloading whether the file with the given id is being downloaded, to show a progress indicator on it
  */
+@Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharedItemsScreen(
     title: String,
     viewState: SharedItemsViewModel.ViewState,
+    loadedItems: Map<SharedItemType, SharedItems> = emptyMap(),
     isDownloading: (fileId: String) -> Flow<Boolean>,
     snackbarHostState: SnackbarHostState,
     callbacks: SharedItemsScreenCallbacks
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val selectedType = (viewState as? SharedItemsViewModel.TypesLoadedState)?.selectedType
+    val typesLoadedState = viewState as? SharedItemsViewModel.TypesLoadedState
+    val selectedType = typesLoadedState?.selectedType
     // Another type may not fill the screen, and then the hidden app bar could not be scrolled back.
     LaunchedEffect(selectedType) {
         scrollBehavior.state.heightOffset = 0f
     }
+    val tabs = remember(typesLoadedState?.types) {
+        tabTypes.filter { (type, _) -> typesLoadedState?.types?.contains(type) == true }
+    }
+    val selectedIndex = tabs.indexOfFirst { (type, _) -> type == selectedType }.coerceAtLeast(0)
+    // A new pager state when the tabs change, so its pages always match them.
+    val pagerState = key(tabs) { rememberPagerState(initialPage = selectedIndex) { tabs.size } }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
@@ -197,10 +214,10 @@ fun SharedItemsScreen(
                     ),
                     scrollBehavior = scrollBehavior
                 )
-                if (viewState is SharedItemsViewModel.TypesLoadedState) {
+                if (typesLoadedState != null) {
                     SharedItemsTabs(
-                        types = viewState.types,
-                        selectedType = viewState.selectedType,
+                        tabs = tabs,
+                        selectedIndex = pagerState.currentPage,
                         onTypeSelected = callbacks.onTypeSelected
                     )
                 }
@@ -214,22 +231,78 @@ fun SharedItemsScreen(
                 .background(MaterialTheme.colorScheme.surface)
         ) {
             when (viewState) {
-                SharedItemsViewModel.TypesErrorState,
-                is SharedItemsViewModel.ItemsErrorState ->
+                SharedItemsViewModel.TypesErrorState ->
                     ErrorView(onRetry = callbacks.onRetry, modifier = Modifier.align(Alignment.Center))
 
                 SharedItemsViewModel.NoSharedItemsState ->
                     EmptyView(modifier = Modifier.align(Alignment.Center))
 
-                is SharedItemsViewModel.LoadedState ->
-                    // A new list state per type, so each type starts at the top.
-                    key(viewState.selectedType) {
-                        SharedItemsContent(viewState, isDownloading, callbacks)
-                    }
-
-                SharedItemsViewModel.InitialState,
                 is SharedItemsViewModel.TypesLoadedState ->
+                    SharedItemsPager(viewState, loadedItems, tabs, selectedIndex, pagerState, isDownloading, callbacks)
+
+                SharedItemsViewModel.InitialState ->
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+        }
+    }
+}
+
+/**
+ * One page per tab. A page swiped to selects its type once the pager settles, and a selected type scrolls the pager to
+ * its page. The pages of the other types show the items loaded for them before, without loading more.
+ */
+@Suppress("LongParameterList")
+@Composable
+private fun SharedItemsPager(
+    state: SharedItemsViewModel.TypesLoadedState,
+    loadedItems: Map<SharedItemType, SharedItems>,
+    tabs: List<Pair<SharedItemType, Int>>,
+    selectedIndex: Int,
+    pagerState: PagerState,
+    isDownloading: (fileId: String) -> Flow<Boolean>,
+    callbacks: SharedItemsScreenCallbacks
+) {
+    LaunchedEffect(pagerState, selectedIndex) {
+        if (pagerState.settledPage != selectedIndex) {
+            pagerState.animateScrollToPage(selectedIndex)
+        }
+    }
+    val currentTabs by rememberUpdatedState(tabs)
+    val currentSelectedType by rememberUpdatedState(state.selectedType)
+    val currentOnTypeSelected by rememberUpdatedState(callbacks.onTypeSelected)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .collect { page ->
+                val type = currentTabs.getOrNull(page)?.first
+                if (type != null && type != currentSelectedType) {
+                    currentOnTypeSelected(type)
+                }
+            }
+    }
+    val unselectedCallbacks = remember(callbacks) { callbacks.withoutLoadMore() }
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier.fillMaxSize(),
+        key = { page -> tabs[page].first }
+    ) { page ->
+        val type = tabs[page].first
+        val isSelected = type == state.selectedType
+        val pageState = if (isSelected) {
+            state as? SharedItemsViewModel.LoadedState
+        } else {
+            loadedItems[type]?.let { items -> SharedItemsViewModel.LoadedState(state.types, type, items) }
+        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                // The same call for the selected and the other pages, so a page keeps its list once selected, and
+                // the scroll position the pager saved for it when it is swiped back in.
+                pageState != null ->
+                    SharedItemsContent(pageState, isDownloading, if (isSelected) callbacks else unselectedCallbacks)
+
+                isSelected && state is SharedItemsViewModel.ItemsErrorState ->
+                    ErrorView(onRetry = callbacks.onRetry, modifier = Modifier.align(Alignment.Center))
+
+                else -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }
     }
@@ -237,12 +310,10 @@ fun SharedItemsScreen(
 
 @Composable
 private fun SharedItemsTabs(
-    types: Set<SharedItemType>,
-    selectedType: SharedItemType,
+    tabs: List<Pair<SharedItemType, Int>>,
+    selectedIndex: Int,
     onTypeSelected: (SharedItemType) -> Unit
 ) {
-    val tabs = tabTypes.filter { (type, _) -> type in types }
-    val selectedIndex = tabs.indexOfFirst { (type, _) -> type == selectedType }.coerceAtLeast(0)
     val containerColor = MaterialTheme.colorScheme.surface
     // Keeps the tabs clear of a display cutout in landscape.
     Box(
@@ -255,10 +326,10 @@ private fun SharedItemsTabs(
             containerColor = containerColor,
             edgePadding = 0.dp
         ) {
-            tabs.forEach { (type, labelRes) ->
+            tabs.forEachIndexed { index, (type, labelRes) ->
                 Tab(
-                    selected = type == selectedType,
-                    onClick = { if (type != selectedType) onTypeSelected(type) },
+                    selected = index == selectedIndex,
+                    onClick = { if (index != selectedIndex) onTypeSelected(type) },
                     text = { Text(stringResource(labelRes)) }
                 )
             }
@@ -440,19 +511,18 @@ private fun SharedFileItem.collectIsDownloading(isDownloading: (fileId: String) 
 
 /**
  * Calls [onLoadMore] when the end of the list comes within [threshold] rows. It also runs after each page, identified
- * by its [pageCursor], so pages keep loading while the list does not fill the screen, even when a page leaves the
- * number of shown rows unchanged.
+ * by its [pageCursor], and for a new [onLoadMore], so pages keep loading while the list does not fill the screen, even
+ * when a page leaves the number of shown rows unchanged.
  */
 @Composable
 private fun LoadMoreEffect(state: LazyListState, pageCursor: Int?, threshold: Int, onLoadMore: () -> Unit) {
-    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(state, pageCursor) {
+    LaunchedEffect(state, pageCursor, onLoadMore) {
         snapshotFlow {
             (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to state.layoutInfo.totalItemsCount
         }
             .distinctUntilChanged()
             .collect { (lastVisible, total) ->
-                if (lastVisible >= total - threshold) currentOnLoadMore()
+                if (lastVisible >= total - threshold) onLoadMore()
             }
     }
 }
