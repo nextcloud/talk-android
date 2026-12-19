@@ -83,6 +83,7 @@
     <string name="lock_conversation">Lock conversation</string>
     <string name="lock_symbol">Lock symbol</string>
     <string name="lower_hand">Lower hand</string>
+    <string name="meetings">Meetings</string>
     <string name="mentioned">Mentioned</string>
     <string name="menu_item_sort_by_date_newest_first">ໃໝ່ທີ່ສຸດກ່ອນ</string>
     <string name="menu_item_sort_by_date_oldest_first">ເກົ່າທີ່ສຸດກ່ອນ</string>
@@ -165,6 +166,8 @@
     <string name="nc_connecting_call">Connecting …</string>
     <string name="nc_contact_chat_start">ເລີ່ມ</string>
     <string name="nc_contacts_done">ສໍາເລັດ</string>
+    <string name="nc_contacts_section_groups">ກຸ່ມ</string>
+    <string name="nc_contacts_section_teams">ທີມ</string>
     <string name="nc_conversation_description">Conversation description</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Go to file</string>
     <string name="nc_conversation_menu_conversation_info">Conversation info</string>
@@ -218,6 +221,7 @@
     <string name="nc_dialog_save_to_storage_no">ບໍ່</string>
     <string name="nc_dialog_save_to_storage_title">Save to storage?</string>
     <string name="nc_dialog_save_to_storage_yes">ແມ່ນ</string>
+    <string name="nc_discard">ຍົກເລີກ</string>
     <string name="nc_display_name_not_fetched">Display name couldn\'t be fetched, aborting</string>
     <string name="nc_display_name_not_stored">Could not store display name, aborting</string>
     <string name="nc_edit_icon">ແກ້ໄຂ</string>
@@ -297,6 +301,7 @@
     <string name="nc_mark_as_read">Mark as read</string>
     <string name="nc_mark_as_unread">Mark as unread</string>
     <string name="nc_meeting_ended">Meeting ended</string>
+    <string name="nc_mention_all_allowed">Allow participants to mention @all</string>
     <string name="nc_mention_everyone">Everyone</string>
     <string name="nc_message_failed_to_send">Failed to send message:</string>
     <string name="nc_message_quote_cancel_reply">Cancel reply</string>
@@ -368,6 +373,7 @@
     <string name="nc_remove_from_favorites">ຍ້າຍຈາກລາຍການທີ່ມັກ</string>
     <string name="nc_remove_group_and_members">Remove group and members</string>
     <string name="nc_remove_participant">Remove participant</string>
+    <string name="nc_remove_participant_named">Remove %1$s</string>
     <string name="nc_remove_password">Remove Password</string>
     <string name="nc_remove_team_and_members">Remove team and members</string>
     <string name="nc_rename">Rename conversation</string>
@@ -495,6 +501,8 @@
     <string name="nc_show_ecosystem_title">Show app switcher</string>
     <string name="nc_show_notification_warning_description">When notifications are not set up correctly, show a regular warning</string>
     <string name="nc_show_notification_warning_title">Show regular notification warning</string>
+    <string name="nc_sip_meeting_id">Meeting ID</string>
+    <string name="nc_sip_your_pin">Your PIN</string>
     <string name="nc_sort_by">ຈັດລຽງໂດຍ</string>
     <string name="nc_start_group_chat">Start group chat</string>
     <string name="nc_start_time">Start time</string>
@@ -563,6 +571,7 @@
     <string name="qr_code_error">QR code could not be read</string>
     <string name="raise_hand">Raise hand</string>
     <string name="reactions_tab_all">All</string>
+    <string name="reactions_you">ເຈົ້າ</string>
     <string name="read_storage_no_permission">Sharing files from storage is not possible without permissions</string>
     <string name="recent_threads">Recent threads</string>
     <string name="record_active_info">The call is being recorded</string>
@@ -614,6 +623,7 @@
     <string name="shared_items_recording">Call recording</string>
     <string name="shared_items_voice">Voice</string>
     <string name="show_banned_participants">Show banned participants</string>
+    <string name="sort_alphabetically">Alphabetically</string>
     <string name="starred">ລາຍການທີ່ມັກ</string>
     <string name="startCallForbidden">You are not allowed to start a call</string>
     <string name="start_thread">Create a thread</string>

@@ -7,6 +7,7 @@
 
 package com.nextcloud.talk.chat.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +63,8 @@ fun VoiceRecordingBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // the chat scrolls on behind it
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

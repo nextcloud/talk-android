@@ -78,6 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">A exibição de chamadas recebidas na tela de bloqueio não está habilitada. Por favor, habilite essa função para que as chamadas recebidas apareçam na tela de bloqueio!</string>
     <string name="full_screen_intent_permission_title">Exibir chamadas de entrada em cima da tela de bloqueio</string>
     <string name="gplay_available_no">Os serviços do Google Play não estão disponíveis. Notificações não são suportadas</string>
+    <string name="group_group_first">Grupo primeiro</string>
+    <string name="group_none">Sem agrupamento</string>
+    <string name="group_private_first">Privado primeiro</string>
     <string name="hint_edited_message">(editado)</string>
     <string name="internal_note">Nota interna</string>
     <string name="invisible">Invisível</string>
@@ -95,6 +98,7 @@
     <string name="lower_hand">Baixar mão</string>
     <string name="media_message_content_description">Visualização do arquivo</string>
     <string name="media_message_content_play">Reproduzir arquivo de mídia</string>
+    <string name="meetings">Reuniões</string>
     <string name="mention_open_chat_with">Abrir bate-papo com %1$s</string>
     <string name="mentioned">Mencionado</string>
     <string name="menu_item_sort_by_date_newest_first">Mais novo primeiro</string>
@@ -148,6 +152,7 @@
     <string name="nc_audio_retry">Retentar reprodução</string>
     <string name="nc_audio_seek">Posição de reprodução</string>
     <string name="nc_biometric_unlock">Destrancar %1$s</string>
+    <string name="nc_bluetooth_permission_hint">Para ativar os alto-falantes Bluetooth, conceda a permissão “Dispositivos próximos”.</string>
     <string name="nc_call_button_content_description_answer_video_call">Atender como chamada de vídeo</string>
     <string name="nc_call_button_content_description_answer_voice_only">Atender apenas como chamada de voz</string>
     <string name="nc_call_button_content_description_audio_output">Mudar saída de áudio</string>
@@ -194,6 +199,8 @@
     <string name="nc_channel_only_moderators_can_post">Somente moderadores podem postar neste canal</string>
     <string name="nc_chat_no_messages">Ainda não há mensagens. Seja o primeiro a dizer olá!</string>
     <string name="nc_chat_selected_count">Selecionado: %1$d</string>
+    <string name="nc_chat_selection_message_limit">Você pode selecionar até 100 mensagens</string>
+    <string name="nc_chat_selection_text_limit">As mensagens selecionadas podem conter até 32.000 caracteres no total</string>
     <string name="nc_classified_conversation">Conversa confidencial</string>
     <string name="nc_classified_conversation_description">Conversa restrita para assuntos confidenciais, com acesso público, visitantes, SIP e gravações desativados</string>
     <string name="nc_clear_edit_button">Cancelar edição</string>
@@ -220,6 +227,9 @@
     <string name="nc_contact_chat_start_message">Você ainda não conversou com %1$s. Ao iniciar uma conversa, ela será adicionada à lista de conversas de ambos.</string>
     <string name="nc_contact_chat_start_title">Iniciar conversa?</string>
     <string name="nc_contacts_done">Concluído</string>
+    <string name="nc_contacts_section_emails">Endereços de e-mail</string>
+    <string name="nc_contacts_section_groups">Grupos</string>
+    <string name="nc_contacts_section_teams">Equipes</string>
     <string name="nc_conversation_created_invalid_participants">Não foi possível adicionar alguns participantes</string>
     <string name="nc_conversation_created_invalid_participants_named">Não foi possível adicionar estes participantes: %1$s</string>
     <string name="nc_conversation_created_public">Os visitantes podem entrar nessa conversa por meio deste link. Compartilhe-o agora ou mais tarde nas configurações da conversa.</string>
@@ -275,6 +285,7 @@
     <string name="nc_delete_message">Excluir mensagem</string>
     <string name="nc_delete_message_leaked_to_matterbridge">Mensagem excluída com sucesso, mas pode ter sido vazada para outros serviços </string>
     <string name="nc_delete_now">Excluir agora</string>
+    <string name="nc_delete_selected_messages_are_you_sure">Tem certeza de que deseja excluir as mensagens selecionadas?</string>
     <string name="nc_deleted_user">Usuário %1$s foi removido</string>
     <string name="nc_deleted_user_display_name">Usuário excluído</string>
     <string name="nc_demote">Rebaixar de moderador</string>
@@ -297,6 +308,7 @@
     <string name="nc_dialog_save_to_storage_no">Não</string>
     <string name="nc_dialog_save_to_storage_title">Salvar no armazenamento?</string>
     <string name="nc_dialog_save_to_storage_yes">Sim</string>
+    <string name="nc_discard">Descartar</string>
     <string name="nc_display_name_not_fetched">Nome de exibição não obtido, interrompendo</string>
     <string name="nc_display_name_not_stored">Não foi possível armazenar o nome de exibição, cancelando</string>
     <string name="nc_draft_prefix">Rascunho: %1$s</string>
@@ -367,6 +379,7 @@
     <string name="nc_license_summary">GNU General Public License, Versão 3</string>
     <string name="nc_license_title">Licença</string>
     <string name="nc_limit_hit">O limite de %s caracteres foi atingido</string>
+    <string name="nc_listable_scope_failed">Não foi possível alterar quem pode visualizar a conversa</string>
     <string name="nc_lobby">Sala de Espera</string>
     <string name="nc_lobby_start_date">Esta reunião está agendada para %1$s</string>
     <string name="nc_lobby_start_soon">A reunião vai começar em breve</string>
@@ -403,7 +416,9 @@
     <string name="nc_media_quality_original_hint">O envio em qualidade original consome mais dados móveis.</string>
     <string name="nc_media_quality_reduced">Qualidade reduzida</string>
     <string name="nc_meeting_ended">Reunião encerrada</string>
+    <string name="nc_mention_all_allowed">Permitir que os participantes mencionem @all</string>
     <string name="nc_mention_everyone">Todos</string>
+    <string name="nc_mention_permissions_failed">Não foi possível alterar quem pode mencionar @all</string>
     <string name="nc_message_failed">Falha ao enviar a mensagem</string>
     <string name="nc_message_failed_to_send">Falha ao enviar mensagem:</string>
     <string name="nc_message_not_added_to_notes">Não foi possível adicionar a mensagem às notas</string>
@@ -496,6 +511,7 @@
     <string name="nc_remove_from_favorites">Remover dos favoritos</string>
     <string name="nc_remove_group_and_members">Remover grupo e membros</string>
     <string name="nc_remove_participant">Excluir participante</string>
+    <string name="nc_remove_participant_named">Remover %1$s</string>
     <string name="nc_remove_password">Remover Senha</string>
     <string name="nc_remove_team_and_members">Remover equipe e membros</string>
     <string name="nc_rename">Renomear conversa</string>
@@ -508,6 +524,8 @@
     <string name="nc_retry">Tentar novamente</string>
     <string name="nc_room_retention">A sala é mantida com sucesso</string>
     <string name="nc_save_message">Salvar</string>
+    <string name="nc_save_participant_changes_text">Você alterou os participantes selecionados.</string>
+    <string name="nc_save_participant_changes_title">Deseja salvar as alterações?</string>
     <string name="nc_save_success">Salvo com sucesso</string>
     <string name="nc_schedule_message">Agendar mensagem</string>
     <string name="nc_schedule_message_title">Agendar mensagem</string>
@@ -652,8 +670,14 @@
     <string name="nc_shortcut_created">Atalho criado</string>
     <string name="nc_show_ecosystem_description">Sugestões de aplicativos Nextcloud na caixa de diálogo de seleção de conta</string>
     <string name="nc_show_ecosystem_title">Mostrar alternador de aplicativos</string>
+    <string name="nc_show_keyboard">Mostrar teclado</string>
     <string name="nc_show_notification_warning_description">Quando as notificações não estiverem configuradas corretamente, mostre um aviso regular</string>
     <string name="nc_show_notification_warning_title">Mostrar aviso de notificação regular</string>
+    <string name="nc_sip_dial_in">Discagem SIP</string>
+    <string name="nc_sip_dial_in_without_pin">Permitir acesso por discagem sem PIN</string>
+    <string name="nc_sip_meeting_id">ID da reunião</string>
+    <string name="nc_sip_state_failed">Não foi possível alterar a discagem SIP</string>
+    <string name="nc_sip_your_pin">Seu PIN</string>
     <string name="nc_sort_by">Ordenar por</string>
     <string name="nc_start_group_chat">Iniciar bate-papo em grupo</string>
     <string name="nc_start_screen_sharing">Compartilhar tela</string>
@@ -681,6 +705,7 @@
     <string name="nc_voice_message">Mensagem de voz</string>
     <string name="nc_voice_message_hold_to_record_info">Segure para gravar, solte para enviar.</string>
     <string name="nc_voice_message_missing_audio_permission">A permissão para gravação de áudio é necessária</string>
+    <string name="nc_voice_message_record_again">Gravar novamente</string>
     <string name="nc_voice_message_recording_interrupted">A gravação foi interrompida</string>
     <string name="nc_voice_message_slide_to_cancel">« Deslize para cancelar</string>
     <string name="nc_voice_message_stop_recording">Encerrar gravação</string>
@@ -691,6 +716,7 @@
     <string name="nc_zoom_out">Diminuir zoom</string>
     <string name="next_week">Próxima semana</string>
     <string name="no_conversations_archived">Nenhuma conversa arquivada</string>
+    <string name="no_meetings">Você não tem reuniões agendadas</string>
     <string name="no_offline_messages_saved">Nenhuma mensagem off-line foi salva</string>
     <string name="no_phone_book_integration_due_to_permissions">Sem integração de número de telefone devido à falta de permissões</string>
     <string name="no_scheduled_messages_offline">Sem conexão com o servidor - Não foi possível carregar as mensagens agendadas</string>
@@ -744,7 +770,11 @@
     <string name="reaction_add_failed">Não foi possível adicionar a reação</string>
     <string name="reaction_delete_failed">Não foi possível remover a reação</string>
     <string name="reaction_forbidden">Você não tem permissão para adicionar ou remover reações nesta conversa</string>
+    <string name="reactions_load_failed">Não foi possível carregar as reações</string>
+    <string name="reactions_remove">Remover reação</string>
     <string name="reactions_tab_all">Todos</string>
+    <string name="reactions_tap_to_remove">Toque para remover</string>
+    <string name="reactions_you">Você</string>
     <string name="read_storage_no_permission">O compartilhamento de arquivos do armazenamento não é possível sem permissões</string>
     <string name="recent_threads">Fios recentes</string>
     <string name="record_active_info">A chamada está sendo gravada</string>
@@ -795,8 +825,12 @@
     <string name="shared_items_poll">Enquete</string>
     <string name="shared_items_recording">Gravação de chamada</string>
     <string name="shared_items_voice">Voz</string>
+    <string name="show_all_threads">Mostrar todos os fios</string>
     <string name="show_banned_participants">Mostrar participantes banidos</string>
     <string name="silent_message_hint">Mensagem silenciosa</string>
+    <string name="sort_alphabetically">Alfabeticamente</string>
+    <string name="sort_by_activity">Por atividade</string>
+    <string name="sort_conversations">Ordenar conversas</string>
     <string name="starred">Favorito</string>
     <string name="startCallForbidden">Você não tem permissão para iniciar uma chamada</string>
     <string name="start_thread">Criar um fio</string>
@@ -867,6 +901,11 @@
     <string name="voice_room">Sala de voz</string>
     <string name="voice_room_preset">Entre diretamente na chamada, ideal para colocar o papo em dia ou reuniões espontâneas</string>
     <string name="whats_your_status">Qual é o seu status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Adicionar %d participante</item>
+        <item quantity="many">Adicionar %d de participantes</item>
+        <item quantity="other">Adicionar %d participantes</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d nova mensagem</item>
         <item quantity="many">%d de novas mensagens</item>
@@ -896,6 +935,11 @@
         <item quantity="one">%d voto</item>
         <item quantity="many">%d votos</item>
         <item quantity="other">%d votos</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reação</item>
+        <item quantity="many">%1$s, %2$d de reações</item>
+        <item quantity="other">%1$s, %2$d reações</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d conversa com mensagens não lidas</item>

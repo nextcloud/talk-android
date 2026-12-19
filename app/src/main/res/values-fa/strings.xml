@@ -93,6 +93,7 @@
     <string name="lower_hand">پایین آوردن دست</string>
     <string name="media_message_content_description">پیش‌نمایش فایل</string>
     <string name="media_message_content_play">پخش فایل رسانه</string>
+    <string name="meetings">جلسات</string>
     <string name="mention_open_chat_with">باز کردن چت با %1$s</string>
     <string name="mentioned">ذکر شده</string>
     <string name="menu_item_sort_by_date_newest_first">جدیدترین‌ها اول</string>
@@ -181,6 +182,8 @@
     <string name="nc_connecting_call">در حال اتصال …</string>
     <string name="nc_contact_chat_start">شروع</string>
     <string name="nc_contacts_done">انجام شد</string>
+    <string name="nc_contacts_section_groups">گروه‌ها</string>
+    <string name="nc_contacts_section_teams">تیم‌ها</string>
     <string name="nc_conversation_description">توضیحات گفتگو</string>
     <string name="nc_conversation_menu_conversation_go_to_file">رفتن به فایل</string>
     <string name="nc_conversation_menu_conversation_info">اطلاعات مکالمه</string>
@@ -237,6 +240,7 @@
     <string name="nc_dialog_save_to_storage_no">خیر</string>
     <string name="nc_dialog_save_to_storage_title">ذخیره در حافظه؟</string>
     <string name="nc_dialog_save_to_storage_yes">بله</string>
+    <string name="nc_discard">لغو تغییرات</string>
     <string name="nc_display_name_not_fetched">امکان دریافت نام وجود ندارد. درحال لغو</string>
     <string name="nc_display_name_not_stored">امکان ذخیره نام وجود ندارد، درحال لغو</string>
     <string name="nc_draft_prefix">پیش‌نویس: %1$s</string>
@@ -330,6 +334,7 @@
     <string name="nc_mark_as_read">علامت به عنوان خوانده‌شده</string>
     <string name="nc_mark_as_unread">علامت به عنوان خوانده‌نشده</string>
     <string name="nc_meeting_ended">جلسه پایان یافت</string>
+    <string name="nc_mention_all_allowed">اجازه منشن کردن @all به شرکت‌کنندگان</string>
     <string name="nc_mention_everyone">همه</string>
     <string name="nc_message_failed">ارسال پیام ناموفق بود</string>
     <string name="nc_message_failed_to_send">ناتوانی در فرستادن پیام:</string>
@@ -409,6 +414,7 @@
     <string name="nc_remove_from_favorites">حذف کردن از مورد علاقه‌ها</string>
     <string name="nc_remove_group_and_members">حذف گروه و اعضا</string>
     <string name="nc_remove_participant">حذف شرکت‌کننده</string>
+    <string name="nc_remove_participant_named">حذف %1$s</string>
     <string name="nc_remove_password">حذف رمز عبور</string>
     <string name="nc_remove_team_and_members">حذف تیم و اعضا</string>
     <string name="nc_rename">تغییر نام مکالمه</string>
@@ -553,6 +559,8 @@
     <string name="nc_show_ecosystem_title">نمایش تغییردهنده برنامه</string>
     <string name="nc_show_notification_warning_description">هنگامی که اعلان‌ها به درستی تنظیم نشده‌اند، یک هشدار معمولی نشان بده</string>
     <string name="nc_show_notification_warning_title">نمایش هشدار معمولی اعلان</string>
+    <string name="nc_sip_meeting_id">شناسه جلسه</string>
+    <string name="nc_sip_your_pin">PIN شما</string>
     <string name="nc_sort_by">مرتب‌سازی بر اساس</string>
     <string name="nc_start_group_chat">شروع گفتگوی گروهی</string>
     <string name="nc_start_screen_sharing">اشتراک‌گذاری صفحه</string>
@@ -636,6 +644,7 @@
     <string name="raise_hand">بالا بردن دست</string>
     <string name="reaction_forbidden">You are not allowed to add or remove reactions in this conversation</string>
     <string name="reactions_tab_all">همه</string>
+    <string name="reactions_you">شما</string>
     <string name="read_storage_no_permission">Sharing files from storage is not possible without permissions</string>
     <string name="recent_threads">Recent threads</string>
     <string name="record_active_info">The call is being recorded</string>
@@ -688,6 +697,8 @@
     <string name="shared_items_voice">صدا</string>
     <string name="show_banned_participants">نمایش شرکت‌کنندگان مسدود شده</string>
     <string name="silent_message_hint">پیام بی‌صدا</string>
+    <string name="sort_alphabetically">بر اساس حروف الفبا</string>
+    <string name="sort_conversations">مرتب‌سازی گفتگوها</string>
     <string name="starred">مورد علاقه</string>
     <string name="startCallForbidden">شما مجاز به شروع تماس نیستید</string>
     <string name="start_thread">ایجاد یک موضوع</string>

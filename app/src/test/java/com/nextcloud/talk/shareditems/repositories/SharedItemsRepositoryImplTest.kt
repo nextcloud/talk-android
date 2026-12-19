@@ -51,6 +51,21 @@ class SharedItemsRepositoryImplTest {
             assertTrue(page.moreItemsExisting)
         }
 
+    @Test
+    fun `items shared several times keep the ids of their messages`() =
+        runTest {
+            whenever(dateUtils.getLocalDateTimeStringFromTimestamp(any())).thenReturn("")
+            val messages = (1L..2L).associate { id -> id.toString() to objectMessage(id, "same-object") }
+            wheneverBlocking {
+                ncApiCoroutines.getSharedItems(anyOrNull(), any(), any(), anyOrNull(), anyOrNull())
+            }.thenReturn(Response.success(ChatShareOverall(ocs = ChatShareOCS(data = HashMap(messages)))))
+
+            val page = repository.media(parameters, SharedItemType.OTHER)
+
+            assertEquals(listOf("same-object", "same-object"), page.items.map { it.id })
+            assertEquals(listOf(2L, 1L), page.items.map { it.messageId })
+        }
+
     @Test(expected = HttpException::class)
     fun `failed overview request throws`() =
         runTest {
@@ -66,6 +81,16 @@ class SharedItemsRepositoryImplTest {
             message = "{object}",
             messageParameters = hashMapOf(
                 "object" to hashMapOf<String?, String?>("type" to "talk-poll", "id" to "$id", "name" to "Poll $id"),
+                "actor" to hashMapOf<String?, String?>("id" to "actor", "name" to "Actor")
+            )
+        )
+
+    private fun objectMessage(id: Long, objectId: String) =
+        ChatMessageDto(
+            id = id,
+            message = "{object}",
+            messageParameters = hashMapOf(
+                "object" to hashMapOf<String?, String?>("type" to "other", "id" to objectId, "name" to "Object"),
                 "actor" to hashMapOf<String?, String?>("id" to "actor", "name" to "Actor")
             )
         )

@@ -122,6 +122,7 @@
     <string name="nc_connecting_call">연결 중 …</string>
     <string name="nc_contact_chat_start">시작</string>
     <string name="nc_contacts_done">완료</string>
+    <string name="nc_contacts_section_groups">그룹</string>
     <string name="nc_conversation_menu_conversation_go_to_file">파일로 이동</string>
     <string name="nc_conversation_menu_conversation_info">대화 정보</string>
     <string name="nc_conversation_menu_video_call">영상 통화</string>
@@ -161,6 +162,7 @@
     <string name="nc_dialog_reauth_or_delete">이 계정을 재인증하거나 삭제하시겠습니까?</string>
     <string name="nc_dialog_save_to_storage_no">아니오</string>
     <string name="nc_dialog_save_to_storage_yes">예</string>
+    <string name="nc_discard">무시</string>
     <string name="nc_display_name_not_fetched">표시 이름을 가져올 수 없음, 중단함</string>
     <string name="nc_display_name_not_stored">표시 이름을 저장할 수 없음, 중단함</string>
     <string name="nc_edit_icon">편집</string>
@@ -282,6 +284,7 @@
     <string name="nc_remove_from_favorites">즐겨찾기에서 제거</string>
     <string name="nc_remove_group_and_members">Remove group and members</string>
     <string name="nc_remove_participant">참가자 삭제</string>
+    <string name="nc_remove_participant_named">%1$s 제거</string>
     <string name="nc_rename">대화 제목 변경</string>
     <string name="nc_rename_confirm">이름 바꾸기</string>
     <string name="nc_reply">답장</string>
@@ -386,6 +389,8 @@
     <string name="nc_shared_items_location">위치</string>
     <string name="nc_shared_location">공유된 위치</string>
     <string name="nc_show_ecosystem_title">앱 스위치 도구 보이기</string>
+    <string name="nc_sip_meeting_id">모임 ID</string>
+    <string name="nc_sip_your_pin">당신의 PIN</string>
     <string name="nc_sort_by">정렬</string>
     <string name="nc_start_screen_sharing">화면 공유</string>
     <string name="nc_start_time">시작 시간</string>
@@ -436,6 +441,7 @@
     <string name="previously_set">이전 설정</string>
     <string name="raise_hand">손들기</string>
     <string name="reactions_tab_all">모두</string>
+    <string name="reactions_you">당신</string>
     <string name="read_storage_no_permission">허가 없이 저장소에서 파일을 공유할 수 없습니다.</string>
     <string name="record_cancel_start">녹음/녹화 시작 취소</string>
     <string name="record_failed_info">녹음/녹화가 실패했습니다. 관리자에게 연락해 주세요.</string>
@@ -477,6 +483,7 @@
     <string name="shared_items_poll">투표</string>
     <string name="shared_items_recording">통화 녹음</string>
     <string name="shared_items_voice">음성 번호</string>
+    <string name="sort_alphabetically">가나다순</string>
     <string name="starred">즐겨찾기</string>
     <string name="startCallForbidden">통화를 시작하도록 허가되지 않았습니다.</string>
     <string name="status_message">상태 메시지</string>

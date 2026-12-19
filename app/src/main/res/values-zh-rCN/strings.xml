@@ -60,6 +60,7 @@
     <string name="lock_conversation">锁定对话</string>
     <string name="lock_symbol">锁定头像</string>
     <string name="lower_hand">放下手 </string>
+    <string name="meetings">会议</string>
     <string name="mentioned">已提及</string>
     <string name="menu_item_sort_by_date_newest_first">从新到旧</string>
     <string name="menu_item_sort_by_date_oldest_first">从旧到新</string>
@@ -140,6 +141,9 @@
     <string name="nc_connecting_call">连接中……</string>
     <string name="nc_contact_chat_start">起点</string>
     <string name="nc_contacts_done">完成</string>
+    <string name="nc_contacts_section_emails">邮箱地址</string>
+    <string name="nc_contacts_section_groups">群组</string>
+    <string name="nc_contacts_section_teams">团队</string>
     <string name="nc_conversation_description">对话描述</string>
     <string name="nc_conversation_menu_conversation_go_to_file">前往文件</string>
     <string name="nc_conversation_menu_conversation_info">对话信息</string>
@@ -190,6 +194,7 @@
     <string name="nc_dialog_save_to_storage_no">否</string>
     <string name="nc_dialog_save_to_storage_title">保存到存储空间中？</string>
     <string name="nc_dialog_save_to_storage_yes">是</string>
+    <string name="nc_discard">丢弃</string>
     <string name="nc_display_name_not_fetched">无法获取显示名，中止</string>
     <string name="nc_display_name_not_stored">无法储存显示名称，正在终止</string>
     <string name="nc_edit_icon">编辑</string>
@@ -260,6 +265,7 @@
     <string name="nc_manual">未设置</string>
     <string name="nc_mark_as_read">标为已读</string>
     <string name="nc_mark_as_unread">标为未读</string>
+    <string name="nc_mention_all_allowed">允许参与者提及 @all</string>
     <string name="nc_mention_everyone">所有人</string>
     <string name="nc_message_failed_to_send">消息发送失败：</string>
     <string name="nc_message_quote_cancel_reply">取消回复</string>
@@ -323,6 +329,7 @@
     <string name="nc_remove_from_favorites">取消收藏</string>
     <string name="nc_remove_group_and_members">移除群组和成员</string>
     <string name="nc_remove_participant">移除参与者</string>
+    <string name="nc_remove_participant_named">移除 %1$s</string>
     <string name="nc_remove_team_and_members">移除团队和成员</string>
     <string name="nc_rename">重命名对话</string>
     <string name="nc_rename_confirm">重命名</string>
@@ -440,6 +447,9 @@
     <string name="nc_shared_items_location">位置</string>
     <string name="nc_shared_location">分享的位置</string>
     <string name="nc_show_ecosystem_title">显示应用切换器</string>
+    <string name="nc_sip_dial_in">SIP 拨号</string>
+    <string name="nc_sip_meeting_id">会议ID</string>
+    <string name="nc_sip_your_pin">您的 PIN 码</string>
     <string name="nc_sort_by">排序依据</string>
     <string name="nc_start_screen_sharing">共享屏幕</string>
     <string name="nc_start_time">开始时间</string>
@@ -486,6 +496,7 @@
     <string name="polls_end_poll_confirm">你确定要结束此投票吗？本操作无法撤销。</string>
     <string name="polls_max_votes_reached">您无法为此投票选择更多选项。</string>
     <string name="polls_multiple_answers">多选答案</string>
+    <string name="polls_option_hint">选项 %1$d</string>
     <string name="polls_options">选项</string>
     <string name="polls_private_poll">私密投票</string>
     <string name="polls_question">问题</string>
@@ -497,6 +508,7 @@
     <string name="previously_set">先前设定</string>
     <string name="raise_hand">举起手 </string>
     <string name="reactions_tab_all">所有</string>
+    <string name="reactions_you">您</string>
     <string name="read_storage_no_permission">如果没有权限，不能分享来自存储的文件</string>
     <string name="recent_threads">最近的帖子</string>
     <string name="record_active_info">通话正在被录制</string>
@@ -545,6 +557,8 @@
     <string name="shared_items_poll">投票</string>
     <string name="shared_items_recording">通话录制</string>
     <string name="shared_items_voice">语音</string>
+    <string name="sort_alphabetically">按字母顺序</string>
+    <string name="sort_conversations">排序对话</string>
     <string name="starred">收藏</string>
     <string name="startCallForbidden">您没有开始通话的权限。</string>
     <string name="start_thread">创建帖子</string>

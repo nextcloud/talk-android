@@ -86,6 +86,7 @@
     <string name="lower_hand">Апусціць руку</string>
     <string name="media_message_content_description">Перадпрагляд файла</string>
     <string name="media_message_content_play">Прайграць медыяфайл</string>
+    <string name="meetings">Сустрэчы</string>
     <string name="mentioned">Згаданы</string>
     <string name="menu_item_sort_by_date_newest_first">Спачатку новыя</string>
     <string name="menu_item_sort_by_date_oldest_first">Спачатку старыя</string>
@@ -169,6 +170,8 @@
     <string name="nc_connecting_call">Злучэнне …</string>
     <string name="nc_contact_chat_start">Запусціць</string>
     <string name="nc_contacts_done">Гатова</string>
+    <string name="nc_contacts_section_groups">Групы</string>
+    <string name="nc_contacts_section_teams">Каманды</string>
     <string name="nc_conversation_description">Апісанне размовы</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Перайсці да файла</string>
     <string name="nc_conversation_menu_conversation_info">Інфармацыя аб размове</string>
@@ -222,6 +225,7 @@
     <string name="nc_dialog_save_to_storage_no">Не</string>
     <string name="nc_dialog_save_to_storage_title">Захаваць у сховішча?</string>
     <string name="nc_dialog_save_to_storage_yes">Так</string>
+    <string name="nc_discard">Адхіліць</string>
     <string name="nc_display_name_not_fetched">Не ўдалося атрымаць імя для паказу, скасаванне</string>
     <string name="nc_display_name_not_stored">Не ўдалося захаваць імя для паказу, скасаванне</string>
     <string name="nc_draft_prefix">Чарнавік: %1$s</string>
@@ -300,6 +304,8 @@
     <string name="nc_mark_as_read">Пазначыць як прачытанае</string>
     <string name="nc_mark_as_unread">Пазначыць як непрачытанае</string>
     <string name="nc_meeting_ended">Сустрэча завершана</string>
+    <string name="nc_mention_all_allowed">Дазволіць удзельнікам згадваць @all</string>
+    <string name="nc_mention_everyone">Усе</string>
     <string name="nc_message_failed">Не ўдалося адправіць паведамленне</string>
     <string name="nc_message_failed_to_send">Не атрымалася адправіць паведамленне:</string>
     <string name="nc_message_quote_cancel_reply">Скасаваць адказ</string>
@@ -373,6 +379,7 @@
     <string name="nc_remove_from_favorites">Выдаліць з абранага</string>
     <string name="nc_remove_group_and_members">Выдаліць групу і ўдзельнікаў</string>
     <string name="nc_remove_participant">Выдаліць удзельніка</string>
+    <string name="nc_remove_participant_named">Выдаліць %1$s</string>
     <string name="nc_remove_password">Выдаліць пароль</string>
     <string name="nc_remove_team_and_members">Выдаліць каманду і членаў</string>
     <string name="nc_rename">Перайменаваць размову</string>
@@ -504,6 +511,8 @@
     <string name="nc_shortcut_conversation_deleted">Размова больш не існуе</string>
     <string name="nc_show_notification_warning_description">Калі апавяшчэнні наладжаны няправільна, паказваць звычайнае папярэджанне</string>
     <string name="nc_show_notification_warning_title">Паказваць звычайнае папярэджанне аб апавяшчэннях</string>
+    <string name="nc_sip_meeting_id">Ідэнтыфікатар сустрэчы</string>
+    <string name="nc_sip_your_pin">Ваш PIN-код</string>
     <string name="nc_sort_by">Сартаваць па</string>
     <string name="nc_start_group_chat">Пачаць групавы чат</string>
     <string name="nc_start_screen_sharing">Абагуліць экран</string>
@@ -528,6 +537,7 @@
     <string name="nc_voice_message_hold_to_record_info">Утрымлівайце для запісу, адпусціце для адпраўкі.</string>
     <string name="nc_voice_message_missing_audio_permission">Патрабуецца дазвол на аўдыязапіс</string>
     <string name="nc_voice_message_slide_to_cancel">« Правядзіце пальцам, каб скасаваць</string>
+    <string name="nc_voice_message_stop_recording">Спыніць запіс</string>
     <string name="nc_webinar">Вэбінар</string>
     <string name="nc_yes">Так</string>
     <string name="nc_zoom_in">Павялічыць</string>
@@ -585,6 +595,7 @@
     <string name="raise_hand">Падняць руку</string>
     <string name="reaction_forbidden">У вас няма дазволу дадаваць або выдаляць рэакцыі ў гэтай размове</string>
     <string name="reactions_tab_all">Усе</string>
+    <string name="reactions_you">Вы</string>
     <string name="read_storage_no_permission">Абагульванне файлаў са сховішча немагчыма без дазволаў</string>
     <string name="recent_threads">Нядаўнія гутаркі</string>
     <string name="record_active_info">Выклік запісваецца</string>

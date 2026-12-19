@@ -78,6 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Eingehender Anrufbildschirm über dem Sperrbildschirm ist nicht zugelassen. Bitte zulassen, damit eingehende Anrufe auf dem Sperrbildschirm angezeigt werden!</string>
     <string name="full_screen_intent_permission_title">Eingehende Anrufe über dem Sperrbildschirm anzeigen</string>
     <string name="gplay_available_no">Google Play-Dienste sind nicht verfügbar. Benachrichtigungen werden nicht unterstützt</string>
+    <string name="group_group_first">Gruppenunterhaltungen zuerst</string>
+    <string name="group_none">Keine Gruppierung</string>
+    <string name="group_private_first">Private Unterhaltungen zuerst</string>
     <string name="hint_edited_message">(Bearbeitet)</string>
     <string name="internal_note">Interne Notiz</string>
     <string name="invisible">Unsichtbar</string>
@@ -95,6 +98,7 @@
     <string name="lower_hand">Hand herunternehmen</string>
     <string name="media_message_content_description">Dateivorschau</string>
     <string name="media_message_content_play">Mediendatei abspielen</string>
+    <string name="meetings">Besprechungen</string>
     <string name="mention_open_chat_with">Chat mit %1$s öffnen</string>
     <string name="mentioned">Erwähnt</string>
     <string name="menu_item_sort_by_date_newest_first">Neue zuerst</string>
@@ -223,6 +227,9 @@
     <string name="nc_contact_chat_start_message">Sie haben noch keine Unterhaltung mit %1$s geführt. Wenn Sie eine starten, wird sie zur Unterhaltungsliste von beiden hinzugefügt.</string>
     <string name="nc_contact_chat_start_title">Unterhaltung beginnen?</string>
     <string name="nc_contacts_done">Fertig</string>
+    <string name="nc_contacts_section_emails">E-Mail-Adressen</string>
+    <string name="nc_contacts_section_groups">Gruppen</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Einige Teilnehmer konnten nicht hinzugefügt werden</string>
     <string name="nc_conversation_created_invalid_participants_named">Diese Teilnehmer konnten nicht hinzugefügt werden: %1$s</string>
     <string name="nc_conversation_created_public">Gäste können über den Link an dieser Unterhaltung teilnehmen. Dies jetzt oder später aus den Unterhaltungseinstellungen heraus teilen.</string>
@@ -301,6 +308,7 @@
     <string name="nc_dialog_save_to_storage_no">Nein</string>
     <string name="nc_dialog_save_to_storage_title">Im Speicher speichern?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Verwerfen</string>
     <string name="nc_display_name_not_fetched">Anzeigename konnte nicht abgerufen werden. Breche ab.</string>
     <string name="nc_display_name_not_stored">Der Anzeigename konnte nicht gespeichert werden. Breche ab.</string>
     <string name="nc_draft_prefix">Entwurf: %1$s</string>
@@ -371,6 +379,7 @@
     <string name="nc_license_summary">GNU General Public Lizenz, Version 3</string>
     <string name="nc_license_title">Lizenz</string>
     <string name="nc_limit_hit">%s-Zeichen-Limit wurde erreicht</string>
+    <string name="nc_listable_scope_failed">Es konnte nicht geändert werden, wer die Unterhaltung finden kann</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">Dieses Treffen ist geplant für %1$s</string>
     <string name="nc_lobby_start_soon">Das Treffen beginnt bald</string>
@@ -407,6 +416,9 @@
     <string name="nc_media_quality_original_hint">Das Senden der Originalqualität verbraucht mehr mobile Daten.</string>
     <string name="nc_media_quality_reduced">Verminderte Qualität</string>
     <string name="nc_meeting_ended">Meeting beendet</string>
+    <string name="nc_mention_all_allowed">Teilnehmer dürfen @all erwähnen</string>
+    <string name="nc_mention_everyone">Jeder</string>
+    <string name="nc_mention_permissions_failed">Es konnte nicht geändert werden, wer @all erwähnen darf</string>
     <string name="nc_message_failed">Nachricht konnte nicht gesendet werden</string>
     <string name="nc_message_failed_to_send">Fehler beim Senden der Nachricht:</string>
     <string name="nc_message_not_added_to_notes">Die Nachricht konnte nicht zu den Notizen hinzugefügt werden</string>
@@ -499,6 +511,7 @@
     <string name="nc_remove_from_favorites">Von Favoriten entfernen</string>
     <string name="nc_remove_group_and_members">Gruppe und Mitglieder entfernen</string>
     <string name="nc_remove_participant">Teilnehmer entfernen</string>
+    <string name="nc_remove_participant_named">%1$s entfernen</string>
     <string name="nc_remove_password">Passwort entfernen</string>
     <string name="nc_remove_team_and_members">Team und Mitglieder entfernen</string>
     <string name="nc_rename">Unterhaltung umbenennen</string>
@@ -511,6 +524,8 @@
     <string name="nc_retry">Wiederholen</string>
     <string name="nc_room_retention">Raum wird beibehalten</string>
     <string name="nc_save_message">Speichern</string>
+    <string name="nc_save_participant_changes_text">Die ausgewählten Teilnehmer wurden geändert.</string>
+    <string name="nc_save_participant_changes_title">Änderungen speichern?</string>
     <string name="nc_save_success">Gespeichert</string>
     <string name="nc_schedule_message">Nachricht planen</string>
     <string name="nc_schedule_message_title">Nachricht planen</string>
@@ -655,8 +670,14 @@
     <string name="nc_shortcut_created">Tastaturkürzel erstellt</string>
     <string name="nc_show_ecosystem_description">Nextcloud-App-Vorschläge im Konten-Auswahldialog</string>
     <string name="nc_show_ecosystem_title">App-Umschalter anzeigen</string>
+    <string name="nc_show_keyboard">Tastatur anzeigen</string>
     <string name="nc_show_notification_warning_description">Wenn Benachrichtigungen nicht korrekt eingerichtet sind, regelmäßig eine Warnung anzeigen</string>
     <string name="nc_show_notification_warning_title">Regelmäßige Benachrichtigungswarnung anzeigen</string>
+    <string name="nc_sip_dial_in">SIP-Einwahl</string>
+    <string name="nc_sip_dial_in_without_pin">Einwahl ohne PIN erlauben</string>
+    <string name="nc_sip_meeting_id">Meeting-ID</string>
+    <string name="nc_sip_state_failed">SIP-Einwahldaten konnten nicht geändert werden</string>
+    <string name="nc_sip_your_pin">Ihre PIN</string>
     <string name="nc_sort_by">Sortieren nach</string>
     <string name="nc_start_group_chat">Gruppenchat starten</string>
     <string name="nc_start_screen_sharing">Bildschirm teilen</string>
@@ -684,6 +705,7 @@
     <string name="nc_voice_message">Sprachnachricht</string>
     <string name="nc_voice_message_hold_to_record_info">Halten zum Aufnehmen, zum Versenden loslassen.</string>
     <string name="nc_voice_message_missing_audio_permission">Erlaubnis für Audioaufnahmen ist erforderlich</string>
+    <string name="nc_voice_message_record_again">Erneut aufnehmen</string>
     <string name="nc_voice_message_recording_interrupted">Anrufaufnahme gestoppt</string>
     <string name="nc_voice_message_slide_to_cancel">« Schieben zum Abbrechen</string>
     <string name="nc_voice_message_stop_recording">Aufnahme stoppen</string>
@@ -694,6 +716,7 @@
     <string name="nc_zoom_out">Herauszoomen</string>
     <string name="next_week">Nächste Woche</string>
     <string name="no_conversations_archived">Keine archivierten Unterhaltungen</string>
+    <string name="no_meetings">Keine Besprechungen geplant</string>
     <string name="no_offline_messages_saved">Keine Offlinenachrichten gespeichert</string>
     <string name="no_phone_book_integration_due_to_permissions">Keine Rufnummernintegration aufgrund fehlender Berechtigungen</string>
     <string name="no_scheduled_messages_offline">Keine Verbindung zum Server - Geplante Nachrichten konnten nicht geladen werden</string>
@@ -747,7 +770,11 @@
     <string name="reaction_add_failed">Die Reaktion konnte nicht hinzugefügt werden</string>
     <string name="reaction_delete_failed">Die Reaktion konnte nicht entfernt werden</string>
     <string name="reaction_forbidden">Sie haben nicht die Berechtigung, in dieser Unterhaltung Reaktionen hinzuzufügen oder zu entfernen</string>
+    <string name="reactions_load_failed">Reaktionen konnten nicht geladen werden</string>
+    <string name="reactions_remove">Reaktion entfernen</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_tap_to_remove">Zum Entfernen antippen</string>
+    <string name="reactions_you">Sie</string>
     <string name="read_storage_no_permission">Dateien können nicht ohne Berechtigung geteilt werden</string>
     <string name="recent_threads">Neueste Themen</string>
     <string name="record_active_info">Der Anruf wird aufgezeichnet</string>
@@ -790,7 +817,7 @@
     <string name="set">Setzen</string>
     <string name="set_avatar_from_camera">Avatar mit der Kamera setzen</string>
     <string name="set_status_message">Statusnachricht setzen</string>
-    <string name="share">Freigabe</string>
+    <string name="share">Teilen</string>
     <string name="shared_items_audio">Audio</string>
     <string name="shared_items_file">Datei</string>
     <string name="shared_items_media">Medien</string>
@@ -798,8 +825,12 @@
     <string name="shared_items_poll">Umfrage</string>
     <string name="shared_items_recording">Anrufaufnahmen</string>
     <string name="shared_items_voice">Sprachnachrichten</string>
+    <string name="show_all_threads">Alle Themen anzeigen</string>
     <string name="show_banned_participants">Gesperrte Teilnehmer anzeigen</string>
     <string name="silent_message_hint">Stille Nachricht</string>
+    <string name="sort_alphabetically">Alphabetisch</string>
+    <string name="sort_by_activity">Nach Aktivität</string>
+    <string name="sort_conversations">Unterhaltungen sortieren</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Sie dürfen keinen Anruf zu tätigen</string>
     <string name="start_thread">Ein Thema erstellen</string>
@@ -870,6 +901,10 @@
     <string name="voice_room">Sprachraum</string>
     <string name="voice_room_preset">Direkt am Anruf teilnehmen, ideal für Nachholtermine oder spontane Treffen</string>
     <string name="whats_your_status">Wie ist Ihr Status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">%d Teilnehmer hinzufügen</item>
+        <item quantity="other">%d Teilnehmer hinzufügen</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d neue Nachricht</item>
         <item quantity="other">%d neue Nachrichten</item>
@@ -893,6 +928,10 @@
     <plurals name="polls_amount_voters">
         <item quantity="one">%d Stimme</item>
         <item quantity="other">%d Stimmen</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d Reaktion</item>
+        <item quantity="other">%1$s, %2$d Reaktionen</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d Unterhaltung mit ungelesenen Nachrichten</item>

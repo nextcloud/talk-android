@@ -235,8 +235,9 @@ fun MediaMessage(
     }
     val hasCaption = captionText != null
     val mediaInset = 4.dp
-    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext) {
-        shape(message.incoming, message.isGrouped, message.isGroupedWithNext)
+    val rounding = LocalUngroupedFraction.current()
+    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding) {
+        shape(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding)
     }
     val serverAspectRatio = remember(typeContent.width, typeContent.height) {
         val w = typeContent.width
@@ -502,8 +503,9 @@ fun UploadingMediaMessage(
     val isVideo = typeContent.mimeType?.startsWith(Mimetype.VIDEO_PREFIX) == true
 
     val mediaInset = 4.dp
-    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext) {
-        shape(message.incoming, message.isGrouped, message.isGroupedWithNext)
+    val rounding = LocalUngroupedFraction.current()
+    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding) {
+        shape(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding)
     }
     val mediaMaxHeight = screenMediaMaxHeight()
 
@@ -710,9 +712,9 @@ private fun UploadingVideoPreview(
 // so the media's clip always nests inside whichever corner radius the bubble actually rendered for
 // this specific message's grouping state - a fixed shape here would only ever match one of the two
 // possible bubble shapes and visibly mismatch on the other.
-fun shape(incoming: Boolean, isGrouped: Boolean, isGroupedWithNext: Boolean): RoundedCornerShape {
-    val groupedSideTop = if (isGrouped) mediaRadiusSmall else mediaRadiusBig
-    val groupedSideBottom = if (isGroupedWithNext) mediaRadiusSmall else mediaRadiusBig
+fun shape(incoming: Boolean, isGrouped: Boolean, isGroupedWithNext: Boolean, rounding: Float = 0f): RoundedCornerShape {
+    val groupedSideTop = groupedCornerRadius(isGrouped, mediaRadiusSmall, mediaRadiusBig, rounding)
+    val groupedSideBottom = groupedCornerRadius(isGroupedWithNext, mediaRadiusSmall, mediaRadiusBig, rounding)
     return if (incoming) {
         RoundedCornerShape(
             topStart = groupedSideTop,

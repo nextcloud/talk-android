@@ -89,6 +89,7 @@
     <string name="lower_hand">Přestat se hlásit</string>
     <string name="media_message_content_description">Náhled souboru</string>
     <string name="media_message_content_play">Přehrát multimediální soubor</string>
+    <string name="meetings">Schůze</string>
     <string name="mention_open_chat_with">Otevřít chat s %1$s</string>
     <string name="mentioned">Zmíněni</string>
     <string name="menu_item_sort_by_date_newest_first">Nejnovější jako první</string>
@@ -182,6 +183,9 @@
     <string name="nc_connecting_call">Připojování …</string>
     <string name="nc_contact_chat_start">Spustit</string>
     <string name="nc_contacts_done">Hotovo</string>
+    <string name="nc_contacts_section_emails">E-mailové adresy</string>
+    <string name="nc_contacts_section_groups">Skupiny</string>
+    <string name="nc_contacts_section_teams">Týmy</string>
     <string name="nc_conversation_created_invalid_participants_named">Nepodařilo se přidat účastníky: %1$s</string>
     <string name="nc_conversation_created_title">Konverzace byla vytvořena</string>
     <string name="nc_conversation_description">Popis konverzace</string>
@@ -240,6 +244,7 @@
     <string name="nc_dialog_save_to_storage_no">Ne</string>
     <string name="nc_dialog_save_to_storage_title">Uložit na úložiště?</string>
     <string name="nc_dialog_save_to_storage_yes">Ano</string>
+    <string name="nc_discard">Zahodit</string>
     <string name="nc_display_name_not_fetched">Nepodařilo se získat zobrazované jméno, přerušuje se</string>
     <string name="nc_display_name_not_stored">Nepodařilo se uložit zobrazované jméno, přerušuje se</string>
     <string name="nc_draft_prefix">Koncept: %1$s</string>
@@ -331,6 +336,8 @@
     <string name="nc_media_quality_original">Původní kvalita</string>
     <string name="nc_media_quality_reduced">Snížená kvalita</string>
     <string name="nc_meeting_ended">Schůzka skončila</string>
+    <string name="nc_mention_all_allowed">Umožnit účastníkům zmínit @all (všechny)</string>
+    <string name="nc_mention_everyone">Všichni</string>
     <string name="nc_message_failed">Nepodařilo se odeslat zprávu</string>
     <string name="nc_message_failed_to_send">Odeslání zprávy se nezdařilo:</string>
     <string name="nc_message_quote_cancel_reply">Odebrat odpověď</string>
@@ -410,6 +417,7 @@
     <string name="nc_remove_from_favorites">Odebrat z oblíbených</string>
     <string name="nc_remove_group_and_members">Odebrat skupinu a její členy</string>
     <string name="nc_remove_participant">Odebrat účastníka</string>
+    <string name="nc_remove_participant_named">Odebrat %1$s</string>
     <string name="nc_remove_password">Odebrat heslo</string>
     <string name="nc_remove_team_and_members">Odebrat tým a uživatele</string>
     <string name="nc_rename">Přejmenovat konverzaci</string>
@@ -552,6 +560,8 @@
     <string name="nc_show_ecosystem_title">Zobrazit přepínač aplikací</string>
     <string name="nc_show_notification_warning_description">Pokud notifikace nejsou správně nastavené, zobrazit pravidelné varování</string>
     <string name="nc_show_notification_warning_title">Zobrazovat pravidelné varování ohledně notifikací</string>
+    <string name="nc_sip_dial_in">Volání do prostřednictvím SIP</string>
+    <string name="nc_sip_your_pin">Váš PIN</string>
     <string name="nc_sort_by">Řadit podle</string>
     <string name="nc_start_group_chat">Zahájit skupinový chat</string>
     <string name="nc_start_screen_sharing">Sdílet obrazovku</string>
@@ -578,6 +588,7 @@
     <string name="nc_voice_message_hold_to_record_info">Podržením nahrajte, uvolněním odešlete.</string>
     <string name="nc_voice_message_missing_audio_permission">Je zapotřebí oprávnění pro zaznamenávání zvuku</string>
     <string name="nc_voice_message_slide_to_cancel">« Zrušíte přejetím prstem</string>
+    <string name="nc_voice_message_stop_recording">Zastavit nahrávání</string>
     <string name="nc_webinar">Webinář</string>
     <string name="nc_yes">Ano</string>
     <string name="nc_zoom_in">Přiblížit</string>
@@ -635,6 +646,7 @@
     <string name="raise_hand">Hlásit se</string>
     <string name="reaction_forbidden">Nemáte oprávnění přidávat nebo odebírat reakce v této konverzaci</string>
     <string name="reactions_tab_all">Vše</string>
+    <string name="reactions_you">Vy</string>
     <string name="read_storage_no_permission">Sdílení souborů z úložiště není možné bez oprávnění</string>
     <string name="recent_threads">Nedávná vlákna</string>
     <string name="record_active_info">Hovor je nahráván</string>
@@ -687,6 +699,8 @@
     <string name="shared_items_voice">Hlas</string>
     <string name="show_banned_participants">Zobrazit vyloučené účasníky</string>
     <string name="silent_message_hint">Zpráva bez notifikace</string>
+    <string name="sort_alphabetically">Abecedně</string>
+    <string name="sort_conversations">Seřadit konverzace</string>
     <string name="starred">Oblíbené</string>
     <string name="startCallForbidden">Nemáte oprávnění pro zahájení hovoru</string>
     <string name="start_thread">Vytvořit vlákno</string>

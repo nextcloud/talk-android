@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -158,7 +157,7 @@ private fun SettingsContent(state: SettingsUiState, callbacks: SettingsScreenCal
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colorResource(R.color.bg_default))
+            .background(MaterialTheme.colorScheme.surface)
             .padding(paddingValues)
             .consumeWindowInsets(paddingValues)
             .imePadding()

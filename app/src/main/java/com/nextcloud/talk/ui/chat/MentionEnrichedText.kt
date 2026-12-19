@@ -16,19 +16,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextDecoration
 import com.nextcloud.talk.chat.ui.model.ChatMessageUi
 import com.nextcloud.talk.utils.DisplayUtils
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Ends a text cut after its most lines, the same as Android's own ellipsis. That one is missing where the text is
+ * cut at a line break, so the text is cut here, see [ellipsisCutoff].
+ */
+internal const val TEXT_ELLIPSIS = "\u2026"
 
 private val messageTokenRegex =
     Regex("""(\{[^{}]+\}|\*\*.*?\*\*|\*.*?\*|~~.*?~~|`.*?`|\[.*?]\(.*?\)|https?://\S+)""")
@@ -81,10 +93,11 @@ fun MentionEnrichedText(
     } else {
         textStyle.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
     }
+    val ellipsized = rememberEllipsizedText(highlightedText, maxLines, resolvedTextStyle)
 
     Text(
         modifier = modifier,
-        text = highlightedText,
+        text = ellipsized.text,
         inlineContent = richText.inlineContent,
         style = resolvedTextStyle,
         maxLines = maxLines,
@@ -94,8 +107,52 @@ fun MentionEnrichedText(
             if (isMultilineLayout != isCurrentlyMultiline) {
                 isMultilineLayout = isCurrentlyMultiline
             }
+            ellipsized.onTextLayout(textLayoutResult)
         }
     )
+}
+
+/** [text] cut after [maxLines] lines and ended with [TEXT_ELLIPSIS], once [onTextLayout] has seen it overflow. */
+private class EllipsizedText(
+    private val fullText: AnnotatedString,
+    private val maxLines: Int,
+    private val ellipsisWidth: Float
+) {
+    private var cutoff by mutableStateOf<Int?>(null)
+
+    val text: AnnotatedString
+        get() = cutoff?.let { fullText.subSequence(0, it) + AnnotatedString(TEXT_ELLIPSIS) } ?: fullText
+
+    fun onTextLayout(result: TextLayoutResult) {
+        if (cutoff == null && result.didOverflowHeight) cutoff = result.ellipsisCutoff(maxLines - 1, ellipsisWidth)
+    }
+}
+
+@Composable
+private fun rememberEllipsizedText(text: AnnotatedString, maxLines: Int, style: TextStyle): EllipsizedText {
+    val textMeasurer = rememberTextMeasurer()
+    return remember(text, maxLines, style) {
+        EllipsizedText(text, maxLines, textMeasurer.measure(TEXT_ELLIPSIS, style).size.width.toFloat())
+    }
+}
+
+/**
+ * Where to cut the text after [lastLine] so that [TEXT_ELLIPSIS], [ellipsisWidth] wide, still fits on it. Unlike
+ * [androidx.compose.ui.text.style.TextOverflow.Ellipsis] this also ends a text that is cut at a line break.
+ */
+private fun TextLayoutResult.ellipsisCutoff(lastLine: Int, ellipsisWidth: Float): Int {
+    val constraints = layoutInput.constraints
+    val maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else size.width.toFloat()
+    val lineStart = getLineStart(lastLine)
+    val x = if (getParagraphDirection(lineStart) == ResolvedTextDirection.Rtl) {
+        max(getLineLeft(lastLine), ellipsisWidth)
+    } else {
+        min(getLineRight(lastLine), maxWidth - ellipsisWidth)
+    }
+    val y = (getLineTop(lastLine) + getLineBottom(lastLine)) / 2
+    var end = min(getOffsetForPosition(Offset(x, y)), getLineEnd(lastLine, visibleEnd = true))
+    while (end > lineStart && layoutInput.text[end - 1].isWhitespace()) end--
+    return end
 }
 
 private fun buildMentionRichText(

@@ -64,7 +64,7 @@
     <string name="encrypted">Versleuteld</string>
     <string name="end_call">Oproep beëindigen</string>
     <string name="end_call_for_everyone">Oproep beëindigen voor iedereen</string>
-    <string name="error_crash_description">De app is onverwacht gecrasht. Help ons het op te lossen door het crashrapport via het menu te versturen.</string>
+    <string name="error_crash_description">De app is onverwacht gecrasht. Help ons het op te lossen door het crashrapport via het menu te verzenden.</string>
     <string name="error_crash_please_describe">Beschrijf het probleem (hoe kun je de bug of crash reproduceren?)</string>
     <string name="error_crash_title">%1$s gecrasht</string>
     <string name="error_loading_chats">Er is een probleem opgetreden bij het laden van je chats</string>
@@ -78,6 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Scherm voor inkomende oproep over het vergrendelscherm is niet toegestaan. Sta dit toe, zodat inkomende oproepen op het vergrendelscherm verschijnen!</string>
     <string name="full_screen_intent_permission_title">Inkomende oproep op vergrendelscherm weergeven</string>
     <string name="gplay_available_no">Google Play-services zijn niet beschikbaar. Meldingen worden niet ondersteund</string>
+    <string name="group_group_first">Groepsgesprekken eerst</string>
+    <string name="group_none">Geen indeling</string>
+    <string name="group_private_first">Privégesprekken eerst</string>
     <string name="hint_edited_message">(bewerkt)</string>
     <string name="internal_note">Interne notitie</string>
     <string name="invisible">Onzichtbaar</string>
@@ -95,6 +98,7 @@
     <string name="lower_hand">Hand omlaag</string>
     <string name="media_message_content_description">Bestandsvoorbeeld</string>
     <string name="media_message_content_play">Mediabestand afspelen</string>
+    <string name="meetings">Vergaderingen</string>
     <string name="mention_open_chat_with">Chat met %1$s openen</string>
     <string name="mentioned">Vermeld</string>
     <string name="menu_item_sort_by_date_newest_first">Nieuwste eerst</string>
@@ -169,7 +173,7 @@
     <string name="nc_call_ongoing_notification_return_action">Terug naar oproep</string>
     <string name="nc_call_ongoing_notification_screen_sharing">Je deelt je scherm</string>
     <string name="nc_call_participant_bar_scroll_to_start">Naar eerste deelnemer scrollen</string>
-    <string name="nc_call_raised_hand">%1$s stak een hand op</string>
+    <string name="nc_call_raised_hand">%1$s heeft een hand opgestoken</string>
     <string name="nc_call_reconnecting">Opnieuw verbinden …</string>
     <string name="nc_call_ringing">BELLEN</string>
     <string name="nc_call_self_video_enlarge">Eigen video vergroten</string>
@@ -223,6 +227,9 @@
     <string name="nc_contact_chat_start_message">Je hebt nog geen gesprek met %1$s. Als je er een start, komt het in de gesprekkenlijst van jullie allebei.</string>
     <string name="nc_contact_chat_start_title">Gesprek starten?</string>
     <string name="nc_contacts_done">Gereed</string>
+    <string name="nc_contacts_section_emails">E-mailadressen</string>
+    <string name="nc_contacts_section_groups">Groepen</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Sommige deelnemers kunnen niet worden toegevoegd</string>
     <string name="nc_conversation_created_invalid_participants_named">Deze deelnemers kunnen niet worden toegevoegd: %1$s</string>
     <string name="nc_conversation_created_public">Gasten kunnen via de link aan dit gesprek deelnemen. Deel de link nu of later via de gespreksinstellingen.</string>
@@ -282,14 +289,14 @@
     <string name="nc_deleted_user">Gebruiker %1$s is verwijderd</string>
     <string name="nc_deleted_user_display_name">Verwijderde gebruiker</string>
     <string name="nc_demote">Moderatorrol afnemen</string>
-    <string name="nc_demote_owner_to_moderator">Degraderen van eigenaar naar moderator</string>
-    <string name="nc_demote_owner_to_participant">Degraderen van eigenaar naar deelnemer</string>
+    <string name="nc_demote_owner_to_moderator">Eigenaarsrol afnemen (wordt moderator)</string>
+    <string name="nc_demote_owner_to_participant">Eigenaarsrol afnemen (wordt deelnemer)</string>
     <string name="nc_description_record_voice">Spraakbericht opnemen</string>
-    <string name="nc_description_send_message_button">Bericht versturen</string>
+    <string name="nc_description_send_message_button">Bericht verzenden</string>
     <string name="nc_diagnosis_dialog_open_checklist">Checklist voor probleemoplossing openen</string>
     <string name="nc_diagnosis_dialog_open_diagnosis">Diagnosescherm openen</string>
     <string name="nc_diagnosis_dialog_open_dontkillmyapp_website">dontkillmyapp.com openen</string>
-    <string name="nc_dialog_introduce_unifiedpush_selection">Je gaat je standaard pushservice kiezen</string>
+    <string name="nc_dialog_introduce_unifiedpush_selection">Je gaat je standaard pushservice selecteren</string>
     <string name="nc_dialog_invalid_password">Ongeldig wachtwoord</string>
     <string name="nc_dialog_maintenance_mode_description">Server staat momenteel in onderhoudsmodus.</string>
     <string name="nc_dialog_outdated_client">App is verouderd</string>
@@ -301,6 +308,7 @@
     <string name="nc_dialog_save_to_storage_no">Nee</string>
     <string name="nc_dialog_save_to_storage_title">Opslaan naar opslag?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Negeren</string>
     <string name="nc_display_name_not_fetched">Weergavenaam kan niet worden opgehaald, afgebroken</string>
     <string name="nc_display_name_not_stored">Kon weergavenaam niet opslaan, afbreken</string>
     <string name="nc_draft_prefix">Concept: %1$s</string>
@@ -350,11 +358,11 @@
     <string name="nc_guest_access_password_summary">Stel een wachtwoord in om te beperken wie de openbare link kan gebruiken.</string>
     <string name="nc_guest_access_password_title">Wachtwoordbeveiliging</string>
     <string name="nc_guest_access_resend_invitations">Uitnodigingen opnieuw versturen</string>
-    <string name="nc_guest_access_resend_invitations_failed">Uitnodigingen zijn door een fout niet verstuurd.</string>
-    <string name="nc_guest_access_resend_invitations_successful">Uitnodigingen werden opnieuw verstuurd.</string>
+    <string name="nc_guest_access_resend_invitations_failed">Uitnodigingen zijn door een fout niet verzonden.</string>
+    <string name="nc_guest_access_resend_invitations_successful">Uitnodigingen werden opnieuw verzonden.</string>
     <string name="nc_guest_access_share_link">Gesprekslink delen</string>
     <string name="nc_hint_enter_a_message">Een bericht invoeren …</string>
-    <string name="nc_ignore_battery_optimization_dialog_text">Batterij-optimalisatie is niet genegeerd. Dit zou moeten worden gewijzigd om zeker te zijn dat berichten op de achtergrond werken! Klik op OK en kies \"Alle apps\" -> %1$s en dan \"Niet optimaliseren\" of \"Sta achtergrondgebruik toe -> onbeperkt\".</string>
+    <string name="nc_ignore_battery_optimization_dialog_text">Batterij-optimalisatie is niet genegeerd. Dit zou moeten worden gewijzigd om zeker te zijn dat berichten op de achtergrond werken! Klik op OK en selecteer \"Alle apps\" -> %1$s en dan \"Niet optimaliseren\" of \"Sta achtergrondgebruik toe -> onbeperkt\".</string>
     <string name="nc_ignore_battery_optimization_dialog_title">Batterijoptimalisatie negeren</string>
     <string name="nc_important_conversation">Belangrijk gesprek</string>
     <string name="nc_important_conversation_desc">De gebruikersstatus \"Niet storen\" wordt genegeerd voor belangrijke gesprekken</string>
@@ -363,14 +371,15 @@
     <string name="nc_invitations">Uitnodigingen</string>
     <string name="nc_join_open_conversations">Deelnemen aan open gesprekken</string>
     <string name="nc_keep">Behouden</string>
-    <string name="nc_last_moderator_cannot_be_demoted">De laatste moderator van een gesprek kan niet worden gedegradeerd</string>
-    <string name="nc_last_moderator_leaving_room_warning">Je moet een nieuwe moderator aanwijzen voordat je het gesprek kan verlaten</string>
+    <string name="nc_last_moderator_cannot_be_demoted">De moderatorrol kan niet worden afgenomen van de laatste moderator van een gesprek</string>
+    <string name="nc_last_moderator_leaving_room_warning">Je moet eerst iemand anders tot moderator bevorderen voordat je het gesprek kunt verlaten</string>
     <string name="nc_last_modified">%1$s | Laatst gewijzigd: %2$s</string>
     <string name="nc_leave">Gesprek verlaten</string>
     <string name="nc_leaving_call">Oproep verlaten …</string>
     <string name="nc_license_summary">GNU General Public License, versie 3</string>
     <string name="nc_license_title">Licentie</string>
     <string name="nc_limit_hit">Limiet van %s tekens bereikt</string>
+    <string name="nc_listable_scope_failed">Kan niet wijzigen wie het gesprek kan vinden</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">Deze vergadering is gepland voor %1$s</string>
     <string name="nc_lobby_start_soon">De vergadering begint zo meteen</string>
@@ -396,27 +405,29 @@
     <string name="nc_logs_logging_disabled_note">Logboekregistratie is uitgeschakeld. Er worden geen logboeken naar de opslag geschreven.</string>
     <string name="nc_logs_logging_enabled">Logboekregistratie ingeschakeld</string>
     <string name="nc_logs_overflow_warning">Waarschuwing: sommige logboekregels zijn verloren gegaan doordat de wachtrij vol was.</string>
-    <string name="nc_logs_share">Versturen per e-mail</string>
-    <string name="nc_logs_share_no_app_found">Geen app gevonden om het rapport te versturen.</string>
+    <string name="nc_logs_share">Verzenden per e-mail</string>
+    <string name="nc_logs_share_no_app_found">Geen app gevonden om het rapport te verzenden.</string>
     <string name="nc_logs_title">Logboeken</string>
     <string name="nc_logs_total_size">Totale grootte van logboeken: %d KB</string>
     <string name="nc_manual">Niet ingesteld</string>
     <string name="nc_mark_as_read">Markeren als gelezen</string>
     <string name="nc_mark_as_unread">Markeren als ongelezen</string>
     <string name="nc_media_quality_original">Originele kwaliteit</string>
-    <string name="nc_media_quality_original_hint">Versturen in originele kwaliteit gebruikt meer mobiele data.</string>
+    <string name="nc_media_quality_original_hint">Verzenden in originele kwaliteit gebruikt meer mobiele data.</string>
     <string name="nc_media_quality_reduced">Lagere kwaliteit</string>
     <string name="nc_meeting_ended">Vergadering is beëindigd</string>
+    <string name="nc_mention_all_allowed">Deelnemers toestaan @all te vermelden</string>
     <string name="nc_mention_everyone">Iedereen</string>
-    <string name="nc_message_failed">Bericht versturen mislukt</string>
-    <string name="nc_message_failed_to_send">Fout bij versturen bericht:</string>
+    <string name="nc_mention_permissions_failed">Kan niet wijzigen wie @all kan vermelden</string>
+    <string name="nc_message_failed">Kan bericht niet verzenden</string>
+    <string name="nc_message_failed_to_send">Kan bericht niet verzenden:</string>
     <string name="nc_message_not_added_to_notes">Kan het bericht niet aan notities toevoegen</string>
     <string name="nc_message_quote_cancel_reply">Antwoord annuleren</string>
     <string name="nc_message_read">Bericht gelezen</string>
     <string name="nc_message_scheduled">Bericht gepland</string>
     <string name="nc_message_scheduled_at">Bericht gepland voor %1$s</string>
-    <string name="nc_message_sending">Bericht wordt verstuurd</string>
-    <string name="nc_message_sent">Bericht verstuurd</string>
+    <string name="nc_message_sending">Bericht wordt verzonden</string>
+    <string name="nc_message_sent">Bericht verzonden</string>
     <string name="nc_microphone_enabled_audio_recording">Microfoon is ingeschakeld en audio wordt opgenomen</string>
     <string name="nc_microphone_permission_hint">Verleen het recht \"Microfoon\" om spraakoproepen te voeren.</string>
     <string name="nc_missed_call">Je hebt een oproep van %s gemist</string>
@@ -447,7 +458,7 @@
     <string name="nc_notification_channel_messages_description">Melden bij inkomende berichten</string>
     <string name="nc_notification_channel_uploads">Uploads</string>
     <string name="nc_notification_channel_uploads_description">Melden bij uploadvoortgang</string>
-    <string name="nc_notification_permission_hint">Verleen het recht \"Meldingen\" om meldingen van oproepen te tonen en oproepen op de achtergrond actief te houden.</string>
+    <string name="nc_notification_permission_hint">Verleen het recht \"Meldingen\" om meldingen van oproepen weer te geven en oproepen op de achtergrond actief te houden.</string>
     <string name="nc_notification_settings">Meldingsinstellingen</string>
     <string name="nc_notification_warning">Meldingen zijn niet goed ingesteld</string>
     <string name="nc_notifications_troubleshooting_dialog_text">Meldingsrecht en batterij-instellingen zijn goed ingesteld. Als je toch problemen hebt met het ontvangen van meldingen, controleer dan of de meldingskanalen voor gesprekken en berichten ingeschakeld zijn. Meer hulp is te vinden op DontKillMyApp.com of via de probleemoplossingschecklist. Als dit niet helpt, ga dan naar het diagnosevenster en stuur een bug report.</string>
@@ -485,13 +496,13 @@
     <string name="nc_presentation">Presentatie</string>
     <string name="nc_presentation_description">Afgeschermd gesprek voor interne presentaties</string>
     <string name="nc_profile_personal_info_title">Persoonlijke info</string>
-    <string name="nc_promote">Promoveren tot moderator</string>
-    <string name="nc_promote_to_owner">Promoveren tot eigenaar</string>
+    <string name="nc_promote">Bevorderen tot moderator</string>
+    <string name="nc_promote_to_owner">Bevorderen tot eigenaar</string>
     <string name="nc_public_call_status">Openbaar gesprek</string>
     <string name="nc_push_disabled">Pushmeldingen uitgeschakeld</string>
     <string name="nc_push_notification_error">Sorry, er is iets misgegaan. De fout is %1$s</string>
     <string name="nc_push_notification_fetch_error">Sorry, er is iets misgegaan. Kan het testbericht niet ophalen</string>
-    <string name="nc_push_notification_message">De pushmelding is verstuurd. Je zou op dit apparaat nu een melding moeten krijgen met de titel \'Pushmeldingen testen\'</string>
+    <string name="nc_push_notification_message">De pushmelding is verzonden. Je zou op dit apparaat nu een melding moeten krijgen met de titel \'Pushmeldingen testen\'</string>
     <string name="nc_reauthorize_different_account">Je bent ingelogd met een ander account. Log in met het account dat je opnieuw wilt autoriseren.</string>
     <string name="nc_remind">Later herinneren</string>
     <string name="nc_remote_wipe_logged_out">De inloggegevens van dit account waren niet meer geldig</string>
@@ -500,6 +511,7 @@
     <string name="nc_remove_from_favorites">Verwijderen uit favorieten</string>
     <string name="nc_remove_group_and_members">Groep en leden verwijderen</string>
     <string name="nc_remove_participant">Deelnemer verwijderen</string>
+    <string name="nc_remove_participant_named">%1$s verwijderen</string>
     <string name="nc_remove_password">Wachtwoord verwijderen</string>
     <string name="nc_remove_team_and_members">Team en leden verwijderen</string>
     <string name="nc_rename">Gesprek hernoemen</string>
@@ -512,10 +524,12 @@
     <string name="nc_retry">Opnieuw proberen</string>
     <string name="nc_room_retention">De ruimte is behouden</string>
     <string name="nc_save_message">Opslaan</string>
+    <string name="nc_save_participant_changes_text">Je hebt de geselecteerde deelnemers gewijzigd.</string>
+    <string name="nc_save_participant_changes_title">Wijzigingen opslaan?</string>
     <string name="nc_save_success">Succesvol opgeslagen</string>
     <string name="nc_schedule_message">Bericht plannen</string>
     <string name="nc_schedule_message_title">Bericht plannen</string>
-    <string name="nc_schedule_message_without_notification">Later versturen zonder melding</string>
+    <string name="nc_schedule_message_without_notification">Later verzenden zonder melding</string>
     <string name="nc_scheduled_messages">Geplande berichten</string>
     <string name="nc_scheduled_messages_empty">Geen geplande berichten</string>
     <string name="nc_scheduled_thread">Geplande thread</string>
@@ -539,21 +553,21 @@
     <string name="nc_select_an_account">Een account selecteren</string>
     <string name="nc_select_message">Selecteren</string>
     <string name="nc_send_edit_message">Bericht bijwerken</string>
-    <string name="nc_send_later">Later versturen</string>
-    <string name="nc_send_now">Nu versturen</string>
-    <string name="nc_send_voice_recording">Spraakopname versturen</string>
+    <string name="nc_send_later">Later verzenden</string>
+    <string name="nc_send_now">Nu verzenden</string>
+    <string name="nc_send_voice_recording">Spraakopname verzenden</string>
     <string name="nc_sensitive_conversation">Gevoelig gesprek</string>
     <string name="nc_sensitive_conversation_hint">Berichtvoorvertoning wordt uitgeschakeld in de gesprekslijst en meldingen</string>
-    <string name="nc_sent_a_gif" formatted="true">%1$s verstuurde een GIF.</string>
-    <string name="nc_sent_a_gif_you">Je verstuurde een GIF.</string>
-    <string name="nc_sent_a_video" formatted="true">%1$s verstuurde een video.</string>
-    <string name="nc_sent_a_video_you">Je verstuurde een video.</string>
-    <string name="nc_sent_an_audio" formatted="true">%1$s verstuurde een audiobestand.</string>
-    <string name="nc_sent_an_audio_you">Je verstuurde een geluidsbestand.</string>
-    <string name="nc_sent_an_image" formatted="true">%1$s verstuurde een afbeelding.</string>
-    <string name="nc_sent_an_image_you">Je verstuurde een afbeelding.</string>
+    <string name="nc_sent_a_gif" formatted="true">%1$s heeft een GIF verzonden.</string>
+    <string name="nc_sent_a_gif_you">Je hebt een GIF verzonden.</string>
+    <string name="nc_sent_a_video" formatted="true">%1$s heeft een video verzonden.</string>
+    <string name="nc_sent_a_video_you">Je hebt een video verzonden.</string>
+    <string name="nc_sent_an_audio" formatted="true">%1$s heeft een audiobestand verzonden.</string>
+    <string name="nc_sent_an_audio_you">Je hebt een geluidsbestand verzonden.</string>
+    <string name="nc_sent_an_image" formatted="true">%1$s heeft een afbeelding verzonden.</string>
+    <string name="nc_sent_an_image_you">Je hebt een afbeelding verzonden.</string>
     <string name="nc_server_connect">Serververbinding testen</string>
-    <string name="nc_server_db_upgrade_needed">Werk je %1$s database bij</string>
+    <string name="nc_server_db_upgrade_needed">Werk je %1$s-database bij</string>
     <string name="nc_server_failed_to_import_account">Kon het geselecteerde account niet importeren</string>
     <string name="nc_server_helper_text">De link naar je %1$s-webinterface als je die in de browser opent.</string>
     <string name="nc_server_http_fallback_confirm">HTTP gebruiken</string>
@@ -656,8 +670,14 @@
     <string name="nc_shortcut_created">Snelkoppeling gemaakt</string>
     <string name="nc_show_ecosystem_description">Suggesties voor Nextcloud-apps in het venster voor het kiezen van een account</string>
     <string name="nc_show_ecosystem_title">Appwisselaar weergeven</string>
+    <string name="nc_show_keyboard">Toetsenbord weergeven</string>
     <string name="nc_show_notification_warning_description">Als meldingen niet goed zijn ingesteld, regelmatig een waarschuwing weergeven</string>
     <string name="nc_show_notification_warning_title">Regelmatige meldingswaarschuwing weergeven</string>
+    <string name="nc_sip_dial_in">Inbellen via SIP</string>
+    <string name="nc_sip_dial_in_without_pin">Inbellen zonder pincode toestaan</string>
+    <string name="nc_sip_meeting_id">Vergader-ID</string>
+    <string name="nc_sip_state_failed">Kan inbellen via SIP niet wijzigen</string>
+    <string name="nc_sip_your_pin">Je pincode</string>
     <string name="nc_sort_by">Sorteren op</string>
     <string name="nc_start_group_chat">Groepschat starten</string>
     <string name="nc_start_screen_sharing">Scherm delen</string>
@@ -683,8 +703,9 @@
     <string name="nc_upload_video_from_cam">Video opnemen</string>
     <string name="nc_user">Gebruiker</string>
     <string name="nc_voice_message">Spraakbericht</string>
-    <string name="nc_voice_message_hold_to_record_info">Ingedrukt houden om op te nemen, loslaten om te versturen.</string>
+    <string name="nc_voice_message_hold_to_record_info">Ingedrukt houden om op te nemen, loslaten om te verzenden.</string>
     <string name="nc_voice_message_missing_audio_permission">Het recht voor audio-opname is vereist</string>
+    <string name="nc_voice_message_record_again">Opnieuw opnemen</string>
     <string name="nc_voice_message_recording_interrupted">Opname gestopt</string>
     <string name="nc_voice_message_slide_to_cancel">« Schuiven om te annuleren</string>
     <string name="nc_voice_message_stop_recording">Opname stoppen</string>
@@ -695,6 +716,7 @@
     <string name="nc_zoom_out">Uitzoomen</string>
     <string name="next_week">Volgende week</string>
     <string name="no_conversations_archived">Geen gearchiveerde gesprekken</string>
+    <string name="no_meetings">Je hebt geen geplande vergaderingen</string>
     <string name="no_offline_messages_saved">Geen offline berichten bewaard</string>
     <string name="no_phone_book_integration_due_to_permissions">Geen telefoonnummerintegratie door ontbrekende rechten</string>
     <string name="no_scheduled_messages_offline">Geen verbinding met de server. Geplande berichten kunnen niet worden geladen</string>
@@ -748,7 +770,11 @@
     <string name="reaction_add_failed">Kan de reactie niet toevoegen</string>
     <string name="reaction_delete_failed">Kan de reactie niet verwijderen</string>
     <string name="reaction_forbidden">Je mag in dit gesprek geen reacties toevoegen of verwijderen</string>
+    <string name="reactions_load_failed">Kan de reacties niet laden</string>
+    <string name="reactions_remove">Reactie verwijderen</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_tap_to_remove">Tik om te verwijderen</string>
+    <string name="reactions_you">Jij</string>
     <string name="read_storage_no_permission">Bestanden delen vanuit de opslag is niet mogelijk zonder rechten</string>
     <string name="recent_threads">Recente threads</string>
     <string name="record_active_info">De oproep wordt opgenomen</string>
@@ -762,12 +788,12 @@
     <string name="recording_consent_all">Toestemming voor opname is vereist voor alle oproepen</string>
     <string name="recording_consent_description">De opname kan je stem, video van je camera en schermdeling bevatten. Je toestemming is nodig voordat je aan de oproep deelneemt. Geef je toestemming?</string>
     <string name="recording_consent_for_conversation_description">Toestemming voor opname vereisen voordat iemand aan een oproep in dit gesprek deelneemt</string>
-    <string name="recording_consent_for_conversation_title">Toestemming opname</string>
+    <string name="recording_consent_for_conversation_title">Toestemming voor opname</string>
     <string name="recording_consent_title">De oproep kan worden opgenomen.</string>
     <string name="recording_settings_title">Opnemen</string>
     <string name="renamed_conversation">Gesprek %1$s is hernoemd</string>
     <string name="resend_message">Opnieuw verzenden</string>
-    <string name="reset_status">Status herstellen</string>
+    <string name="reset_status">Status terugzetten</string>
     <string name="restrict_join_other_room_while_call">Je kunt niet aan andere gesprekken deelnemen tijdens een oproep</string>
     <string name="save">Opslaan</string>
     <string name="scan_qr_code">QR-code scannen</string>
@@ -784,10 +810,10 @@
     <string name="search_icon">Pictogram Zoeken</string>
     <string name="secondsAgo">seconden geleden</string>
     <string name="selected_list_item">Geselecteerd</string>
-    <string name="send_to">Versturen naar</string>
+    <string name="send_to">Verzenden naar</string>
     <string name="send_to_forbidden">Je bent niet geautoriseerd inhoud te delen in deze chat</string>
-    <string name="send_to_three_dots">Versturen naar …</string>
-    <string name="send_without_notification">Versturen zonder melding</string>
+    <string name="send_to_three_dots">Verzenden naar …</string>
+    <string name="send_without_notification">Verzenden zonder melding</string>
     <string name="set">Instellen</string>
     <string name="set_avatar_from_camera">Avatar instellen met camera</string>
     <string name="set_status_message">Statusbericht instellen</string>
@@ -798,9 +824,13 @@
     <string name="shared_items_other">Overige</string>
     <string name="shared_items_poll">Peiling</string>
     <string name="shared_items_recording">Oproepopname</string>
-    <string name="shared_items_voice">Stem</string>
+    <string name="shared_items_voice">Spraakberichten</string>
+    <string name="show_all_threads">Alle threads weergeven</string>
     <string name="show_banned_participants">Geblokkeerde deelnemers weergeven</string>
     <string name="silent_message_hint">Stil bericht</string>
+    <string name="sort_alphabetically">Alfabetisch</string>
+    <string name="sort_by_activity">Op activiteit</string>
+    <string name="sort_conversations">Gesprekken sorteren</string>
     <string name="starred">Favoriet</string>
     <string name="startCallForbidden">Je mag geen oproep starten</string>
     <string name="start_thread">Thread maken</string>
@@ -871,6 +901,10 @@
     <string name="voice_room">Spraakruimte</string>
     <string name="voice_room_preset">Direct deelnemen aan de oproep, ideaal voor bijpraten of spontane overleggen</string>
     <string name="whats_your_status">Wat is jouw status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">%d deelnemer toevoegen</item>
+        <item quantity="other">%d deelnemers toevoegen</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d nieuw bericht</item>
         <item quantity="other">%d nieuwe berichten</item>
@@ -894,6 +928,10 @@
     <plurals name="polls_amount_voters">
         <item quantity="one">%d stem</item>
         <item quantity="other">%d stemmen</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reactie</item>
+        <item quantity="other">%1$s, %2$d reacties</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d gesprek met ongelezen berichten</item>

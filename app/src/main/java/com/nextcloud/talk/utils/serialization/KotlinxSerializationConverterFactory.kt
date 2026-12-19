@@ -8,12 +8,14 @@ package com.nextcloud.talk.utils.serialization
 
 import com.bluelinelabs.logansquare.LoganSquare
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Converter
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.IOException
 import java.lang.reflect.Type
 
 /**
@@ -32,17 +34,26 @@ class KotlinxSerializationConverterFactory private constructor() : Converter.Fac
     /**
      * Called by Retrofit to find a converter that decodes a response body into [type]. Returns the kotlinx
      * converter for handled types and null otherwise, so Retrofit asks the next factory (LoganSquare).
+     *
+     * A response that does not match the model fails with an [IOException], as it does with LoganSquare, so callers
+     * that only catch [IOException] and HttpException handle it instead of crashing on a [SerializationException].
      */
     override fun responseBodyConverter(
         type: Type,
         annotations: Array<out Annotation>,
         retrofit: Retrofit
-    ): Converter<ResponseBody, *>? =
-        if (isHandled(type)) {
-            delegate.responseBodyConverter(type, annotations, retrofit)
-        } else {
-            null
+    ): Converter<ResponseBody, *>? {
+        val converter = if (isHandled(type)) delegate.responseBodyConverter(type, annotations, retrofit) else null
+        return converter?.let {
+            Converter<ResponseBody, Any> { body ->
+                try {
+                    it.convert(body)
+                } catch (e: SerializationException) {
+                    throw IOException("Failed to decode ${getRawType(type).simpleName}: ${e.message}", e)
+                }
+            }
         }
+    }
 
     /**
      * Called by Retrofit to find a converter that encodes a `@Body` parameter of [type] into a JSON request body.

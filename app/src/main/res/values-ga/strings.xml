@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Ní cheadaítear scáileán glaonna isteach thar an scáileán glasála. Ceadaigh é seo le do thoil ionas go mbeidh glaonna isteach le feiceáil ar an scáileán glasála!</string>
     <string name="full_screen_intent_permission_title">Taispeáin glao isteach thar an scáileán glasála</string>
     <string name="gplay_available_no">Níl seirbhísí Google Play ar fáil. Ní thacaítear le fógraí</string>
+    <string name="group_none">Gan ghrúpáil</string>
     <string name="hint_edited_message">(in eagar)</string>
     <string name="internal_note">Nóta inmheánach</string>
     <string name="invisible">Dofheicthe</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Lámh íochtair</string>
     <string name="media_message_content_description">Réamhamharc comhaid</string>
     <string name="media_message_content_play">Seinn comhad meán</string>
+    <string name="meetings">Cruinnithe</string>
     <string name="mention_open_chat_with">Oscail comhrá le %1$s</string>
     <string name="mentioned">Luaite</string>
     <string name="menu_item_sort_by_date_newest_first">Is nua ar dtús</string>
@@ -148,6 +150,7 @@
     <string name="nc_audio_retry">Atriail an athsheinm</string>
     <string name="nc_audio_seek">Suíomh athsheinm</string>
     <string name="nc_biometric_unlock">Díghlasáil %1$s</string>
+    <string name="nc_bluetooth_permission_hint">Chun cainteoirí Bluetooth a chumasú, tabhair cead le do thoil do \"Ghléasanna in aice láimhe\".</string>
     <string name="nc_call_button_content_description_answer_video_call">Freagair mar fhísghlao</string>
     <string name="nc_call_button_content_description_answer_voice_only">Freagair mar ghlao gutha amháin</string>
     <string name="nc_call_button_content_description_audio_output">Athraigh aschur fuaime</string>
@@ -222,6 +225,9 @@
     <string name="nc_contact_chat_start_message">Níl aon chomhrá agat le %1$s go fóill. Má chuireann tú ceann ar bun, cuirfear leis an liosta comhráite agaibh beirt é.</string>
     <string name="nc_contact_chat_start_title">Cuir tús le comhrá?</string>
     <string name="nc_contacts_done">Déanta</string>
+    <string name="nc_contacts_section_emails">Seoltaí ríomhphoist</string>
+    <string name="nc_contacts_section_groups">Grúpaí</string>
+    <string name="nc_contacts_section_teams">Foirne</string>
     <string name="nc_conversation_created_invalid_participants">Níorbh fhéidir roinnt rannpháirtithe a chur leis.</string>
     <string name="nc_conversation_created_invalid_participants_named">Níorbh fhéidir na rannpháirtithe seo a chur leis: %1$s</string>
     <string name="nc_conversation_created_public">Is féidir le haíonna páirt a ghlacadh sa chomhrá seo tríd an nasc a úsáid. Roinn é anois nó níos déanaí trí shocruithe an chomhrá.</string>
@@ -300,6 +306,7 @@
     <string name="nc_dialog_save_to_storage_no">Níl</string>
     <string name="nc_dialog_save_to_storage_title">Sábháil go stóras?</string>
     <string name="nc_dialog_save_to_storage_yes">Tá</string>
+    <string name="nc_discard">Caith amach</string>
     <string name="nc_display_name_not_fetched">Níorbh fhéidir an t-ainm taispeána a fháil, ag éirí as</string>
     <string name="nc_display_name_not_stored">Níorbh fhéidir an t-ainm taispeána a stóráil, ag cur deireadh leis</string>
     <string name="nc_draft_prefix">Dréacht: %1$s</string>
@@ -406,6 +413,7 @@
     <string name="nc_media_quality_original_hint">Úsáideann seoltaí de cháilíocht bhunaidh níos mó sonraí soghluaiste.</string>
     <string name="nc_media_quality_reduced">Cáilíocht laghdaithe</string>
     <string name="nc_meeting_ended">Deireadh leis an gcruinniú</string>
+    <string name="nc_mention_all_allowed">Lig do rannpháirtithe @all a lua</string>
     <string name="nc_mention_everyone">Gach duine</string>
     <string name="nc_message_failed">Theip ar an teachtaireacht a sheoladh</string>
     <string name="nc_message_failed_to_send">Theip ar an teachtaireacht a sheoladh:</string>
@@ -499,6 +507,7 @@
     <string name="nc_remove_from_favorites">Bain ó cheanáin</string>
     <string name="nc_remove_group_and_members">Bain grúpa agus baill</string>
     <string name="nc_remove_participant">Bain rannpháirtí</string>
+    <string name="nc_remove_participant_named">Bain %1$s</string>
     <string name="nc_remove_password">Bain Pasfhocal</string>
     <string name="nc_remove_team_and_members">Bain foireann agus baill</string>
     <string name="nc_rename">Fuaim iargúlta múchta</string>
@@ -511,6 +520,8 @@
     <string name="nc_retry">Bain triail eile as</string>
     <string name="nc_room_retention">Coinníodh an seomra go rathúil</string>
     <string name="nc_save_message">Sábháil</string>
+    <string name="nc_save_participant_changes_text">Athraigh tú na rannpháirtithe roghnaithe.</string>
+    <string name="nc_save_participant_changes_title">Sábháil athruithe?</string>
     <string name="nc_save_success">Sábháilte go rathúil</string>
     <string name="nc_schedule_message">Teachtaireacht sceidealaithe</string>
     <string name="nc_schedule_message_title">Teachtaireacht sceidealaithe</string>
@@ -655,8 +666,12 @@
     <string name="nc_shortcut_created">Aicearra cruthaithe</string>
     <string name="nc_show_ecosystem_description">Moltaí aip Nextcloud i ndialóg roghnóra cuntais</string>
     <string name="nc_show_ecosystem_title">Taispeáin athróir aip</string>
+    <string name="nc_show_keyboard">Taispeáin an méarchlár</string>
     <string name="nc_show_notification_warning_description">Nuair nach bhfuil fógraí socraithe i gceart, taispeáin rabhadh rialta</string>
     <string name="nc_show_notification_warning_title">Taispeáin rabhadh fógra rialta</string>
+    <string name="nc_sip_dial_in">SIP dhiailiú-i</string>
+    <string name="nc_sip_meeting_id">Aitheantas an chruinnithe</string>
+    <string name="nc_sip_your_pin">Do UAP</string>
     <string name="nc_sort_by">Sórtáil de réir</string>
     <string name="nc_start_group_chat">Tosaigh comhrá grúpa</string>
     <string name="nc_start_screen_sharing">Comhroinn scáileán</string>
@@ -684,6 +699,7 @@
     <string name="nc_voice_message">Teachtaireacht gutha</string>
     <string name="nc_voice_message_hold_to_record_info">Coinnigh a thaifeadadh, scaoileadh a sheoladh.</string>
     <string name="nc_voice_message_missing_audio_permission">Tá cead taifeadta fuaime ag teastáil</string>
+    <string name="nc_voice_message_record_again">Taifead arís</string>
     <string name="nc_voice_message_recording_interrupted">Tá deireadh leis an taifeadadh</string>
     <string name="nc_voice_message_slide_to_cancel">« Sleamhnán le cur ar ceal</string>
     <string name="nc_voice_message_stop_recording">Stop taifeadadh</string>
@@ -748,6 +764,7 @@
     <string name="reaction_delete_failed">Níorbh fhéidir an t-imoibriú a bhaint</string>
     <string name="reaction_forbidden">Ní cheadaítear duit imoibrithe a chur leis ná a bhaint sa chomhrá seo</string>
     <string name="reactions_tab_all">Gach</string>
+    <string name="reactions_you">tú</string>
     <string name="read_storage_no_permission">Ní féidir comhaid a roinnt ón stóras gan ceadanna</string>
     <string name="recent_threads">Snáitheanna le déanaí</string>
     <string name="record_active_info">Tá an glao á thaifeadadh</string>
@@ -798,8 +815,11 @@
     <string name="shared_items_poll">Vótaíocht</string>
     <string name="shared_items_recording">Taifeadadh glaonna</string>
     <string name="shared_items_voice">Guth</string>
+    <string name="show_all_threads">Taispeáin gach snáithe</string>
     <string name="show_banned_participants">Taispeáin rannpháirtithe toirmiscthe</string>
     <string name="silent_message_hint">Teachtaireacht chiúin</string>
+    <string name="sort_alphabetically">In ord aibítre</string>
+    <string name="sort_conversations">Sórtáil comhráite</string>
     <string name="starred">is fearr leat</string>
     <string name="startCallForbidden">Níl cead agat glao a thosú</string>
     <string name="start_thread">Cruthaigh snáithe</string>
@@ -870,6 +890,13 @@
     <string name="voice_room">Seomra gutha</string>
     <string name="voice_room_preset">Glac páirt go díreach sa ghlao, rud atá iontach maith le haghaidh comhráite nó cruinnithe spontáineacha</string>
     <string name="whats_your_status">Cad é do stádas?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Cuir %d rannpháirtí leis</item>
+        <item quantity="two">Cuir %d rannpháirtí leis</item>
+        <item quantity="few">Cuir %d rannpháirtí leis</item>
+        <item quantity="many">Cuir %d rannpháirtí leis</item>
+        <item quantity="other">Cuir %d rannpháirtí leis</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d teachtaireacht nua</item>
         <item quantity="two">%d teachtaireachtaí nua</item>

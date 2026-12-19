@@ -243,6 +243,12 @@ object ApiUtils {
     fun getUrlForConversationReadOnly(version: Int, baseUrl: String?, token: String?): String =
         getUrlForRoom(version, baseUrl, token) + "/read-only"
 
+    fun getUrlForMentionPermissions(version: Int, baseUrl: String?, token: String?): String =
+        getUrlForRoom(version, baseUrl, token) + "/mention-permissions"
+
+    fun getUrlForRoomSip(version: Int, baseUrl: String?, token: String?): String =
+        getUrlForRoom(version, baseUrl, token) + "/webinar/sip"
+
     fun getUrlForRoomWebinaryLobby(version: Int, baseUrl: String?, token: String?): String =
         getUrlForRoom(version, baseUrl, token) + "/webinar/lobby"
 
@@ -252,6 +258,9 @@ object ApiUtils {
 
     fun getUrlForCall(version: Int, baseUrl: String?, token: String): String =
         getUrlForApi(version, baseUrl) + "/call/" + token
+
+    fun getUrlForCallNotificationState(version: Int, baseUrl: String?, token: String): String =
+        getUrlForCall(version, baseUrl, token) + "/notification-state"
 
     fun getUrlForChat(version: Int, baseUrl: String?, token: String): String =
         getUrlForApi(version, baseUrl) + "/chat/" + token
@@ -350,6 +359,10 @@ object ApiUtils {
     fun getUrlForUserProfile(baseUrl: String): String = "$baseUrl$OCS_API_VERSION/cloud/user"
 
     fun getUrlForUserData(baseUrl: String, userId: String): String = "$baseUrl$OCS_API_VERSION/cloud/users/$userId"
+
+    /** The user config value [key] of the Talk app, e.g. the conversation list order. */
+    fun getUrlForUserConfig(baseUrl: String, key: String): String =
+        "$baseUrl$OCS_API_VERSION/apps/provisioning_api/api/v1/config/users/spreed/$key"
 
     fun getUrlForUserSettings(baseUrl: String): String {
         // FIXME Introduce API version

@@ -95,6 +95,7 @@
     <string name="lower_hand">Turunkan tangan</string>
     <string name="media_message_content_description">Pratinjau berkas</string>
     <string name="media_message_content_play">Putar berkas media</string>
+    <string name="meetings">Rapat</string>
     <string name="mention_open_chat_with">Buka obrolan dengan %1$s</string>
     <string name="mentioned">Disebut</string>
     <string name="menu_item_sort_by_date_newest_first">Terbaru</string>
@@ -218,6 +219,9 @@
     <string name="nc_contact_chat_start_message">Anda belum memiliki percakapan dengan %1$s. Memulai percakapan akan menambahkannya ke daftar percakapan Anda berdua.</string>
     <string name="nc_contact_chat_start_title">Mulai percakapan?</string>
     <string name="nc_contacts_done">Selesai</string>
+    <string name="nc_contacts_section_emails">Alamat email</string>
+    <string name="nc_contacts_section_groups">Grup</string>
+    <string name="nc_contacts_section_teams">Tim</string>
     <string name="nc_conversation_created_invalid_participants">Beberapa peserta tidak dapat ditambahkan</string>
     <string name="nc_conversation_created_invalid_participants_named">Peserta berikut tidak dapat ditambahkan: %1$s</string>
     <string name="nc_conversation_created_public">Tamu dapat bergabung ke percakapan ini melalui tautannya. Bagikan sekarang atau nanti melalui pengaturan percakapan.</string>
@@ -295,6 +299,7 @@
     <string name="nc_dialog_save_to_storage_no">Tidak</string>
     <string name="nc_dialog_save_to_storage_title">Simpan ke penyimpanan?</string>
     <string name="nc_dialog_save_to_storage_yes">Ya</string>
+    <string name="nc_discard">Abaikan</string>
     <string name="nc_display_name_not_fetched">Nama tampilan tidak dapat diambil, proses dibatalkan</string>
     <string name="nc_display_name_not_stored">Nama tampilan tidak dapat disimpan, proses dibatalkan</string>
     <string name="nc_draft_prefix">Draf: %1$s</string>
@@ -397,6 +402,7 @@
     <string name="nc_media_quality_original_hint">Mengirim dengan kualitas asli menggunakan lebih banyak data seluler.</string>
     <string name="nc_media_quality_reduced">Kualitas lebih rendah</string>
     <string name="nc_meeting_ended">Rapat berakhir</string>
+    <string name="nc_mention_all_allowed">Izinkan peserta untuk menyebut @all</string>
     <string name="nc_mention_everyone">Semua</string>
     <string name="nc_message_failed">Gagal mengirim pesan</string>
     <string name="nc_message_failed_to_send">Gagal mengirim pesan:</string>
@@ -490,6 +496,7 @@
     <string name="nc_remove_from_favorites">Remove from favorites</string>
     <string name="nc_remove_group_and_members">Hapus grup dan anggota</string>
     <string name="nc_remove_participant">Hapus peserta</string>
+    <string name="nc_remove_participant_named">Hapus %1$s</string>
     <string name="nc_remove_password">Hapus Kata Sandi</string>
     <string name="nc_remove_team_and_members">Hapus tim dan anggota</string>
     <string name="nc_rename">Ganti nama percakapan</string>
@@ -646,6 +653,8 @@
     <string name="nc_show_ecosystem_title">Tampilkan pengalih aplikasi</string>
     <string name="nc_show_notification_warning_description">Tampilkan peringatan secara berkala jika notifikasi belum diatur dengan benar</string>
     <string name="nc_show_notification_warning_title">Tampilkan peringatan notifikasi secara berkala</string>
+    <string name="nc_sip_meeting_id">ID rapat</string>
+    <string name="nc_sip_your_pin">PIN Anda</string>
     <string name="nc_sort_by">Urut berdasarkan</string>
     <string name="nc_start_group_chat">Mulai obrolan grup</string>
     <string name="nc_start_screen_sharing">Bagikan layar</string>
@@ -737,6 +746,7 @@
     <string name="reaction_delete_failed">Tidak dapat menghapus reaksi</string>
     <string name="reaction_forbidden">Anda tidak diizinkan menambahkan atau menghapus reaksi dalam percakapan ini</string>
     <string name="reactions_tab_all">Semua</string>
+    <string name="reactions_you">Anda</string>
     <string name="read_storage_no_permission">Berkas dari penyimpanan tidak dapat dibagikan tanpa izin</string>
     <string name="recent_threads">Thread terbaru</string>
     <string name="record_active_info">Panggilan sedang direkam</string>
@@ -789,6 +799,8 @@
     <string name="shared_items_voice">Suara</string>
     <string name="show_banned_participants">Tampilkan peserta yang diblokir</string>
     <string name="silent_message_hint">Pesan tanpa notifikasi</string>
+    <string name="sort_alphabetically">Secara alfabet</string>
+    <string name="sort_conversations">Urutkan percakapan</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Anda tidak diizinkan memulai panggilan</string>
     <string name="start_thread">Buat utas</string>

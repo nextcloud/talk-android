@@ -7,25 +7,23 @@
 package com.nextcloud.talk.models.json.conversations
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.PhpArrayAsObjectSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.serializer
 
 /**
  * A conversation type offered by the server, with the parameters it applies on creation.
  */
 @Parcelize
-@JsonObject
+@Serializable
 data class ConversationPresetDto(
-    @JsonField(name = ["identifier"])
     var identifier: String? = null,
-    @JsonField(name = ["name"])
     var name: String? = null,
-    @JsonField(name = ["description"])
     var description: String? = null,
-    @JsonField(name = ["parameters"])
+    @Serializable(with = PresetParametersSerializer::class)
     var parameters: HashMap<String, Int>? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null, null, null)
-}
+) : Parcelable
+
+/** Decodes the preset parameters, accepting `[]` for a preset without parameters. */
+object PresetParametersSerializer : PhpArrayAsObjectSerializer<HashMap<String, Int>>(serializer())

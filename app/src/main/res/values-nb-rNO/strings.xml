@@ -150,6 +150,9 @@
     <string name="nc_connecting_call">Kobler til...</string>
     <string name="nc_contact_chat_start">Start</string>
     <string name="nc_contacts_done">Ferdig</string>
+    <string name="nc_contacts_section_emails">E-postadresser</string>
+    <string name="nc_contacts_section_groups">Grupper</string>
+    <string name="nc_contacts_section_teams">Lag</string>
     <string name="nc_conversation_description">Samtalebeskrivelse</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Gå til fil</string>
     <string name="nc_conversation_menu_conversation_info">Samtale informasjon</string>
@@ -202,6 +205,7 @@
     <string name="nc_dialog_save_to_storage_no">Nei</string>
     <string name="nc_dialog_save_to_storage_title">Lagre til lagring?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Slett</string>
     <string name="nc_display_name_not_fetched">Kunne ikke hente visningsnavn, avbryter</string>
     <string name="nc_display_name_not_stored">Kunne ikke lagre visningsnavn, avbryter</string>
     <string name="nc_edit_icon">Rediger</string>
@@ -274,6 +278,7 @@
     <string name="nc_manual">Ikke satt</string>
     <string name="nc_mark_as_read">Merk som lest</string>
     <string name="nc_mark_as_unread">Merk som ulest</string>
+    <string name="nc_mention_all_allowed">La deltakerne nevne @all</string>
     <string name="nc_mention_everyone">Alle</string>
     <string name="nc_message_failed_to_send">Sending av melding feilet:</string>
     <string name="nc_message_quote_cancel_reply">Avbryt svar</string>
@@ -339,6 +344,7 @@
     <string name="nc_remove_from_favorites">Fjern fra favoritter</string>
     <string name="nc_remove_group_and_members">Fjern gruppe og medlemmer</string>
     <string name="nc_remove_participant">Fjern deltaker</string>
+    <string name="nc_remove_participant_named">Fjern %1$s</string>
     <string name="nc_remove_team_and_members">Fjern lag og medlemmer</string>
     <string name="nc_rename">Endre navn på samtale</string>
     <string name="nc_rename_confirm">Endre navn</string>
@@ -452,6 +458,8 @@
     <string name="nc_shared_items_location">Sted</string>
     <string name="nc_shared_location">Delt plassering</string>
     <string name="nc_show_ecosystem_title">Vis app-velger</string>
+    <string name="nc_sip_meeting_id">Møte ID</string>
+    <string name="nc_sip_your_pin">Din PIN</string>
     <string name="nc_sort_by">Sorter etter</string>
     <string name="nc_start_screen_sharing">Del skjerm</string>
     <string name="nc_start_time">Start tidspunkt</string>
@@ -495,6 +503,7 @@
     <string name="polls_end_poll_confirm">Ønsker du virkelig å avslutte denne avstemningen? Det kan ikke angres.</string>
     <string name="polls_max_votes_reached">Du kan ikke stemme med flere alternativer for denne avstemningen.</string>
     <string name="polls_multiple_answers">Flere svar</string>
+    <string name="polls_option_hint">Alternativ %1$d</string>
     <string name="polls_options">Valg</string>
     <string name="polls_private_poll">Privat avstemning</string>
     <string name="polls_question">Spørsmål</string>
@@ -506,6 +515,7 @@
     <string name="previously_set">Tidligere angitt</string>
     <string name="raise_hand">Løft hånden</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_you">Du</string>
     <string name="read_storage_no_permission">Deling av filer fra lagring er ikke mulig uten tillatelser</string>
     <string name="record_active_info">Samtalen blir tatt opp</string>
     <string name="record_cancel_start">Avbryt opptaksstart</string>
@@ -555,6 +565,7 @@
     <string name="shared_items_recording">Samtaleopptak</string>
     <string name="shared_items_voice">Svarer</string>
     <string name="show_banned_participants">Vis utestengte deltakere</string>
+    <string name="sort_alphabetically">Alfabetisk</string>
     <string name="starred">Favoritt</string>
     <string name="startCallForbidden">Du har ikke lov til å starte et anrop</string>
     <string name="status_message">Statusmelding</string>

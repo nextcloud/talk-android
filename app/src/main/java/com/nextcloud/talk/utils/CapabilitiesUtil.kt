@@ -47,6 +47,8 @@ enum class SpreedFeatures(val value: String) {
     REMIND_ME_LATER("remind-me-later"),
     CHAT_V2("chat-v2"),
     SIP_SUPPORT("sip-support"),
+    SIP_SUPPORT_NOPIN("sip-support-nopin"),
+    MENTION_PERMISSIONS("mention-permissions"),
     SIGNALING_V3("signaling-v3"),
     ROOM_DESCRIPTION("room-description"),
     UNIFIED_SEARCH("unified-search"),
@@ -73,7 +75,9 @@ enum class SpreedFeatures(val value: String) {
     CONVERSATION_TAGS("conversation-tags"),
     PROMOTE_DEMOTE_OWNER("promote-demote-owner"),
     NOTE_TO_SELF("note-to-self"),
-    CALL_END_TO_END_ENCRYPTION("call-end-to-end-encryption")
+    CALL_END_TO_END_ENCRYPTION("call-end-to-end-encryption"),
+    CALL_NOTIFICATION_STATE_API("call-notification-state-api"),
+    PRIVATE_REPLY("private-reply")
 }
 
 @Suppress("TooManyFunctions")

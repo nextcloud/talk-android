@@ -159,6 +159,8 @@
     <string name="nc_connecting_call">S\'està connectant …</string>
     <string name="nc_contact_chat_start">Inici</string>
     <string name="nc_contacts_done">Fet</string>
+    <string name="nc_contacts_section_groups">Grups</string>
+    <string name="nc_contacts_section_teams">Equips</string>
     <string name="nc_conversation_description">Descripció de la conversa</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Vés al fitxer</string>
     <string name="nc_conversation_menu_conversation_info">Informació de la conversa</string>
@@ -212,6 +214,7 @@
     <string name="nc_dialog_save_to_storage_no">No</string>
     <string name="nc_dialog_save_to_storage_title">Voleu desar a l\'emmagatzematge?</string>
     <string name="nc_dialog_save_to_storage_yes">Sí</string>
+    <string name="nc_discard">Descarta\'l</string>
     <string name="nc_display_name_not_fetched">No s’ha pogut obtenir el nom de visualització, s\'està avortant</string>
     <string name="nc_display_name_not_stored">No s\'ha pogut emmagatzemar el nom de visualització, s\'està avortant</string>
     <string name="nc_edit_icon">Edició</string>
@@ -282,6 +285,9 @@
     <string name="nc_manual">No establert</string>
     <string name="nc_mark_as_read">Marca com a llegit</string>
     <string name="nc_mark_as_unread">Marca com a sense llegir</string>
+    <string name="nc_mention_all_allowed">Permet als participants mencionar @all</string>
+    <string name="nc_mention_everyone">Tothom</string>
+    <string name="nc_message_failed">No s\'ha pogut enviar el missatge</string>
     <string name="nc_message_failed_to_send">No s\'ha pogut enviar el missatge:</string>
     <string name="nc_message_quote_cancel_reply">Cancel·la la resposta</string>
     <string name="nc_message_read">Missatge llegit</string>
@@ -347,6 +353,7 @@
     <string name="nc_remove_from_favorites">Suprimeix de favorits</string>
     <string name="nc_remove_group_and_members">Suprimeix el grup i els membres</string>
     <string name="nc_remove_participant">Suprimeix el participant</string>
+    <string name="nc_remove_participant_named">Suprimeix %1$s</string>
     <string name="nc_remove_password">Suprimeix la contrasenya</string>
     <string name="nc_remove_team_and_members">Suprimeix l\'equip i els membres</string>
     <string name="nc_rename">Reanomena la conversa</string>
@@ -466,6 +473,9 @@
     <string name="nc_show_ecosystem_title">Mostra el selector d\'aplicacions</string>
     <string name="nc_show_notification_warning_description">Quan les notificacions no estan configurades correctament, mostra un avís regular</string>
     <string name="nc_show_notification_warning_title">Mostra un avís regular de notificacions</string>
+    <string name="nc_sip_dial_in">Marcació SIP</string>
+    <string name="nc_sip_meeting_id">ID de la reunió</string>
+    <string name="nc_sip_your_pin">El teu PIN</string>
     <string name="nc_sort_by">Ordena per</string>
     <string name="nc_start_screen_sharing">Comparteix la pantalla</string>
     <string name="nc_start_time">Hora d\'inici</string>
@@ -484,6 +494,7 @@
     <string name="nc_voice_message_hold_to_record_info">Manteniu premut per gravar, deixeu anar per enviar.</string>
     <string name="nc_voice_message_missing_audio_permission">Es necessita permís per gravar àudio</string>
     <string name="nc_voice_message_slide_to_cancel">« Llisqueu per cancel·lar</string>
+    <string name="nc_voice_message_stop_recording">Aturar l\'enregistrament</string>
     <string name="nc_webinar">Webinar</string>
     <string name="nc_yes">Sí</string>
     <string name="nc_zoom_in">Amplia</string>
@@ -509,6 +520,7 @@
     <string name="polls_end_poll_confirm">Segur que voleu finalitzar aquesta enquesta? Això no es podrà desfer.</string>
     <string name="polls_max_votes_reached">No podeu votar amb més opcions per a aquesta enquesta.</string>
     <string name="polls_multiple_answers">Respostes múltiples</string>
+    <string name="polls_option_hint">Opció %1$d</string>
     <string name="polls_options">Opcions</string>
     <string name="polls_private_poll">Enquesta privada</string>
     <string name="polls_question">Pregunta</string>
@@ -520,6 +532,7 @@
     <string name="previously_set">Definits anteriorment</string>
     <string name="raise_hand">Aixeca la mà</string>
     <string name="reactions_tab_all">Totes</string>
+    <string name="reactions_you">Vós</string>
     <string name="read_storage_no_permission">No es poden compartir fitxers des de l\'emmagatzematge sense permisos</string>
     <string name="record_active_info">La trucada està sent enregistrada</string>
     <string name="record_cancel_start">Cancel·la l\'inici de la gravació</string>
@@ -569,6 +582,7 @@
     <string name="shared_items_recording">Enregistrament de trucades</string>
     <string name="shared_items_voice">Veu</string>
     <string name="show_banned_participants">Mostra els participants prohibits</string>
+    <string name="sort_alphabetically">Alfabèticament</string>
     <string name="starred">Preferits</string>
     <string name="startCallForbidden">No teniu permís per a iniciar una trucada</string>
     <string name="status_message">Missatge d\'estat</string>

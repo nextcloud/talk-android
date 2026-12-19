@@ -8,22 +8,16 @@
 package com.nextcloud.talk.models.json.unifiedsearch
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class UnifiedSearchResponseDataDto(
-    @JsonField(name = ["name"])
-    var name: String?,
-    @JsonField(name = ["isPaginated"])
-    var paginated: Boolean?,
-    @JsonField(name = ["entries"])
-    var entries: List<UnifiedSearchEntryDto>?,
-    @JsonField(name = ["cursor"])
-    var cursor: Int?
-) : Parcelable {
-    // empty constructor needed for JsonObject
-    constructor() : this(null, null, null, null)
-}
+    var name: String? = null,
+    @SerialName("isPaginated")
+    var paginated: Boolean? = null,
+    var entries: List<UnifiedSearchEntryDto>? = null,
+    var cursor: Int? = null
+) : Parcelable

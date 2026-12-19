@@ -78,6 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Экран входящего вызова поверх экрана блокировки не разрешён. Разрешите его, чтобы входящие вызовы показывались на экране блокировки!</string>
     <string name="full_screen_intent_permission_title">Показывать входящий вызов на экране блокировки</string>
     <string name="gplay_available_no">Сервисы Google Play недоступны. Уведомления не поддерживаются.</string>
+    <string name="group_group_first">Сначала групповые</string>
+    <string name="group_none">Без группировки</string>
+    <string name="group_private_first">Сначала личные</string>
     <string name="hint_edited_message">(изменено)</string>
     <string name="internal_note">Внутреннее примечание</string>
     <string name="invisible">Невидимый</string>
@@ -95,6 +98,7 @@
     <string name="lower_hand">Опустить руку</string>
     <string name="media_message_content_description">Предпросмотр файла</string>
     <string name="media_message_content_play">Воспроизвести медиафайл</string>
+    <string name="meetings">Встречи</string>
     <string name="mention_open_chat_with">Открыть чат с %1$s</string>
     <string name="mentioned">Упомянул</string>
     <string name="menu_item_sort_by_date_newest_first">Сначала новые</string>
@@ -129,7 +133,7 @@
     <string name="nc_all_ok_operation">Всё готово!</string>
     <string name="nc_announcement">Оповещение</string>
     <string name="nc_announcement_description">Обсуждение, в котором администраторы оповещают постоянную аудиторию; покинуть его нельзя.</string>
-    <string name="nc_attendee_pin">Пин: %1$s</string>
+    <string name="nc_attendee_pin">PIN-код: %1$s</string>
     <string name="nc_audio_error_generic">Не удалось воспроизвести аудиозапись</string>
     <string name="nc_audio_error_network">Не удалось загрузить аудиозапись. Проверьте соединение.</string>
     <string name="nc_audio_error_unavailable">Аудиофайл недоступен</string>
@@ -148,6 +152,7 @@
     <string name="nc_audio_retry">Попробовать воспроизвести снова</string>
     <string name="nc_audio_seek">Позиция воспроизведения</string>
     <string name="nc_biometric_unlock">Разблокировать %1$s</string>
+    <string name="nc_bluetooth_permission_hint">Для подключения Bluetooth-динамиков предоставьте разрешение «Устройства поблизости».</string>
     <string name="nc_call_button_content_description_answer_video_call">Ответить с видео</string>
     <string name="nc_call_button_content_description_answer_voice_only">Ответить только голосом</string>
     <string name="nc_call_button_content_description_audio_output">Изменить аудиовыход</string>
@@ -222,6 +227,9 @@
     <string name="nc_contact_chat_start_message">Вы ещё не общались с %1$s. Новое обсуждение будет добавлено в список у обоих участников.</string>
     <string name="nc_contact_chat_start_title">Начать обсуждение?</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_emails">Адреса электронной почты</string>
+    <string name="nc_contacts_section_groups">Группы</string>
+    <string name="nc_contacts_section_teams">Команды</string>
     <string name="nc_conversation_created_invalid_participants">Не удалось добавить некоторых участников</string>
     <string name="nc_conversation_created_invalid_participants_named">Не удалось добавить этих участников: %1$s</string>
     <string name="nc_conversation_created_public">Гости могут присоединиться к обсуждению по ссылке. Поделитесь ею сейчас или позже в настройках обсуждения.</string>
@@ -254,8 +262,8 @@
     <string name="nc_conversation_type_mentions_moderators">Упоминать всех могут только модераторы</string>
     <string name="nc_conversation_type_message_expiration">Срок хранения сообщений: %1$s</string>
     <string name="nc_conversation_type_message_expiration_custom">Включено удаление сообщений по сроку</string>
-    <string name="nc_conversation_type_sip">Включён вход по телефону и SIP</string>
-    <string name="nc_conversation_type_sip_no_pin">Разрешён вход без PIN-кода</string>
+    <string name="nc_conversation_type_sip">Включены входящие вызовы по телефону и SIP</string>
+    <string name="nc_conversation_type_sip_no_pin">Разрешены входящие вызовы без PIN-кода</string>
     <string name="nc_conversation_types_error">Не удалось загрузить типы обсуждений</string>
     <string name="nc_conversations_empty">Присоединитесь к обсуждению или начните новое</string>
     <string name="nc_conversations_empty_details">Поприветствуйте своих друзей и коллег.</string>
@@ -300,6 +308,7 @@
     <string name="nc_dialog_save_to_storage_no">Нет</string>
     <string name="nc_dialog_save_to_storage_title">Сохранить в хранилище?</string>
     <string name="nc_dialog_save_to_storage_yes">Да</string>
+    <string name="nc_discard">Не сохранять</string>
     <string name="nc_display_name_not_fetched">Не удалось получить отображаемое имя</string>
     <string name="nc_display_name_not_stored">Не удалось сохранить отображаемое имя</string>
     <string name="nc_draft_prefix">Черновик: %1$s</string>
@@ -370,6 +379,7 @@
     <string name="nc_license_summary">Стандартная общественная лицензия GNU, версия 3</string>
     <string name="nc_license_title">Лицензия</string>
     <string name="nc_limit_hit">Достигнуто ограничение в %s знаков</string>
+    <string name="nc_listable_scope_failed">Не удалось изменить, кто может найти обсуждение</string>
     <string name="nc_lobby">Лобби</string>
     <string name="nc_lobby_start_date">Эта встреча запланирована на %1$s</string>
     <string name="nc_lobby_start_soon">Встреча скоро начнётся</string>
@@ -406,7 +416,9 @@
     <string name="nc_media_quality_original_hint">Отправка в исходном качестве увеличивает расход мобильного трафика.</string>
     <string name="nc_media_quality_reduced">Сниженное качество</string>
     <string name="nc_meeting_ended">Встреча завершена</string>
+    <string name="nc_mention_all_allowed">Разрешить участникам упоминать всех (@all)</string>
     <string name="nc_mention_everyone">Для всех</string>
+    <string name="nc_mention_permissions_failed">Не удалось изменить, кто может упоминать всех (@all)</string>
     <string name="nc_message_failed">Не удалось отправить сообщение</string>
     <string name="nc_message_failed_to_send">Не удалось отправить сообщение:</string>
     <string name="nc_message_not_added_to_notes">Не удалось добавить сообщение в заметки</string>
@@ -499,6 +511,7 @@
     <string name="nc_remove_from_favorites">Удалить из избранного</string>
     <string name="nc_remove_group_and_members">Удалить группу и её участников</string>
     <string name="nc_remove_participant">Удалить участника</string>
+    <string name="nc_remove_participant_named">Удалить %1$s</string>
     <string name="nc_remove_password">Удалить пароль</string>
     <string name="nc_remove_team_and_members">Удалить команду и её участников</string>
     <string name="nc_rename">Переименовать обсуждение</string>
@@ -511,6 +524,8 @@
     <string name="nc_retry">Попробовать снова</string>
     <string name="nc_room_retention">Срок хранения обсуждения сохранён</string>
     <string name="nc_save_message">Сохранить</string>
+    <string name="nc_save_participant_changes_text">Вы изменили список выбранных участников.</string>
+    <string name="nc_save_participant_changes_title">Сохранить изменения?</string>
     <string name="nc_save_success">Сохранено</string>
     <string name="nc_schedule_message">Запланировать сообщение</string>
     <string name="nc_schedule_message_title">Запланировать сообщение</string>
@@ -655,8 +670,14 @@
     <string name="nc_shortcut_created">Ярлык создан</string>
     <string name="nc_show_ecosystem_description">Предложения приложений Nextcloud в диалоговом окне выбора учётной записи</string>
     <string name="nc_show_ecosystem_title">Показать переключатель приложений</string>
+    <string name="nc_show_keyboard">Показать клавиатуру</string>
     <string name="nc_show_notification_warning_description">Периодически предупреждать о некорректной настройке уведомлений</string>
     <string name="nc_show_notification_warning_title">Периодически выводить предупреждение об уведомлениях</string>
+    <string name="nc_sip_dial_in">Входящие SIP-вызовы</string>
+    <string name="nc_sip_dial_in_without_pin">Разрешить входящие вызовы без PIN-кода</string>
+    <string name="nc_sip_meeting_id">Идентификатор встречи (ID)</string>
+    <string name="nc_sip_state_failed">Не удалось изменить параметр входящих SIP-вызовов</string>
+    <string name="nc_sip_your_pin">Ваш PIN-код</string>
     <string name="nc_sort_by">Сортировать по</string>
     <string name="nc_start_group_chat">Начать групповое обсуждение</string>
     <string name="nc_start_screen_sharing">Поделиться экраном</string>
@@ -684,6 +705,7 @@
     <string name="nc_voice_message">Голосовое сообщение</string>
     <string name="nc_voice_message_hold_to_record_info">Удерживайте для записи, отпустите для отправки.</string>
     <string name="nc_voice_message_missing_audio_permission">Требуется разрешение на аудиозапись</string>
+    <string name="nc_voice_message_record_again">Записать снова</string>
     <string name="nc_voice_message_recording_interrupted">Запись остановлена</string>
     <string name="nc_voice_message_slide_to_cancel">« Сдвиньте для отмены</string>
     <string name="nc_voice_message_stop_recording">Остановить запись</string>
@@ -694,6 +716,7 @@
     <string name="nc_zoom_out">Отдалить</string>
     <string name="next_week">Следующая неделя</string>
     <string name="no_conversations_archived">Нет архивированных обсуждений</string>
+    <string name="no_meetings">Нет запланированных встреч</string>
     <string name="no_offline_messages_saved">Нет сообщений, сохранённых для работы без сети</string>
     <string name="no_phone_book_integration_due_to_permissions">Интеграция с номерами телефонов недоступна: нет разрешений</string>
     <string name="no_scheduled_messages_offline">Нет соединения с сервером. Не удалось загрузить запланированные сообщения.</string>
@@ -747,7 +770,11 @@
     <string name="reaction_add_failed">Не удалось добавить реакцию</string>
     <string name="reaction_delete_failed">Не удалось удалить реакцию</string>
     <string name="reaction_forbidden">Вам не разрешено добавлять или удалять реакции в этом обсуждении</string>
+    <string name="reactions_load_failed">Не удалось загрузить реакции</string>
+    <string name="reactions_remove">Удалить реакцию</string>
     <string name="reactions_tab_all">Все</string>
+    <string name="reactions_tap_to_remove">Нажмите, чтобы удалить</string>
+    <string name="reactions_you">Вы</string>
     <string name="read_storage_no_permission">Общий доступ к файлам из хранилища невозможен без разрешений</string>
     <string name="recent_threads">Недавние темы</string>
     <string name="record_active_info">Вызов записывается</string>
@@ -798,8 +825,12 @@
     <string name="shared_items_poll">Опрос</string>
     <string name="shared_items_recording">Запись звонка</string>
     <string name="shared_items_voice">Голосовые сообщения</string>
+    <string name="show_all_threads">Показать все темы</string>
     <string name="show_banned_participants">Показать заблокированных участников</string>
     <string name="silent_message_hint">Беззвучное сообщение</string>
+    <string name="sort_alphabetically">В алфавитном порядке</string>
+    <string name="sort_by_activity">По активности</string>
+    <string name="sort_conversations">Сортировать обсуждения</string>
     <string name="starred">Избранное</string>
     <string name="startCallForbidden">Вам не разрешено начинать вызов</string>
     <string name="start_thread">Создать тему</string>
@@ -870,6 +901,12 @@
     <string name="voice_room">Голосовая комната</string>
     <string name="voice_room_preset">Присоединяйтесь к вызову сразу — подходит для быстрых обсуждений и спонтанных встреч</string>
     <string name="whats_your_status">Какой у вас статус?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Добавить %d участника</item>
+        <item quantity="few">Добавить %d участника</item>
+        <item quantity="many">Добавить %d участников</item>
+        <item quantity="other">Добавить %d участника</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d новое сообщение</item>
         <item quantity="few">%d новых сообщения</item>
@@ -905,6 +942,12 @@
         <item quantity="few">%d голоса</item>
         <item quantity="many">%d голосов</item>
         <item quantity="other">%d голоса</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d реакция</item>
+        <item quantity="few">%1$s, %2$d реакции</item>
+        <item quantity="many">%1$s, %2$d реакций</item>
+        <item quantity="other">%1$s, %2$d реакции</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d обсуждение с непрочитанными сообщениями</item>
