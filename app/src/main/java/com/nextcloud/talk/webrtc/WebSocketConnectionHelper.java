@@ -12,6 +12,7 @@ import android.util.Log;
 import com.nextcloud.talk.application.NextcloudTalkApplication;
 import com.nextcloud.talk.data.user.model.User;
 import com.nextcloud.talk.models.json.signaling.NCSignalingMessageDto;
+import com.nextcloud.talk.models.json.signaling.settings.FederationJoinAuthParamsDto;
 import com.nextcloud.talk.models.json.signaling.settings.FederationSettingsDto;
 import com.nextcloud.talk.models.json.websocket.ActorWebSocketMessageDto;
 import com.nextcloud.talk.models.json.websocket.AuthParametersWebSocketMessageDto;
@@ -20,12 +21,13 @@ import com.nextcloud.talk.models.json.websocket.CallOverallWebSocketMessage;
 import com.nextcloud.talk.models.json.websocket.CallWebSocketMessageDto;
 import com.nextcloud.talk.models.json.websocket.HelloOverallWebSocketMessage;
 import com.nextcloud.talk.models.json.websocket.HelloWebSocketMessageDto;
+import com.nextcloud.talk.models.json.websocket.RoomFederationJoinAuthParamsWebSocketMessageDto;
 import com.nextcloud.talk.models.json.websocket.RoomFederationWebSocketMessageDto;
 import com.nextcloud.talk.models.json.websocket.RoomOverallWebSocketMessage;
 import com.nextcloud.talk.models.json.websocket.RoomWebSocketMessageDto;
 import com.nextcloud.talk.utils.ApiUtils;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +85,7 @@ public class WebSocketConnectionHelper {
             WebSocketInstance webSocketInstance = getWebSocketInstanceForUser(user);
             if (webSocketInstance != null) {
                 Log.d(TAG, "Reusing webSocketInstance " + webSocketInstance.hashCode() + " for userId " + userId);
+                webSocketInstance.refreshCallEncryptionPolicy(user);
                 return webSocketInstance;
             }
         }
@@ -104,7 +107,7 @@ public class WebSocketConnectionHelper {
         }
     }
 
-    HelloOverallWebSocketMessage getAssembledHelloModel(User user, String ticket) {
+    HelloOverallWebSocketMessage getAssembledHelloModel(User user, String ticket, boolean encryption) {
         int apiVersion = ApiUtils.getSignalingApiVersion(user, new int[]{ApiUtils.API_V3, 2, 1});
 
         HelloOverallWebSocketMessage helloOverallWebSocketMessage = new HelloOverallWebSocketMessage();
@@ -120,24 +123,34 @@ public class WebSocketConnectionHelper {
         }
         authWebSocketMessage.setAuthParametersWebSocketMessage(authParametersWebSocketMessage);
         helloWebSocketMessage.setAuthWebSocketMessage(authWebSocketMessage);
-
-        List<String> features = Collections.singletonList("chat-relay");
-        helloWebSocketMessage.setFeatures(features);
+        helloWebSocketMessage.setFeatures(getClientFeatures(encryption));
 
         helloOverallWebSocketMessage.setHelloWebSocketMessage(helloWebSocketMessage);
         return helloOverallWebSocketMessage;
     }
 
-    HelloOverallWebSocketMessage getAssembledHelloModelForResume(String resumeId) {
+    HelloOverallWebSocketMessage getAssembledHelloModelForResume(String resumeId, boolean encryption) {
         HelloOverallWebSocketMessage helloOverallWebSocketMessage = new HelloOverallWebSocketMessage();
         helloOverallWebSocketMessage.setType("hello");
         HelloWebSocketMessageDto helloWebSocketMessage = new HelloWebSocketMessageDto();
         helloWebSocketMessage.setVersion("1.0");
         helloWebSocketMessage.setResumeid(resumeId);
-        List<String> features = Collections.singletonList("chat-relay");
-        helloWebSocketMessage.setFeatures(features);
+        helloWebSocketMessage.setFeatures(getClientFeatures(encryption));
         helloOverallWebSocketMessage.setHelloWebSocketMessage(helloWebSocketMessage);
         return helloOverallWebSocketMessage;
+    }
+
+    /**
+     * The features announced to the signaling server; "encryption" tells it and the SIP bridge that this client
+     * end-to-end encrypts its streams.
+     */
+    private static List<String> getClientFeatures(boolean encryption) {
+        List<String> features = new ArrayList<>();
+        features.add("chat-relay");
+        if (encryption) {
+            features.add("encryption");
+        }
+        return features;
     }
 
     RoomOverallWebSocketMessage getAssembledJoinOrLeaveRoomModel(String roomId, String sessionId,
@@ -157,6 +170,16 @@ public class WebSocketConnectionHelper {
             roomFederationWebSocketMessage.setUrl(federation.getNextcloudServer() + "/ocs/v2.php/apps/spreed/api/v3/signaling/backend");
             roomFederationWebSocketMessage.setRoomid(federation.getRoomId());
             roomFederationWebSocketMessage.setToken(federationAuthToken);
+            String federationJoinAuthToken = null;
+            FederationJoinAuthParamsDto joinAuthParams = federation.getJoinAuthParams();
+            if (joinAuthParams != null) {
+                federationJoinAuthToken = joinAuthParams.getToken();
+            }
+            if (federationJoinAuthToken != null && !federationJoinAuthToken.isEmpty()) {
+                roomFederationWebSocketMessage.setAuth(new RoomFederationJoinAuthParamsWebSocketMessageDto(
+                    RoomFederationJoinAuthParamsWebSocketMessageDto.VERSION,
+                    federationJoinAuthToken));
+            }
             roomWebSocketMessage.setRoomFederationWebSocketMessage(roomFederationWebSocketMessage);
         }
         roomOverallWebSocketMessage.setRoomWebSocketMessage(roomWebSocketMessage);

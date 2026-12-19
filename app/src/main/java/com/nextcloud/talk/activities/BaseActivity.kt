@@ -19,15 +19,21 @@ import android.text.format.DateUtils
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.webkit.SslErrorHandler
 import android.widget.EditText
+import androidx.annotation.ColorInt
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.res.ResourcesCompat
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import autodagger.AutoInjector
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nextcloud.talk.BuildConfig
@@ -38,32 +44,42 @@ import com.nextcloud.talk.account.ServerSelectionActivity
 import com.nextcloud.talk.account.SwitchAccountActivity
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.ChatActivity
+import com.nextcloud.talk.components.StatusBanner
+import com.nextcloud.talk.components.StatusBannerLayout
+import com.nextcloud.talk.data.network.ServerConnectionMonitor
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.events.CertificateEvent
 import com.nextcloud.talk.lock.LockedActivity
-import com.nextcloud.talk.users.DefaultAccountProvider
-import com.nextcloud.talk.users.UserManager
-import com.nextcloud.talk.utils.SecurityUtils
+import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.ui.theme.ViewThemeUtils
 import com.nextcloud.talk.ui.theme.ViewThemeUtilsFactory
+import com.nextcloud.talk.users.DefaultAccountProvider
+import com.nextcloud.talk.users.UserManager
+import com.nextcloud.talk.utils.AppTasks
 import com.nextcloud.talk.utils.DisplayUtils
 import com.nextcloud.talk.utils.FileViewerUtils
+import com.nextcloud.talk.utils.SecurityUtils
 import com.nextcloud.talk.utils.UriUtils
 import com.nextcloud.talk.utils.adjustUIForAPILevel35
 import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.message.MessageUtils
 import com.nextcloud.talk.utils.preferences.AppPreferences
-import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.utils.ssl.TrustManager
-import kotlinx.coroutines.runBlocking
-import org.greenrobot.eventbus.EventBus
-import org.greenrobot.eventbus.Subscribe
-import org.greenrobot.eventbus.ThreadMode
 import java.security.cert.CertificateParsingException
 import java.security.cert.X509Certificate
 import java.text.DateFormat
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.greenrobot.eventbus.EventBus
+import org.greenrobot.eventbus.Subscribe
+import org.greenrobot.eventbus.ThreadMode
 
+@Suppress("TooManyFunctions")
 @AutoInjector(NextcloudTalkApplication::class)
 open class BaseActivity : AppCompatActivity() {
 
@@ -99,6 +115,9 @@ open class BaseActivity : AppCompatActivity() {
 
     @Inject
     lateinit var logger: Logger
+
+    @Inject
+    lateinit var serverConnectionMonitor: ServerConnectionMonitor
 
     /**
      * Whether this activity may be started without [BundleKeys.KEY_INTERNAL_USER_ID] and then uses the default
@@ -142,13 +161,14 @@ open class BaseActivity : AppCompatActivity() {
     private val boundUser: User? by boundUserLazy
 
     /**
-     * Returns [boundUser], or finishes the activity and returns null if the account doesn't exist.
+     * Returns [boundUser], or finishes the activity and returns null if the account doesn't exist. Without an account
+     * at all, an activity with [allowsDefaultAccount] opens the login.
      */
     private fun requireBoundUserOrFinish(): User? =
         boundUser ?: run {
             Log.e(TAG, "No user found for id ${resolveUserIdFromIntent()}")
             if (allowsDefaultAccount) {
-                startActivity(Intent(this, MainActivity::class.java))
+                startActivity(ServerSelectionActivity.createLoginIntent(this))
             }
             finish()
             null
@@ -174,11 +194,70 @@ open class BaseActivity : AppCompatActivity() {
      */
     protected fun setUpBoundUserOrFinish(): User? = requireBoundUserOrFinish()?.also { applyUserTheme() }
 
+    /**
+     * Whether this activity shows the [StatusBanner] above its content while the server of its account can't be used.
+     * Off for screens without an account and fullscreen screens.
+     */
+    protected open val showsStatusBanner: Boolean = true
+
+    private var statusBannerLayout: StatusBannerLayout? = null
+
+    override fun setContentView(layoutResID: Int) {
+        val contentFrame = statusBannerContentFrame() ?: return super.setContentView(layoutResID)
+        layoutInflater.inflate(layoutResID, contentFrame, true)
+        onContentChanged()
+    }
+
+    override fun setContentView(view: View?) {
+        val contentFrame = statusBannerContentFrame() ?: return super.setContentView(view)
+        contentFrame.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        onContentChanged()
+    }
+
+    override fun setContentView(view: View?, params: ViewGroup.LayoutParams?) {
+        val contentFrame = statusBannerContentFrame() ?: return super.setContentView(view, params)
+        contentFrame.addView(view, params)
+        onContentChanged()
+    }
+
+    /**
+     * The empty frame below the status banner to add the content of the activity to, or null if the activity shows no
+     * status banner. The banner and its frame are set as content view once, and kept on later calls.
+     */
+    private fun statusBannerContentFrame(): ViewGroup? {
+        if (!showsStatusBanner) return null
+        val layout = statusBannerLayout ?: StatusBannerLayout(this) { status ->
+            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this)) {
+                StatusBanner(status)
+            }
+        }.also { layout ->
+            statusBannerLayout = layout
+            super.setContentView(layout)
+            layout.showStatusWhileStarted(this) {
+                serverConnectionMonitor.statusFlow(withContext(Dispatchers.IO) { userOfScreen?.baseUrl })
+            }
+        }
+        layout.contentFrame.removeAllViews()
+        return layout.contentFrame
+    }
+
+    /** The account of this screen, or the default account for screens that didn't resolve one. */
+    private val userOfScreen: User?
+        get() = (if (boundUserLazy.isInitialized()) boundUser else null)
+            ?: defaultAccountProvider.getDefaultUserBlocking()
+
     open val appBarLayoutType: AppBarLayoutType
         get() = AppBarLayoutType.TOOLBAR
 
     open val view: View?
         get() = null
+
+    /**
+     * Whether this activity started the lock screen, which covers it until it is resumed again after unlocking. A
+     * screen it would open meanwhile, e.g. the chat of a deep link, would show above the lock screen.
+     */
+    var isCoveredByLockScreen = false
+        private set
 
     fun lockScreenIfConditionsApply() {
         val keyguardManager = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
@@ -198,12 +277,22 @@ open class BaseActivity : AppCompatActivity() {
                     "elapsedSeconds=$elapsedSeconds"
             )
             if (timeoutSeconds == 0 || elapsedSeconds >= timeoutSeconds) {
-                startActivity(Intent(this, LockedActivity::class.java))
+                NextcloudTalkApplication.isLocked = true
+                showLockScreen()
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error checking screen lock conditions", e)
         }
     }
+
+    private fun showLockScreen() {
+        isCoveredByLockScreen = true
+        startActivity(Intent(this, LockedActivity::class.java))
+    }
+
+    /** Whether the app lock is enabled and can be used, as the device has a secure lock screen. */
+    private fun isAppLockEnabled(): Boolean =
+        (getSystemService(KEYGUARD_SERVICE) as KeyguardManager).isKeyguardSecure && appPreferences.isScreenLocked
 
     override fun onCreate(savedInstanceState: Bundle?) {
         NextcloudTalkApplication.sharedApplication!!.componentApplication.inject(this)
@@ -217,14 +306,16 @@ open class BaseActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         cleanTempCertPreference()
+        // e.g. a notification creates only its screen, not the conversation list below it, which would remove them
+        if (savedInstanceState == null && intent.getBooleanExtra(BundleKeys.KEY_TOP_OF_NEW_BACK_STACK, false)) {
+            AppTasks.removeTasksLeftInRecents(this)
+        }
     }
 
     public override fun onStart() {
         super.onStart()
         eventBus.register(this)
     }
-
-    protected open val skipLockCheckOnResume: Boolean = false
 
     public override fun onResume() {
         logger.d(this::class.java.simpleName, "onResume")
@@ -235,7 +326,17 @@ open class BaseActivity : AppCompatActivity() {
                 "pendingLockCheck=${NextcloudTalkApplication.pendingLockCheck} " +
                 "activity=${this.javaClass.simpleName}"
         )
-        if (!skipLockCheckOnResume && NextcloudTalkApplication.pendingLockCheck) {
+        isCoveredByLockScreen = false
+        // e.g. the app lock was turned off with the screen lock of the device
+        if (NextcloudTalkApplication.isLocked && !isAppLockEnabled()) {
+            NextcloudTalkApplication.isLocked = false
+        }
+        if (NextcloudTalkApplication.isLocked) {
+            // Still locked, e.g. as the lock screen was closed by a screen opened from outside the app (a deep link, a
+            // shortcut or a notification). It is unlocked only by authenticating.
+            NextcloudTalkApplication.pendingLockCheck = false
+            showLockScreen()
+        } else if (NextcloudTalkApplication.pendingLockCheck) {
             NextcloudTalkApplication.pendingLockCheck = false
             lockScreenIfConditionsApply()
         }
@@ -267,15 +368,14 @@ open class BaseActivity : AppCompatActivity() {
      * May be aligned with android-common lib in the future: .../ui/util/extensions/AppCompatActivityExtensions.kt
      */
     fun initSystemBars() {
+        // also the color of the status bar area from API level 35 on, where the decor view draws behind it
+        window.setBackgroundDrawable(screenBackgroundColor().toDrawable())
         val decorView = window.decorView
         decorView.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 val systemBars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout()
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
                 )
-                val color = ResourcesCompat.getColor(resources, R.color.bg_default, context.theme)
-                view.setBackgroundColor(color)
                 view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             } else {
                 colorizeStatusBar()
@@ -298,12 +398,13 @@ open class BaseActivity : AppCompatActivity() {
 
     fun colorizeNavigationBar() {
         if (resources != null) {
-            DisplayUtils.applyColorToNavigationBar(
-                this.window,
-                ResourcesCompat.getColor(resources, R.color.bg_default, null)
-            )
+            DisplayUtils.applyColorToNavigationBar(this.window, screenBackgroundColor())
         }
     }
+
+    /** The themed background of the screens, the same color as the app bars and the status bar. */
+    @ColorInt
+    private fun screenBackgroundColor(): Int = viewThemeUtils.getColorScheme(this).surface.toArgb()
 
     private fun disableKeyboardPersonalisedLearning(viewGroup: ViewGroup) {
         var view: View?
@@ -405,8 +506,13 @@ open class BaseActivity : AppCompatActivity() {
     override fun startActivity(intent: Intent) {
         // Links to the own server are opened for the account of this screen. Screens without an account (boundUser
         // never loaded) use the default account, without resolving one from their intent.
-        val user = (if (boundUserLazy.isInitialized()) boundUser else null)
-            ?: defaultAccountProvider.getDefaultUserBlocking()
+        // Only implicit intents (opened links) are rewritten: an explicit intent, like the forward of another app's
+        // link to DeepLinkActivity, starts the screen it names, so it can't open a chat without asking first.
+        if (intent.component != null) {
+            super.startActivity(intent)
+            return
+        }
+        val user = userOfScreen
         if (intent.data != null && TextUtils.equals(intent.action, Intent.ACTION_VIEW)) {
             val uri = intent.data.toString()
             if (user?.baseUrl != null && uri.startsWith(user.baseUrl!!)) {
@@ -444,5 +550,18 @@ open class BaseActivity : AppCompatActivity() {
 
     companion object {
         private val TAG = BaseActivity::class.java.simpleName
+    }
+}
+
+/**
+ * Collects [flow] for the screens its values open, while this activity is resumed and not covered by the lock screen it
+ * started, so they don't show above the lock screen. After unlocking, the activity is resumed again and [flow]
+ * collected anew, so e.g. a [StateFlow] gives the value that waited for it then.
+ */
+fun <T> BaseActivity.collectWhileUnlocked(flow: Flow<T>, action: suspend (T) -> Unit) {
+    lifecycleScope.launch {
+        repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            flow.collect { if (!isCoveredByLockScreen) action(it) }
+        }
     }
 }

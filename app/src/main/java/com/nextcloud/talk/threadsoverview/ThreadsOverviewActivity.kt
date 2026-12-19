@@ -31,7 +31,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,7 +43,6 @@ import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.components.ColoredStatusBar
 import com.nextcloud.talk.components.StandardAppBar
 import com.nextcloud.talk.dagger.modules.assistedViewModels
-import com.nextcloud.talk.data.database.mappers.toDomainModel
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.json.threads.ThreadInfoDto
 import com.nextcloud.talk.threadsoverview.components.ThreadRow
@@ -82,7 +80,7 @@ class ThreadsOverviewActivity : BaseActivity() {
         appbarTitle = extras?.getString(KEY_APPBAR_TITLE).orEmpty()
 
         setContent {
-            val backgroundColor = colorResource(id = R.color.bg_default)
+            val backgroundColor = colorScheme.surface
 
             MaterialTheme(
                 colorScheme = colorScheme
@@ -168,7 +166,6 @@ fun ThreadsOverviewScreen(
 
 @Composable
 fun ThreadsList(threads: List<ThreadInfoDto>, onThreadClick: (roomToken: String, threadId: Int) -> Unit) {
-    val space = ' '
     if (threads.isEmpty()) {
         Box(
             modifier = Modifier
@@ -190,8 +187,7 @@ fun ThreadsList(threads: List<ThreadInfoDto>, onThreadClick: (roomToken: String,
             items = threads,
             key = { threadInfo -> threadInfo.thread!!.id }
         ) { threadInfo ->
-            val messageJson = threadInfo.last ?: threadInfo.first
-            val messageModel = messageJson?.toDomainModel()
+            val preview = threadInfo.messagePreview()
 
             ThreadRow(
                 roomToken = threadInfo.thread!!.roomToken,
@@ -202,8 +198,8 @@ fun ThreadsList(threads: List<ThreadInfoDto>, onThreadClick: (roomToken: String,
                     threadInfo.thread?.numReplies ?: 0,
                     threadInfo.thread?.numReplies ?: 0
                 ),
-                secondLineTitle = messageModel?.actorDisplayName?.substringBefore(space)?.let { "$it:" }.orEmpty(),
-                secondLine = messageModel?.getRichText().orEmpty(),
+                secondLineTitle = preview.author.takeIf { it.isNotEmpty() }?.let { "$it:" }.orEmpty(),
+                secondLine = preview.text,
                 date = getLastActivityDate(threadInfo), // replace with value from api when available
                 onClick = onThreadClick
             )

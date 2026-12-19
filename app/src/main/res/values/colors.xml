@@ -48,7 +48,6 @@
     <color name="nc_darkYellow">#FF9800</color>
     <color name="nc_darkGreen">#006400</color>
     <color name="grey_600">#757575</color>
-    <color name="nc_grey">#D5D5D5</color>
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
     <color name="transparent">#00000000</color>
@@ -89,16 +88,11 @@
     <!-- voicemessage -->
     <color name="nc_voice_message_outgoing_controls">#606060</color>
 
-    <color name="bg_message_own_reaction">#99ffffff</color>
-
-    <color name="camera_bg_tint">#99121212</color>
-
     <!-- this is just a helper for status icon background because getting the background color of a dialog is not
     possible?! don't use this to set the background of dialogs -->
     <color name="dialog_background">#FFFFFF</color>
 
     <color name="icon_on_bg_default">#99000000</color>
     <color name="badge_color">#EF3B02</color>
-    <color name="secondary_button_background">#DBE2E9</color>
 
 </resources>

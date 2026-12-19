@@ -48,7 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -128,7 +128,7 @@ private fun mediaWidthFraction(aspectRatio: Float?): Float =
 private const val MAX_HEIGHT_FRACTION = 0.4f
 
 @Composable
-private fun screenMediaMaxHeight(): Dp = LocalConfiguration.current.screenHeightDp.dp * MAX_HEIGHT_FRACTION
+private fun screenMediaMaxHeight(): Dp = LocalWindowInfo.current.containerDpSize.height * MAX_HEIGHT_FRACTION
 
 private val minMediaPreviewHeight = 48.dp
 private val minMediaPreviewWidth = 88.dp
@@ -235,8 +235,9 @@ fun MediaMessage(
     }
     val hasCaption = captionText != null
     val mediaInset = 4.dp
-    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext) {
-        shape(message.incoming, message.isGrouped, message.isGroupedWithNext)
+    val rounding = LocalUngroupedFraction.current()
+    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding) {
+        shape(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding)
     }
     val serverAspectRatio = remember(typeContent.width, typeContent.height) {
         val w = typeContent.width
@@ -502,8 +503,9 @@ fun UploadingMediaMessage(
     val isVideo = typeContent.mimeType?.startsWith(Mimetype.VIDEO_PREFIX) == true
 
     val mediaInset = 4.dp
-    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext) {
-        shape(message.incoming, message.isGrouped, message.isGroupedWithNext)
+    val rounding = LocalUngroupedFraction.current()
+    val mediaShape = remember(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding) {
+        shape(message.incoming, message.isGrouped, message.isGroupedWithNext, rounding)
     }
     val mediaMaxHeight = screenMediaMaxHeight()
 
@@ -710,9 +712,9 @@ private fun UploadingVideoPreview(
 // so the media's clip always nests inside whichever corner radius the bubble actually rendered for
 // this specific message's grouping state - a fixed shape here would only ever match one of the two
 // possible bubble shapes and visibly mismatch on the other.
-fun shape(incoming: Boolean, isGrouped: Boolean, isGroupedWithNext: Boolean): RoundedCornerShape {
-    val groupedSideTop = if (isGrouped) mediaRadiusSmall else mediaRadiusBig
-    val groupedSideBottom = if (isGroupedWithNext) mediaRadiusSmall else mediaRadiusBig
+fun shape(incoming: Boolean, isGrouped: Boolean, isGroupedWithNext: Boolean, rounding: Float = 0f): RoundedCornerShape {
+    val groupedSideTop = groupedCornerRadius(isGrouped, mediaRadiusSmall, mediaRadiusBig, rounding)
+    val groupedSideBottom = groupedCornerRadius(isGroupedWithNext, mediaRadiusSmall, mediaRadiusBig, rounding)
     return if (incoming) {
         RoundedCornerShape(
             topStart = groupedSideTop,
@@ -751,7 +753,6 @@ private fun previewUploadingMessage(statusIcon: MessageStatusIcon = MessageStatu
         threadReplies = 0,
         incoming = false,
         isDeleted = false,
-        avatarUrl = null,
         statusIcon = statusIcon,
         timestamp = System.currentTimeMillis() / 1000,
         date = java.time.LocalDate.now(),

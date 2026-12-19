@@ -44,6 +44,9 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verifyBlocking
 import org.mockito.kotlin.whenever
 import org.mockito.kotlin.wheneverBlocking
 import org.robolectric.RobolectricTestRunner
@@ -80,9 +83,13 @@ class SendMessageWorkerTest {
         val workManager = initWorkManager()
         val first = addRow("ref-a", "A")
         val second = addRow("ref-b", "B")
-        wheneverBlocking { network.sendChatMessage(any(), any(), eq("A"), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), eq("A"), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenThrow(IllegalStateException("server rejected the message"))
-        wheneverBlocking { network.sendChatMessage(any(), any(), eq("B"), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), eq("B"), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenReturn(ChatOverallSingleMessage())
 
         // both are queued while the first one is still waiting for the network, so the second is
@@ -124,12 +131,48 @@ class SendMessageWorkerTest {
     @Test
     fun `a stopped run leaves the message pending for the rescheduled run`() {
         val row = addRow("ref-a", "A")
-        wheneverBlocking { network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenThrow(CancellationException("run stopped"))
 
         assertThrows(CancellationException::class.java) { runBlocking { worker("ref-a").doWork() } }
 
         assertEquals(SendStatus.PENDING, row.sendStatus)
+    }
+
+    @Test
+    fun `a message queued twice is posted once`() {
+        val workManager = initWorkManager()
+        val row = addRow("ref-a", "A")
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
+            .thenReturn(ChatOverallSingleMessage())
+
+        SendMessageWorker.enqueue(CONVERSATION_ID, "ref-a", null)
+        SendMessageWorker.enqueue(CONVERSATION_ID, "ref-a", null)
+        val (firstId, secondId) = queuedIds(workManager)
+        awaitFinished(workManager, firstId)
+        awaitFinished(workManager, secondId)
+
+        verifyBlocking(network, times(1)) {
+            sendChatMessage(any(), any(), any(), any(), any(), any(), eq("ref-a"), anyOrNull(), anyOrNull())
+        }
+        assertEquals(SendStatus.SENT_PENDING_ACK, row.sendStatus)
+    }
+
+    @Test
+    fun `a message that is no longer pending is not posted`() {
+        addRow("ref-sent", "sent").sendStatus = SendStatus.SENT_PENDING_ACK
+        addRow("ref-failed", "failed").sendStatus = SendStatus.FAILED
+
+        val results = runBlocking { listOf(worker("ref-sent").doWork(), worker("ref-failed").doWork()) }
+
+        assertEquals(listOf(ListenableWorker.Result.success(), ListenableWorker.Result.success()), results)
+        verifyBlocking(network, never()) {
+            sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
     }
 
     @Test
@@ -143,7 +186,9 @@ class SendMessageWorkerTest {
     fun `a conversation has an active send only while its work is waiting or running`() {
         val workManager = initWorkManager()
         addRow("ref-a", "A")
-        wheneverBlocking { network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull()) }
+        wheneverBlocking {
+            network.sendChatMessage(any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
+        }
             .thenReturn(ChatOverallSingleMessage())
 
         assertFalse(hasActiveSend(workManager))

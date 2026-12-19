@@ -27,6 +27,7 @@ import com.nextcloud.talk.BuildConfig
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.BaseActivity
 import com.nextcloud.talk.application.NextcloudTalkApplication
+import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.extensions.getParcelableArrayListExtraProvider
 import com.nextcloud.talk.mediaviewer.model.MediaViewerItem
 import com.nextcloud.talk.mediaviewer.viewmodels.MediaViewerViewModel
@@ -49,6 +50,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 @AutoInjector(NextcloudTalkApplication::class)
 class MediaViewerActivity : BaseActivity() {
 
+    override val showsStatusBanner: Boolean
+        get() = false
+
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
 
@@ -64,6 +68,7 @@ class MediaViewerActivity : BaseActivity() {
         val roomToken = intent.getStringExtra(KEY_ROOM_TOKEN)
         val seedItems = intent.getParcelableArrayListExtraProvider<MediaViewerItem>(EXTRA_SEED_ITEMS)
         val startMessageId = intent.getLongExtra(EXTRA_START_MESSAGE_ID, -1L)
+        val showGoToMessage = intent.getBooleanExtra(EXTRA_SHOW_GO_TO_MESSAGE, false)
 
         if (roomToken == null || seedItems.isNullOrEmpty()) {
             Log.e(TAG, "Missing data to open the media viewer")
@@ -91,6 +96,11 @@ class MediaViewerActivity : BaseActivity() {
                             viewModel = viewModel,
                             onShare = ::shareFile,
                             onSave = ::showSaveDialog,
+                            onGoToMessage = if (showGoToMessage) {
+                                { item -> goToMessage(user.id!!, roomToken, item) }
+                            } else {
+                                null
+                            },
                             onControlsVisibilityChanged = { visible ->
                                 if (visible) exitImmersiveMode() else enterImmersiveMode()
                             }
@@ -124,14 +134,18 @@ class MediaViewerActivity : BaseActivity() {
         startActivity(Intent.createChooser(shareIntent, resources.getText(R.string.send_to)))
     }
 
+    private fun goToMessage(userId: Long, roomToken: String, item: MediaViewerItem) {
+        startActivity(ChatActivity.createGoToMessageIntent(this, userId, roomToken, item.messageId))
+    }
+
     private fun showSaveDialog(item: MediaViewerItem, localPath: String) {
-        val safeFile = FileUtils.resolveSharedAttachmentFile(cacheDir, File(localPath).name)
+        val safeFile = FileUtils.resolveSharedAttachmentFile(cacheDir, item.fileId, File(localPath).name)
         if (safeFile == null) {
             logger.e(TAG, "Refused to save file with unsafe name: ${File(localPath).name}")
             Snackbar.make(window.decorView, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
             return
         }
-        val saveFragment: DialogFragment = SaveToStorageDialogFragment.newInstance(safeFile.name)
+        val saveFragment: DialogFragment = SaveToStorageDialogFragment.newInstance(safeFile.name, item.fileId)
         saveFragment.show(supportFragmentManager, SaveToStorageDialogFragment.TAG)
     }
 
@@ -139,19 +153,23 @@ class MediaViewerActivity : BaseActivity() {
         private val TAG = MediaViewerActivity::class.java.simpleName
         private const val EXTRA_SEED_ITEMS = "MEDIA_VIEWER_SEED_ITEMS"
         private const val EXTRA_START_MESSAGE_ID = "MEDIA_VIEWER_START_MESSAGE_ID"
+        private const val EXTRA_SHOW_GO_TO_MESSAGE = "MEDIA_VIEWER_SHOW_GO_TO_MESSAGE"
 
+        @Suppress("LongParameterList")
         fun newIntent(
             context: Context,
             userId: Long,
             roomToken: String,
             seedItems: List<MediaViewerItem>,
-            startMessageId: Long
+            startMessageId: Long,
+            showGoToMessage: Boolean = false
         ): Intent =
             Intent(context, MediaViewerActivity::class.java).apply {
                 putExtra(BundleKeys.KEY_INTERNAL_USER_ID, userId)
                 putExtra(KEY_ROOM_TOKEN, roomToken)
                 putParcelableArrayListExtra(EXTRA_SEED_ITEMS, ArrayList(seedItems))
                 putExtra(EXTRA_START_MESSAGE_ID, startMessageId)
+                putExtra(EXTRA_SHOW_GO_TO_MESSAGE, showGoToMessage)
             }
     }
 }

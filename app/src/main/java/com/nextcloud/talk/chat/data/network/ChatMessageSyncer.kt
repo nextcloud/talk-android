@@ -27,12 +27,14 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
 /**
@@ -88,6 +90,10 @@ class ChatMessageSyncer @Inject constructor(
         suspend fun onIncomingMessagesFromOthers() {
             // no-op by default
         }
+
+        suspend fun onIncomingThreadMessages(messages: List<ChatMessageDto>) {
+            // no-op by default
+        }
     }
 
     /**
@@ -97,7 +103,8 @@ class ChatMessageSyncer @Inject constructor(
      *
      * [newestPersistedMessage] is the newest persisted message that qualifies as a conversation's
      * last message (system messages that never change a conversation's preview are skipped). It
-     * feeds the conversation list update after a background catch-up.
+     * feeds the conversation list update after a background catch-up. [newestMessageRequestedAtNanos]
+     * is the [System.nanoTime] at which the request that fetched it was started.
      *
      * [visibleMessageIds] are the ids of all persisted messages of this round that render as their
      * own bubble in an open chat (see [CHAT_HIDDEN_SYSTEM_MESSAGE_TYPES] — a different, broader
@@ -115,7 +122,8 @@ class ChatMessageSyncer @Inject constructor(
         val persistedMessageCount: Int = 0,
         val syncFailed: Boolean = false,
         val newestPersistedMessage: ChatMessageDto? = null,
-        val visibleMessageIds: List<Long> = emptyList()
+        val visibleMessageIds: List<Long> = emptyList(),
+        val newestMessageRequestedAtNanos: Long? = null
     )
 
     /**
@@ -507,7 +515,12 @@ class ChatMessageSyncer @Inject constructor(
             oldestPersistedMessageId = anchorOutcome.oldestPersistedMessageId,
             persistedMessageCount = anchorOutcome.persistedMessageCount + backlogOutcome.persistedMessageCount,
             syncFailed = backlogOutcome.syncFailed,
-            newestPersistedMessage = backlogOutcome.newestPersistedMessage ?: anchorOutcome.newestPersistedMessage
+            newestPersistedMessage = backlogOutcome.newestPersistedMessage ?: anchorOutcome.newestPersistedMessage,
+            newestMessageRequestedAtNanos = if (backlogOutcome.newestPersistedMessage != null) {
+                backlogOutcome.newestMessageRequestedAtNanos
+            } else {
+                anchorOutcome.newestMessageRequestedAtNanos
+            }
         )
     }
 
@@ -539,6 +552,7 @@ class ChatMessageSyncer @Inject constructor(
         var oldestPersisted: Long? = null
         var newestPersisted: Long? = null
         var newestPersistedMessage: ChatMessageDto? = null
+        var newestMessageRequestedAtNanos: Long? = null
 
         repeat(MAX_BACKLOG_ROUNDS) {
             val fieldMap = buildFieldMap(
@@ -558,7 +572,10 @@ class ChatMessageSyncer @Inject constructor(
                 totalCount += roundOutcome.persistedMessageCount
                 oldestPersisted = oldestPersisted ?: roundOutcome.oldestPersistedMessageId
                 newestPersisted = roundOutcome.newestPersistedMessageId ?: newestPersisted
-                newestPersistedMessage = roundOutcome.newestPersistedMessage ?: newestPersistedMessage
+                if (roundOutcome.newestPersistedMessage != null) {
+                    newestPersistedMessage = roundOutcome.newestPersistedMessage
+                    newestMessageRequestedAtNanos = roundOutcome.newestMessageRequestedAtNanos
+                }
             }
 
             val caughtUp = !roundOutcome.persistedNewMessages || roundOutcome.persistedMessageCount < limit
@@ -570,7 +587,8 @@ class ChatMessageSyncer @Inject constructor(
                     oldestPersistedMessageId = oldestPersisted,
                     persistedMessageCount = totalCount,
                     syncFailed = roundOutcome.syncFailed,
-                    newestPersistedMessage = newestPersistedMessage
+                    newestPersistedMessage = newestPersistedMessage,
+                    newestMessageRequestedAtNanos = newestMessageRequestedAtNanos
                 )
             }
             anchor = nextAnchor
@@ -603,7 +621,12 @@ class ChatMessageSyncer @Inject constructor(
             oldestPersistedMessageId = fallbackOutcome.oldestPersistedMessageId,
             persistedMessageCount = fallbackOutcome.persistedMessageCount,
             syncFailed = fallbackOutcome.syncFailed,
-            newestPersistedMessage = fallbackOutcome.newestPersistedMessage ?: newestPersistedMessage
+            newestPersistedMessage = fallbackOutcome.newestPersistedMessage ?: newestPersistedMessage,
+            newestMessageRequestedAtNanos = if (fallbackOutcome.newestPersistedMessage != null) {
+                fallbackOutcome.newestMessageRequestedAtNanos
+            } else {
+                newestMessageRequestedAtNanos
+            }
         )
     }
 
@@ -636,7 +659,7 @@ class ChatMessageSyncer @Inject constructor(
         var totalCount = 0
         var oldestPersisted: Long? = null
         var newestPersisted: Long? = null
-        var newestPersistedMessage: ChatMessageDto? = null
+        var newestMessageOutcome: SyncOutcome? = null
 
         repeat(MAX_VISIBLE_MESSAGE_ROUNDS) {
             val roundOutcome = pullAndPersistMessages(target, fieldMap, events)
@@ -653,7 +676,7 @@ class ChatMessageSyncer @Inject constructor(
             }
             val foundNewVisibleMessage = roundOutcome.visibleMessageIds.any { it != knownAnchorId }
             if (foundNewVisibleMessage) {
-                newestPersistedMessage = roundOutcome.newestPersistedMessage
+                newestMessageOutcome = roundOutcome
             }
 
             val nextAnchor = if (lookIntoFuture) {
@@ -670,7 +693,8 @@ class ChatMessageSyncer @Inject constructor(
                     oldestPersistedMessageId = oldestPersisted,
                     persistedMessageCount = totalCount,
                     syncFailed = roundOutcome.syncFailed,
-                    newestPersistedMessage = newestPersistedMessage
+                    newestPersistedMessage = newestMessageOutcome?.newestPersistedMessage,
+                    newestMessageRequestedAtNanos = newestMessageOutcome?.newestMessageRequestedAtNanos
                 )
             }
 
@@ -689,7 +713,8 @@ class ChatMessageSyncer @Inject constructor(
             newestPersistedMessageId = newestPersisted,
             oldestPersistedMessageId = oldestPersisted,
             persistedMessageCount = totalCount,
-            newestPersistedMessage = newestPersistedMessage
+            newestPersistedMessage = newestMessageOutcome?.newestPersistedMessage,
+            newestMessageRequestedAtNanos = newestMessageOutcome?.newestMessageRequestedAtNanos
         )
     }
 
@@ -714,13 +739,29 @@ class ChatMessageSyncer @Inject constructor(
      * [MAX_PULL_ATTEMPTS] times with a linearly growing delay in between. The requested limit is
      * kept across retries: a background catch-up that succeeds on a later attempt must still
      * create a full chat block, and backing off in time rather than in payload size also keeps a
-     * struggling or rate-limiting server from being hammered.
+     * struggling or rate-limiting server from being hammered. Cancelling the caller also ends the
+     * retries, e.g. a long poll of a chat that is closed.
+     * A failed request is only retried while [canRetry] returns true, e.g. a long poll is not
+     * retried while the chat is paused.
      */
-    fun pullMessagesFlow(target: SyncTarget, fieldMap: HashMap<String, Int>): Flow<ChatPullResult> =
+    fun pullMessagesFlow(
+        target: SyncTarget,
+        fieldMap: HashMap<String, Int>,
+        canRetry: () -> Boolean = { true }
+    ): Flow<ChatPullResult> =
         flow {
             var attempts = 1
+            var lastError: Throwable? = null
+            var retryAllowed = true
 
             while (attempts < MAX_PULL_ATTEMPTS) {
+                val error = lastError
+                if (error != null && !retryAllowed) {
+                    emit(ChatPullResult.Error(error))
+                    return@flow
+                }
+
+                val requestedAtNanos = System.nanoTime()
                 runCatching {
                     network.pullChatMessages(target.credentials, target.urlForChatting, fieldMap)
                 }.fold(
@@ -728,7 +769,8 @@ class ChatMessageSyncer @Inject constructor(
                         val result = when (response.code()) {
                             HTTP_CODE_OK -> ChatPullResult.Success(
                                 messages = response.body()?.ocs?.data.orEmpty(),
-                                lastCommonRead = response.headers()["X-Chat-Last-Common-Read"]?.toInt()
+                                lastCommonRead = response.headers()["X-Chat-Last-Common-Read"]?.toInt(),
+                                requestedAtNanos = requestedAtNanos
                             )
                             HTTP_CODE_NOT_MODIFIED -> ChatPullResult.NotModified
                             HTTP_CODE_PRECONDITION_FAILED -> ChatPullResult.PreconditionFailed
@@ -740,15 +782,21 @@ class ChatMessageSyncer @Inject constructor(
                     },
                     onFailure = { e ->
                         Log.e(TAG, "Attempt $attempts failed", e)
+                        lastError = e
                         attempts++
                         if (attempts < MAX_PULL_ATTEMPTS) {
-                            delay(PULL_RETRY_DELAY_MILLIS * (attempts - 1))
+                            retryAllowed = canRetry()
+                            if (retryAllowed) {
+                                delay(PULL_RETRY_DELAY_MILLIS * (attempts - 1))
+                                // asked again, as e.g. the chat may have been paused during the backoff
+                                retryAllowed = canRetry()
+                            }
                         }
                     }
                 )
             }
 
-            emit(ChatPullResult.Error(IllegalStateException("All attempts failed")))
+            emit(ChatPullResult.Error(lastError ?: IllegalStateException("All attempts failed")))
         }.flowOn(Dispatchers.IO)
 
     /**
@@ -758,7 +806,8 @@ class ChatMessageSyncer @Inject constructor(
     suspend fun pullAndPersistMessages(
         target: SyncTarget,
         fieldMap: HashMap<String, Int>,
-        events: Events = NO_EVENTS
+        events: Events = NO_EVENTS,
+        canRetry: () -> Boolean = { true }
     ): SyncOutcome {
         val isLongPoll = (fieldMap["timeout"] ?: 0) > 0
         if (!isLongPoll) events.onLoadingChanged(true)
@@ -770,9 +819,13 @@ class ChatMessageSyncer @Inject constructor(
             val queriedMessageId = fieldMap["lastKnownMessageId"]
             val lookIntoFuture = fieldMap["lookIntoFuture"] == 1
 
-            return when (val result = pullMessagesFlow(target, fieldMap).first()) {
+            return when (val result = pullMessagesFlow(target, fieldMap, canRetry).first()) {
                 is ChatPullResult.Success ->
-                    handleSuccessfulPull(target, result, queriedMessageId, lookIntoFuture, events)
+                    // the messages and their chat block are written in several steps, a cancellation in between
+                    // would leave persisted messages that no chat block covers
+                    withContext(NonCancellable) {
+                        handleSuccessfulPull(target, result, queriedMessageId, lookIntoFuture, events)
+                    }
 
                 is ChatPullResult.NotModified -> {
                     Log.d(TAG, "Server returned NOT_MODIFIED, nothing to update")
@@ -780,6 +833,8 @@ class ChatMessageSyncer @Inject constructor(
                         // the server confirmed there is nothing newer than the queried message, so
                         // the queried message is a valid HTTP-synced anchor
                         recordHttpSyncedMessageId(target, queriedMessageId.toLong())
+                    } else {
+                        recordAnchorIfConversationEmpty(target, queriedMessageId, lookIntoFuture)
                     }
                     NOTHING_SYNCED
                 }
@@ -857,7 +912,8 @@ class ChatMessageSyncer @Inject constructor(
                 oldestPersistedMessageId = persistedMessages.minOfOrNull { it.id },
                 persistedMessageCount = persistedMessages.size,
                 newestPersistedMessage = previewEligibleMessages.maxByOrNull { it.id },
-                visibleMessageIds = chatVisibleMessages.map { it.id }
+                visibleMessageIds = chatVisibleMessages.map { it.id },
+                newestMessageRequestedAtNanos = result.requestedAtNanos
             )
         } else {
             Log.d(TAG, "No new messages to update")
@@ -865,8 +921,25 @@ class ChatMessageSyncer @Inject constructor(
                 // an empty response to a lookIntoFuture request confirms the queried message as
                 // the newest one, so it is a valid HTTP-synced anchor
                 recordHttpSyncedMessageId(target, queriedMessageId.toLong())
+            } else {
+                recordAnchorIfConversationEmpty(target, queriedMessageId, lookIntoFuture)
             }
             NOTHING_SYNCED
+        }
+    }
+
+    /**
+     * A newest-messages fetch (no lastKnownMessageId, not looking into the future) that returns
+     * nothing confirms the conversation has no messages at all — e.g. a classified conversation,
+     * which starts without the usual "conversation created" system message. No chat block is
+     * created in that case, so without an anchor the insurance requests would skip forever and a
+     * first message would never become visible (with HPB there is no long polling to fetch it).
+     * Anchoring at 0 lets them fetch from the very beginning, which is cheap for an empty room.
+     */
+    private fun recordAnchorIfConversationEmpty(target: SyncTarget, queriedMessageId: Int?, lookIntoFuture: Boolean) {
+        if (!lookIntoFuture && queriedMessageId == null) {
+            Log.d(TAG, "Conversation ${target.internalConversationId} has no messages, anchoring HTTP sync at 0")
+            recordHttpSyncedMessageId(target, 0L)
         }
     }
 
@@ -959,6 +1032,7 @@ class ChatMessageSyncer @Inject constructor(
             Log.w(TAG, "Skip persisting messages from signaling: conversation not in DB yet. Swallowed exception: $e")
             return emptyList()
         }
+        upsertPrivateReplyQuotes(target, chatMessages)
 
         if (emitOnIncoming) {
             val hasIncomingFromOther = chatMessages.any { msg ->
@@ -967,6 +1041,10 @@ class ChatMessageSyncer @Inject constructor(
             }
             if (hasIncomingFromOther) {
                 events.onIncomingMessagesFromOthers()
+            }
+            val threadMessages = chatMessages.filter { it.hasThread }
+            if (threadMessages.isNotEmpty()) {
+                events.onIncomingThreadMessages(threadMessages)
             }
         }
 
@@ -1036,6 +1114,41 @@ class ChatMessageSyncer @Inject constructor(
         if (needsRoomRefresh) events.onRoomRefreshNeeded()
     }
 
+    /**
+     * Stores the quotes of private replies in the conversation of the reply. The server sends such a quote as the
+     * parent of the reply, with the token of the conversation the quoted message was written in. The quote carries
+     * the expiration of the quoted message, but it stays on the server as long as the reply, so it expires with it.
+     */
+    private suspend fun upsertPrivateReplyQuotes(target: SyncTarget, chatMessages: List<ChatMessageDto>) {
+        chatMessages
+            .mapNotNull { reply -> reply.parentMessage?.let { quote -> reply to quote } }
+            .filter { (_, quote) -> quote.metaData?.replyToConversationToken != null && quote.hasFieldsForEntity() }
+            .forEach { (reply, quote) ->
+                val entity = quote.asEntity(target.accountId).apply {
+                    internalConversationId = target.internalConversationId
+                    internalId = "${target.internalConversationId}@$id"
+                    token = target.roomToken
+                    referenceId = null
+                    expirationTimestamp = reply.expirationTimestamp
+                }
+                try {
+                    chatDao.upsertChatMessageKeepingThreadData(entity)
+                } catch (e: SQLiteConstraintException) {
+                    Log.w(TAG, "Skip upserting private reply quote: conversation not in DB (yet). $e")
+                }
+            }
+    }
+
+    // asEntity() needs these fields. A parent message without one of them must not abort the sync.
+    private fun ChatMessageDto.hasFieldsForEntity(): Boolean =
+        message != null &&
+            token != null &&
+            actorType != null &&
+            actorId != null &&
+            actorDisplayName != null &&
+            systemMessageType != null &&
+            messageType != null
+
     // the parent message is always the newest state, no matter how old the system message is.
     // that's why we can just take the parent, update it in DB and update the UI
     private suspend fun upsertParentMessage(
@@ -1059,7 +1172,7 @@ class ChatMessageSyncer @Inject constructor(
         }
 
         try {
-            chatDao.upsertChatMessage(parentMessageEntity)
+            chatDao.upsertChatMessageKeepingThreadData(parentMessageEntity)
         } catch (e: SQLiteConstraintException) {
             Log.w(TAG, "Skip upserting parent message: conversation not in DB (yet). Swallowed exception: $e")
         }
@@ -1144,7 +1257,7 @@ class ChatMessageSyncer @Inject constructor(
         val NO_EVENTS: Events = object : Events {}
 
         private val NOTHING_SYNCED = SyncOutcome(persistedNewMessages = false, newestPersistedMessageId = null)
-        private val SYNC_FAILED =
+        internal val SYNC_FAILED =
             SyncOutcome(persistedNewMessages = false, newestPersistedMessageId = null, syncFailed = true)
 
         val CHAT_HIDDEN_SYSTEM_MESSAGE_TYPES = setOf(

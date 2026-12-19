@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Card
@@ -56,7 +57,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,7 +65,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -85,8 +84,15 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.transform.CircleCropTransformation
 import com.nextcloud.talk.R
+import com.nextcloud.talk.conversationcreation.CreateConversationParams.Companion.LISTABLE_ALL
+import com.nextcloud.talk.conversationcreation.CreateConversationParams.Companion.LISTABLE_NONE
+import com.nextcloud.talk.conversationcreation.CreateConversationParams.Companion.LISTABLE_USERS
+import com.nextcloud.talk.conversationcreation.CreateConversationParams.Companion.SIP_DISABLED
+import com.nextcloud.talk.conversationcreation.CreateConversationParams.Companion.SIP_ENABLED
+import com.nextcloud.talk.conversationcreation.CreateConversationParams.Companion.SIP_WITHOUT_PIN
 import com.nextcloud.talk.conversationinfo.ConversationInfoUiState
 import com.nextcloud.talk.conversationinfo.model.ParticipantModel
+import com.nextcloud.talk.conversationlist.ui.ConversationAvatarImage
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.models.json.status.StatusType
 import com.nextcloud.talk.ui.StatusDrawable
@@ -106,6 +112,9 @@ data class ConversationInfoScreenCallbacks(
     val onSensitiveConversationClick: () -> Unit = {},
     val onLobbyClick: () -> Unit = {},
     val onLobbyTimerClick: () -> Unit = {},
+    val onSipStateChange: (Int) -> Unit = {},
+    val onListableScopeChange: (Int) -> Unit = {},
+    val onMentionPermissionsClick: () -> Unit = {},
     val onAllowGuestsClick: () -> Unit = {},
     val onPasswordProtectionClick: () -> Unit = {},
     val onResendInvitationsClick: () -> Unit = {},
@@ -205,6 +214,8 @@ fun ConversationInfoScreen(
                     item { WebinarSettingsSection(state, callbacks) }
                 }
 
+                item { SipDialInSection(state) }
+
                 if (state.showGuestAccess) {
                     item { GuestAccessSection(state, callbacks) }
                 }
@@ -282,47 +293,32 @@ private fun ConversationInfoHeader(state: ConversationInfoUiState) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        HeaderAvatar(avatarUrl = state.avatarUrl)
+        HeaderAvatar(state = state)
         Spacer(modifier = Modifier.height(8.dp))
         HeaderUserInfo(state = state)
     }
 }
 
 @Composable
-private fun HeaderAvatar(avatarUrl: String?) {
-    if (LocalInspectionMode.current) {
-        Box(
-            modifier = Modifier
-                .size(80.dp)
-                .clip(CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.account_circle_48dp),
-                contentDescription = stringResource(R.string.avatar),
-                modifier = Modifier.size(80.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+private fun HeaderAvatar(state: ConversationInfoUiState) {
+    val modifier = Modifier
+        .size(HEADER_AVATAR_SIZE_DP.dp)
+        .clip(CircleShape)
+    val conversation = state.conversation
+    val user = state.conversationUser
+    if (conversation != null && user != null) {
+        ConversationAvatarImage(
+            model = conversation,
+            currentUser = user,
+            modifier = modifier,
+            requestBigSize = true
+        )
     } else {
-        val context = LocalContext.current
-        val request = remember(avatarUrl) {
-            ImageRequest.Builder(context)
-                .data(avatarUrl)
-                .crossfade(true)
-                .build()
-        }
-        var lastPainter by remember { mutableStateOf<Painter?>(null) }
-        AsyncImage(
-            model = request,
+        Icon(
+            painter = painterResource(R.drawable.account_circle_48dp),
             contentDescription = stringResource(R.string.avatar),
-            modifier = Modifier
-                .size(80.dp)
-                .clip(CircleShape),
-            contentScale = ContentScale.Crop,
-            error = painterResource(R.drawable.account_circle_48dp),
-            placeholder = lastPainter ?: painterResource(R.drawable.account_circle_48dp),
-            onSuccess = { lastPainter = it.painter }
+            modifier = modifier,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -547,6 +543,44 @@ private fun WebinarSettingsSection(state: ConversationInfoUiState, callbacks: Co
             onClick = callbacks.onLobbyTimerClick
         )
     }
+    if (state.showSipToggle) {
+        val sipEnabled = state.sipState != SIP_DISABLED
+        SettingsRow(
+            title = stringResource(R.string.nc_sip_dial_in),
+            iconRes = R.drawable.ic_phone,
+            checked = sipEnabled,
+            onClick = { callbacks.onSipStateChange(if (sipEnabled) SIP_DISABLED else SIP_ENABLED) }
+        )
+        if (sipEnabled && state.showSipWithoutPinToggle) {
+            val withoutPin = state.sipState == SIP_WITHOUT_PIN
+            SettingsRow(
+                title = stringResource(R.string.nc_sip_dial_in_without_pin),
+                checked = withoutPin,
+                onClick = { callbacks.onSipStateChange(if (withoutPin) SIP_ENABLED else SIP_WITHOUT_PIN) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SipDialInSection(state: ConversationInfoUiState) {
+    if (!state.showSipDialInInfo || state.sipState == SIP_DISABLED) return
+    SectionHeader(title = stringResource(R.string.nc_sip_dial_in))
+    SelectionContainer {
+        Column {
+            if (state.sipDialInInfo.isNotEmpty()) {
+                Text(
+                    text = state.sipDialInInfo,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+            SettingsRow(title = stringResource(R.string.nc_sip_meeting_id), subtitle = state.conversationToken)
+            if (state.attendeePin.isNotEmpty()) {
+                SettingsRow(title = stringResource(R.string.nc_sip_your_pin), subtitle = state.attendeePin)
+            }
+        }
+    }
 }
 
 @Composable
@@ -634,6 +668,31 @@ private fun ConversationSettingsSection(state: ConversationInfoUiState, callback
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+    }
+    if (state.showListable) {
+        val listable = state.listableScope != LISTABLE_NONE
+        SettingsRow(
+            title = stringResource(R.string.nc_open_conversation_to_registered_users),
+            checked = listable,
+            onClick = { callbacks.onListableScopeChange(if (listable) LISTABLE_NONE else LISTABLE_USERS) }
+        )
+        if (listable) {
+            val openToGuestAppUsers = state.listableScope == LISTABLE_ALL
+            SettingsRow(
+                title = stringResource(R.string.nc_open_to_guest_app_users),
+                checked = openToGuestAppUsers,
+                onClick = {
+                    callbacks.onListableScopeChange(if (openToGuestAppUsers) LISTABLE_USERS else LISTABLE_ALL)
+                }
+            )
+        }
+    }
+    if (state.showMentionPermissions) {
+        SettingsRow(
+            title = stringResource(R.string.nc_mention_all_allowed),
+            checked = state.mentionAllAllowed,
+            onClick = callbacks.onMentionPermissionsClick
         )
     }
     if (state.showShareConversationButton) {
@@ -811,6 +870,7 @@ private fun ParticipantAvatarImage(
     }
 }
 
+private const val HEADER_AVATAR_SIZE_DP = 80
 private const val PARTICIPANT_STATUS_SIZE_DP = 18f
 private const val PARTICIPANT_OFFLINE_ALPHA = 0.38f
 private const val PARTICIPANT_ROLE_ICON_SIZE_DP = 16f
@@ -850,6 +910,24 @@ private fun ParticipantStatusOverlay(status: String?, modifier: Modifier = Modif
                 modifier = modifier.clipToBounds()
             )
         }
+    }
+}
+
+/** Takes the place of the user status, which is not available for users of other servers. */
+@Composable
+private fun ParticipantFederationBadge(modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.background(MaterialTheme.colorScheme.surface, CircleShape)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_avatar_federation),
+            contentDescription = stringResource(R.string.nc_federated_user),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(2.dp)
+                .fillMaxSize()
+        )
     }
 }
 
@@ -998,12 +1076,14 @@ private fun ParticipantItemRow(
                     .size(40.dp)
                     .alpha(contentAlpha)
             )
-            ParticipantStatusOverlay(
-                status = participant.status,
-                modifier = Modifier
-                    .size(PARTICIPANT_STATUS_SIZE_DP.dp)
-                    .align(Alignment.BottomEnd)
-            )
+            val badgeModifier = Modifier
+                .size(PARTICIPANT_STATUS_SIZE_DP.dp)
+                .align(Alignment.BottomEnd)
+            if (participant.calculatedActorType == ParticipantDto.ActorType.FEDERATED) {
+                ParticipantFederationBadge(modifier = badgeModifier)
+            } else {
+                ParticipantStatusOverlay(status = participant.status, modifier = badgeModifier)
+            }
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -1020,20 +1100,21 @@ private fun ParticipantItemRow(
                 contentAlpha = contentAlpha
             )
         }
-        val inCallIconRes = when {
+        val inCallState = when {
             participant.inCall and ParticipantDto.InCallFlags.WITH_PHONE.toLong() > 0L ->
-                R.drawable.ic_call_grey_600_24dp
+                R.drawable.ic_call_grey_600_24dp to R.string.nc_participant_with_phone
             participant.inCall and ParticipantDto.InCallFlags.WITH_VIDEO.toLong() > 0L ->
-                R.drawable.ic_videocam_grey_600_24dp
+                R.drawable.ic_videocam_grey_600_24dp to R.string.nc_participant_with_video
             participant.inCall > ParticipantDto.InCallFlags.DISCONNECTED.toLong() ->
-                R.drawable.ic_mic_grey_600_24dp
+                R.drawable.ic_mic_grey_600_24dp to R.string.nc_participant_in_call
             else -> null
         }
-        if (inCallIconRes != null) {
+        if (inCallState != null) {
+            val (inCallIconRes, inCallDescriptionRes) = inCallState
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 painter = painterResource(inCallIconRes),
-                contentDescription = displayName,
+                contentDescription = stringResource(inCallDescriptionRes),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
             )
@@ -1152,6 +1233,15 @@ private fun previewState(): ConversationInfoUiState {
         ),
         isOnline = false
     )
+    val frank = ParticipantModel(
+        participant = ParticipantDto(
+            actorType = ParticipantDto.ActorType.FEDERATED,
+            actorId = "frank@remote.example.com",
+            displayName = "Frank",
+            type = ParticipantDto.ParticipantType.USER
+        ),
+        isOnline = true
+    )
     val erin = ParticipantModel(
         participant = ParticipantDto(
             actorType = ParticipantDto.ActorType.GUESTS,
@@ -1198,7 +1288,7 @@ private fun previewState(): ConversationInfoUiState {
         isConversationLocked = false,
         showLockConversation = true,
         showParticipants = true,
-        participants = listOf(alice, bob, erin, carol, dave),
+        participants = listOf(alice, bob, erin, frank, carol, dave),
         showAddParticipants = true,
         showListBans = true,
         showArchiveConversation = true,

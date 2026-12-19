@@ -7,9 +7,11 @@
 
 package com.nextcloud.talk.chat.viewmodels
 
+import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.chat.ui.model.ChatMessageUi
 import com.nextcloud.talk.chat.ui.model.MessageStatusIcon
 import com.nextcloud.talk.chat.ui.model.MessageTypeContent
+import com.nextcloud.talk.data.database.model.SendStatus
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
 import com.nextcloud.talk.utils.message.SendMessageUtils
 import org.junit.Assert.assertEquals
@@ -61,6 +63,27 @@ class ChatViewModelTest {
         val messages = listOf(uiMessage(38), uiMessage(39), uiMessage(40))
 
         assertNull(ChatViewModel.findFirstUnreadMessageId(messages, lastReadMessage = 40))
+    }
+
+    @Test
+    fun `marker skips system messages and is placed at the first unread regular message`() {
+        val messages = listOf(uiMessage(40), systemMessage(41), uiMessage(42), systemMessage(43))
+
+        assertEquals(42, ChatViewModel.findFirstUnreadMessageId(messages, lastReadMessage = 40))
+    }
+
+    @Test
+    fun `no marker is placed when only system messages follow the boundary`() {
+        val messages = listOf(uiMessage(39), uiMessage(40), systemMessage(41), systemMessage(42))
+
+        assertNull(ChatViewModel.findFirstUnreadMessageId(messages, lastReadMessage = 40))
+    }
+
+    @Test
+    fun `a read system message proves the boundary is visible`() {
+        val messages = listOf(systemMessage(40), uiMessage(41))
+
+        assertEquals(41, ChatViewModel.findFirstUnreadMessageId(messages, lastReadMessage = 40))
     }
 
     // holdsShare(): whether a share to the note to self that failed transiently already arrived.
@@ -364,6 +387,36 @@ class ChatViewModelTest {
         assertEquals(listOf(5), ChatViewModel.messageIdsToDelete(items, messageId = 5))
     }
 
+    @Test
+    fun `forwarding selected media group expands every file once in message order`() {
+        val group = ChatViewModel.ChatItem.MediaGroupItem(listOf(uiMessage(10), uiMessage(11), uiMessage(12)))
+        val items = listOf(group, messageItem(13))
+
+        val pair = listOf(ChatViewModel.ChatItem.MediaGroupItem(listOf(uiMessage(10), uiMessage(11))))
+        assertEquals(listOf(10, 11), ChatViewModel.messageIdsToForward(pair, setOf(11)))
+        assertEquals(listOf(10, 11, 12), ChatViewModel.messageIdsToForward(items, setOf(10)))
+        assertEquals(listOf(10, 11, 12), ChatViewModel.messageIdsToForward(items, setOf(11)))
+        assertEquals(listOf(10, 11, 12), ChatViewModel.messageIdsToForward(items, setOf(12)))
+        assertEquals(listOf(10, 11, 12), ChatViewModel.messageIdsToForward(items, setOf(10, 12)))
+        assertEquals(listOf(10, 11, 12, 13), ChatViewModel.messageIdsToForward(items, setOf(12, 13)))
+        assertEquals(listOf(13), ChatViewModel.messageIdsToForward(items, setOf(13)))
+    }
+
+    @Test
+    fun `forwarding a mixed media group keeps every sent file and skips files still uploading`() {
+        val uploadId = "batch-16"
+        val group = ChatViewModel.ChatItem.MediaGroupItem(
+            listOf(
+                mediaMessage(1, refUtils.generateGroupedReferenceId(uploadId, 1)),
+                mediaMessage(2, refUtils.generateGroupedReferenceId(uploadId, 2)),
+                mediaMessage(-3, refUtils.generateGroupedReferenceId(uploadId, 3), isTemporary = true)
+            )
+        )
+
+        assertEquals(listOf(1, 2), ChatViewModel.messageIdsToForward(listOf(group), setOf(2)))
+        assertEquals(listOf(1, 2), ChatViewModel.messageIdsToForward(listOf(group), setOf(1, 2)))
+    }
+
     // Marking a message as unread. The chat items run newest first, the way the chat renders them
     // bottom-up, so the message that must stay read follows the selected one in that order - taking
     // the other neighbour would leave the selected message read and lose one unread message per step.
@@ -432,6 +485,146 @@ class ChatViewModelTest {
         assertNull(ChatViewModel.readMarkerForMarkingUnread(items, messageId = 77))
     }
 
+    // Read marker after the user sent a message: the server moves the marker to the sent message, so the
+    // client must never send an older one. Sequence from the server log of a real chat: the user sent
+    // message 2624 while the client's local marker still was 2623. The decision is made on the message
+    // list from the database, not on the rendered items, which lag behind it.
+
+    private fun localReadMarker(messages: List<ChatMessage>, local: Int = 2623, conversation: Int = 2620): Int? =
+        ChatViewModel.localReadMarker(
+            messageId = local,
+            conversationLastReadMessage = conversation,
+            newestOwnMessageId = ChatViewModel.newestOwnMessageId(messages)
+        )
+
+    @Test
+    fun `read marker is not below the own message just sent`() {
+        val messages = listOf(ownMessage(2624), incomingMessage(2623))
+
+        assertEquals(2624, localReadMarker(messages))
+    }
+
+    @Test
+    fun `read marker ignores an own message that is still on its way`() {
+        // the server copy of the message is reported on its own once it arrives
+        val messages = listOf(ownMessage(-77, SendStatus.PENDING), incomingMessage(2623))
+
+        assertEquals(2623, localReadMarker(messages))
+    }
+
+    @Test
+    fun `read marker is not changed when the conversation already has it`() {
+        assertNull(localReadMarker(listOf(incomingMessage(2623)), local = 2620, conversation = 2620))
+    }
+
+    @Test
+    fun `read marker of the incoming messages is used when the user sent nothing`() {
+        val messages = listOf(incomingMessage(2623), incomingMessage(2622))
+
+        assertEquals(2623, localReadMarker(messages))
+    }
+
+    @Test
+    fun `newest own message ignores incoming and temporary messages`() {
+        val messages = listOf(
+            incomingMessage(2630),
+            ownMessage(-5, SendStatus.PENDING),
+            ownMessage(2624),
+            ownMessage(2610)
+        )
+
+        assertEquals(2624, ChatViewModel.newestOwnMessageId(messages))
+    }
+
+    @Test
+    fun `newest own message ignores system messages of the user`() {
+        // starting a call adds a system message with the user as actor; the server does not move the marker
+        val callStarted = ChatMessage(systemMessageType = ChatMessage.SystemMessageType.CALL_STARTED).apply {
+            jsonMessageId = 2630
+            incoming = false
+        }
+
+        assertEquals(2624, ChatViewModel.newestOwnMessageId(listOf(callStarted, ownMessage(2624))))
+    }
+
+    // newestReportableMessageId(): the message the read marker is moved to while the newest messages are
+    // on screen. Items run newest first, like the chat list.
+
+    @Test
+    fun `newest reportable message is the newest message`() {
+        val items = listOf(messageItem(42), messageItem(41))
+
+        assertEquals(42, ChatViewModel.newestReportableMessageId(items))
+    }
+
+    @Test
+    fun `system messages at the end are not reportable`() {
+        val items = listOf(systemMessageItem(44), systemMessageItem(43), messageItem(42), messageItem(41))
+
+        assertEquals(42, ChatViewModel.newestReportableMessageId(items))
+    }
+
+    @Test
+    fun `temporary messages are not reportable`() {
+        val items = listOf(messageItem(-77), messageItem(0), messageItem(42))
+
+        assertEquals(42, ChatViewModel.newestReportableMessageId(items))
+    }
+
+    @Test
+    fun `uploading files of a media group are not reportable`() {
+        val group = ChatViewModel.ChatItem.MediaGroupItem(
+            listOf(
+                mediaMessage(42, referenceId = "batch"),
+                mediaMessage(-5, referenceId = "batch", isTemporary = true)
+            )
+        )
+
+        assertEquals(42, ChatViewModel.newestReportableMessageId(listOf(group, messageItem(41))))
+    }
+
+    @Test
+    fun `items without messages are skipped`() {
+        val items = listOf(
+            ChatViewModel.ChatItem.UnreadMessagesMarkerItem(LocalDate.of(2026, 8, 12)),
+            ChatViewModel.ChatItem.DateHeaderItem(LocalDate.of(2026, 8, 12)),
+            messageItem(42)
+        )
+
+        assertEquals(42, ChatViewModel.newestReportableMessageId(items))
+    }
+
+    @Test
+    fun `empty list has no reportable message`() {
+        assertNull(ChatViewModel.newestReportableMessageId(emptyList()))
+    }
+
+    @Test
+    fun `only system messages have no reportable message`() {
+        val items = listOf(systemMessageItem(44), systemMessageItem(43))
+
+        assertNull(ChatViewModel.newestReportableMessageId(items))
+    }
+
+    private fun systemMessageItem(id: Int): ChatViewModel.ChatItem.MessageItem =
+        ChatViewModel.ChatItem.MessageItem(systemMessage(id))
+
+    private fun systemMessage(id: Int): ChatMessageUi = uiMessage(id).copy(content = MessageTypeContent.SystemMessage)
+
+    private fun incomingMessage(id: Int): ChatMessage =
+        ChatMessage().apply {
+            jsonMessageId = id
+            incoming = true
+        }
+
+    private fun ownMessage(id: Int, status: SendStatus? = null): ChatMessage =
+        ChatMessage().apply {
+            jsonMessageId = id
+            incoming = false
+            isTemporary = id < 0
+            sendStatus = status
+        }
+
     private fun messageItem(id: Int): ChatViewModel.ChatItem.MessageItem =
         ChatViewModel.ChatItem.MessageItem(uiMessage(id))
 
@@ -446,7 +639,6 @@ class ChatViewModelTest {
             threadReplies = 0,
             incoming = true,
             isDeleted = false,
-            avatarUrl = null,
             statusIcon = MessageStatusIcon.SENT,
             timestamp = id.toLong(),
             date = LocalDate.of(2026, 8, 12),
@@ -490,7 +682,6 @@ class ChatViewModelTest {
             threadReplies = 0,
             incoming = true,
             isDeleted = isDeleted,
-            avatarUrl = null,
             statusIcon = statusIcon,
             timestamp = id.toLong(),
             date = LocalDate.of(2026, 8, 12),

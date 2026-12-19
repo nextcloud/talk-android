@@ -9,22 +9,26 @@ package com.nextcloud.talk.chat.data.network
 
 import android.database.sqlite.SQLiteConstraintException
 import com.nextcloud.talk.chat.data.model.ChatMessage
+import com.nextcloud.talk.chat.domain.ChatPullResult
 import com.nextcloud.talk.conversationlist.data.network.ConversationListUpdater
 import com.nextcloud.talk.data.database.dao.ChatBlocksDao
 import com.nextcloud.talk.data.database.dao.ChatMessagesDao
 import com.nextcloud.talk.data.database.dao.ConversationsDao
 import com.nextcloud.talk.data.database.model.ChatBlockEntity
+import com.nextcloud.talk.data.database.model.ChatMessageEntity
 import com.nextcloud.talk.data.network.NetworkMonitor
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
+import com.nextcloud.talk.models.json.chat.ChatMessageMetaDataDto
 import com.nextcloud.talk.models.json.chat.ChatOCS
 import com.nextcloud.talk.models.json.chat.ChatOverall
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -236,6 +240,46 @@ class ChatMessageSyncerTest {
         }
 
     @Test
+    fun `pullMessagesFlow does not retry a failed request once retrying is not allowed`() =
+        runTest {
+            wheneverBlocking { network.pullChatMessages(any(), any(), any()) }
+                .doSuspendableAnswer { throw IOException("connection reset") }
+
+            val result = syncer.pullMessagesFlow(target(), HashMap(), canRetry = { false }).first()
+
+            assertTrue(result is ChatPullResult.Error)
+            verifyBlocking(network, times(1)) { pullChatMessages(any(), any(), any()) }
+        }
+
+    @Test
+    fun `pullMessagesFlow does not retry without backoff when retrying becomes allowed again right away`() =
+        runTest {
+            wheneverBlocking { network.pullChatMessages(any(), any(), any()) }
+                .doSuspendableAnswer { throw IOException("connection reset") }
+            // not allowed right after the failure, e.g. paused, and allowed again a moment later, e.g. resumed
+            val answers = mutableListOf(false, true)
+
+            val result = syncer.pullMessagesFlow(target(), HashMap(), canRetry = { answers.removeAt(0) }).first()
+
+            assertTrue(result is ChatPullResult.Error)
+            verifyBlocking(network, times(1)) { pullChatMessages(any(), any(), any()) }
+        }
+
+    @Test
+    fun `pullMessagesFlow does not send the retry when retrying is no longer allowed after the backoff`() =
+        runTest {
+            wheneverBlocking { network.pullChatMessages(any(), any(), any()) }
+                .doSuspendableAnswer { throw IOException("connection reset") }
+            // allowed right after the failure, no longer allowed once the backoff has passed
+            val answers = mutableListOf(true, false)
+
+            val result = syncer.pullMessagesFlow(target(), HashMap(), canRetry = { answers.removeAt(0) }).first()
+
+            assertTrue(result is ChatPullResult.Error)
+            verifyBlocking(network, times(1)) { pullChatMessages(any(), any(), any()) }
+        }
+
+    @Test
     fun `catchUpRoom marks the sync as failed when the server request errors`() =
         runTest {
             whenever(chatBlocksDao.getNewestMessageIdFromChatBlocks(INTERNAL_CONVERSATION_ID, null))
@@ -443,6 +487,36 @@ class ChatMessageSyncerTest {
         }
 
     @Test
+    fun `pullAndPersistMessages still writes the chat block when the caller is cancelled while persisting`() =
+        runTest {
+            whenever(chatBlocksDao.getChatBlocksContainingMessageId(INTERNAL_CONVERSATION_ID, null, 42L))
+                .thenReturn(flowOf(emptyList()))
+            wheneverBlocking { network.pullChatMessages(any(), any(), any()) }
+                .thenReturn(Response.success(overall(message(43))))
+            val persistStarted = CompletableDeferred<Unit>()
+            val finishPersist = CompletableDeferred<Unit>()
+            wheneverBlocking { chatDao.upsertChatMessagesAndDeleteTemp(any(), any()) }.doSuspendableAnswer {
+                persistStarted.complete(Unit)
+                finishPersist.await()
+            }
+
+            val fieldMap = syncer.buildFieldMap(
+                lookIntoFuture = true,
+                timeout = 0,
+                includeLastKnown = false,
+                lastKnown = 42
+            )
+            val pull = launch { syncer.pullAndPersistMessages(target(), fieldMap) }
+            persistStarted.await()
+            pull.cancel()
+            finishPersist.complete(Unit)
+            pull.join()
+
+            // persisted messages without a chat block covering them would leave a gap in the chat
+            verifyBlocking(chatBlocksDao) { upsertAndMergeConnectedChatBlocks(any()) }
+        }
+
+    @Test
     fun `pullAndPersistMessages skips the block update when nothing was persisted`() =
         runTest {
             whenever(chatBlocksDao.getChatBlocksContainingMessageId(INTERNAL_CONVERSATION_ID, null, 42L))
@@ -463,6 +537,133 @@ class ChatMessageSyncerTest {
             assertFalse(outcome.persistedNewMessages)
             assertNull(outcome.newestPersistedMessageId)
             verifyBlocking(chatBlocksDao, never()) { upsertAndMergeConnectedChatBlocks(any()) }
+        }
+
+    @Test
+    fun `incoming thread messages are reported`() =
+        runTest {
+            val events = CountingEvents()
+            val threadReply = message(43).apply {
+                hasThread = true
+                threadId = 40
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(message(42), threadReply),
+                emitOnIncoming = true,
+                events = events
+            )
+
+            assertEquals(1, events.incomingThreadMessages)
+            assertEquals(listOf(43L), events.lastThreadMessages.map { it.id })
+        }
+
+    @Test
+    fun `the quote of a private reply is stored in the conversation of the reply`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                referenceId = "source-reference"
+                metaData = ChatMessageMetaDataDto(
+                    replyToMessageId = 7,
+                    replyToConversationToken = SOURCE_ROOM_TOKEN,
+                    replyToConversationName = "Project"
+                )
+            }
+            val reply = message(43).apply { parentMessage = quote }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            val stored = argumentCaptor<ChatMessageEntity>()
+            verify(chatDao).upsertChatMessageKeepingThreadData(stored.capture())
+            assertEquals("$INTERNAL_CONVERSATION_ID@42", stored.firstValue.internalId)
+            assertEquals(INTERNAL_CONVERSATION_ID, stored.firstValue.internalConversationId)
+            assertEquals(ROOM_TOKEN, stored.firstValue.token)
+            assertNull(stored.firstValue.referenceId)
+            assertEquals(SOURCE_ROOM_TOKEN, stored.firstValue.replyToConversationToken)
+            assertEquals("Project", stored.firstValue.replyToConversationName)
+            assertEquals(7L, stored.firstValue.replyToMessageId)
+        }
+
+    @Test
+    fun `the quote of a private reply expires with the reply, not with the quoted message`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                expirationTimestamp = 1000
+                metaData = ChatMessageMetaDataDto(replyToConversationToken = SOURCE_ROOM_TOKEN)
+            }
+            val reply = message(43).apply {
+                parentMessage = quote
+                expirationTimestamp = 0
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            val stored = argumentCaptor<ChatMessageEntity>()
+            verify(chatDao).upsertChatMessageKeepingThreadData(stored.capture())
+            assertEquals(0, stored.firstValue.expirationTimestamp)
+        }
+
+    @Test
+    fun `an incomplete quote of a private reply is skipped without aborting the sync`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                actorId = null
+                metaData = ChatMessageMetaDataDto(replyToConversationToken = SOURCE_ROOM_TOKEN)
+            }
+            val reply = message(43).apply { parentMessage = quote }
+
+            val persisted = syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            assertEquals(listOf(43L), persisted.map { it.id })
+            verify(chatDao, never()).upsertChatMessageKeepingThreadData(any())
+        }
+
+    @Test
+    fun `the parent of a reply in the same conversation is not stored with the reply`() =
+        runTest {
+            val reply = message(43).apply { parentMessage = message(42) }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            verify(chatDao, never()).upsertChatMessageKeepingThreadData(any())
+        }
+
+    @Test
+    fun `incoming messages outside of threads are not reported as thread messages`() =
+        runTest {
+            val events = CountingEvents()
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(message(42), message(43)),
+                emitOnIncoming = true,
+                events = events
+            )
+
+            assertEquals(0, events.incomingThreadMessages)
+        }
+
+    @Test
+    fun `older thread messages are not reported as incoming`() =
+        runTest {
+            val events = CountingEvents()
+            val threadReply = message(43).apply {
+                hasThread = true
+                threadId = 40
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(threadReply),
+                emitOnIncoming = false,
+                events = events
+            )
+
+            assertEquals(0, events.incomingThreadMessages)
         }
 
     @Test
@@ -593,6 +794,53 @@ class ChatMessageSyncerTest {
             syncer.pullAndPersistMessages(target(), fieldMap)
 
             assertEquals(42L, syncer.lastHttpSyncedMessageId(INTERNAL_CONVERSATION_ID, null))
+        }
+
+    @Test
+    fun `an empty newest-messages response anchors the insurance requests at 0`() =
+        runTest {
+            wheneverBlocking { network.pullChatMessages(any(), any(), any()) }
+                .thenReturn(Response.success(overall()))
+
+            syncer.initialCatchUp(target())
+
+            assertEquals(0L, syncer.lastHttpSyncedMessageId(INTERNAL_CONVERSATION_ID, null))
+        }
+
+    @Test
+    fun `a not modified newest-messages response anchors the insurance requests at 0`() =
+        runTest {
+            val rawResponse = okhttp3.Response.Builder()
+                .request(Request.Builder().url(CHAT_URL).build())
+                .protocol(Protocol.HTTP_1_1)
+                .code(HTTP_NOT_MODIFIED)
+                .message("Not Modified")
+                .build()
+            wheneverBlocking { network.pullChatMessages(any(), any(), any()) }
+                .thenReturn(Response.error("".toResponseBody(), rawResponse))
+
+            syncer.initialCatchUp(target())
+
+            assertEquals(0L, syncer.lastHttpSyncedMessageId(INTERNAL_CONVERSATION_ID, null))
+        }
+
+    @Test
+    fun `an empty response for older history does not anchor the insurance requests`() =
+        runTest {
+            whenever(chatBlocksDao.getChatBlocksContainingMessageId(INTERNAL_CONVERSATION_ID, null, 42L))
+                .thenReturn(flowOf(emptyList()))
+            wheneverBlocking { network.pullChatMessages(any(), any(), any()) }
+                .thenReturn(Response.success(overall()))
+
+            val fieldMap = syncer.buildFieldMap(
+                lookIntoFuture = false,
+                timeout = 0,
+                includeLastKnown = false,
+                lastKnown = 42
+            )
+            syncer.pullAndPersistMessages(target(), fieldMap)
+
+            assertNull(syncer.lastHttpSyncedMessageId(INTERNAL_CONVERSATION_ID, null))
         }
 
     @Test
@@ -898,6 +1146,16 @@ class ChatMessageSyncerTest {
         )
     }
 
+    private class CountingEvents : ChatMessageSyncer.Events {
+        var incomingThreadMessages = 0
+        var lastThreadMessages: List<ChatMessageDto> = emptyList()
+
+        override suspend fun onIncomingThreadMessages(messages: List<ChatMessageDto>) {
+            incomingThreadMessages++
+            lastThreadMessages = messages
+        }
+    }
+
     private fun target(user: User = user(), threadId: Long? = null): ChatMessageSyncer.SyncTarget =
         ChatMessageSyncer.SyncTarget(
             user = user,
@@ -949,6 +1207,7 @@ class ChatMessageSyncerTest {
     companion object {
         private const val ACCOUNT_ID = 1L
         private const val ROOM_TOKEN = "room1"
+        private const val SOURCE_ROOM_TOKEN = "room2"
         private const val INTERNAL_CONVERSATION_ID = "$ACCOUNT_ID@$ROOM_TOKEN"
         private const val CREDENTIALS = "credentials"
         private const val CHAT_URL = "https://server.example.com/ocs/v2.php/apps/spreed/api/v1/chat/$ROOM_TOKEN"

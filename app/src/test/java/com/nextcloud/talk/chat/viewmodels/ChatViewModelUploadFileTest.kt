@@ -26,10 +26,14 @@ import com.nextcloud.talk.utils.message.SendMessageUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,7 +62,17 @@ import java.util.concurrent.atomic.AtomicInteger
 @Config(sdk = [33])
 class ChatViewModelUploadFileTest {
 
-    private val chatRepository: ChatMessageRepository = mock()
+    // a null flow would make the collectors of the view model fail after the test, in viewModelScope
+    private val chatRepository: ChatMessageRepository = mock(
+        defaultAnswer = { invocation ->
+            if (Flow::class.java.isAssignableFrom(invocation.method.returnType)) {
+                emptyFlow<Any>()
+            } else {
+                Mockito.RETURNS_DEFAULTS.answer(invocation)
+            }
+        }
+    )
+    private val viewModels = mutableListOf<ChatViewModel>()
     private val placeholderAdded = CountDownLatch(1)
     private val placeholderMarkedFailed = CountDownLatch(1)
     private var previousApplication: NextcloudTalkApplication? = null
@@ -94,8 +108,22 @@ class ChatViewModelUploadFileTest {
 
     @After
     fun tearDown() {
+        // the lookups of the file info outlive tests that don't wait for the placeholder; without the application
+        // they would fail after the test, which kotlinx-coroutines-test reports in the next runTest of any class
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (lookupsRunning() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(POLL_MS)
+        }
         sharedApplicationField.set(null, previousApplication)
     }
+
+    // a cancelled view model may skip the lookup: it is over once its scope has finished
+    private fun lookupsRunning() =
+        SlowProvider.pendingLookups.get() > 0 &&
+            viewModels.any {
+                val job = it.viewModelScope.coroutineContext.job
+                !job.isCancelled || !job.isCompleted
+            }
 
     @Test
     fun `sending a file does not ask its provider on the main thread`() {
@@ -172,6 +200,38 @@ class ChatViewModelUploadFileTest {
         assertEquals("the placeholder is marked as failed", 0L, placeholderMarkedFailed.count)
     }
 
+    @Test
+    fun `a file sent while a private reply is written carries the conversation of the quoted message`() {
+        val viewModel = newViewModel()
+        viewModel.messageDraft.quotedConversationToken = "group"
+
+        viewModel.send("slow-a.pdf", order = 1, replyToMessageId = QUOTED_MESSAGE_ID)
+
+        val metaData = viewModel.uploadMetaData(order = 1)
+        assertTrue("replies to the quoted message", metaData.contains("\"replyTo\":\"$QUOTED_MESSAGE_ID\""))
+        assertTrue("names the conversation of the quoted message", metaData.contains("\"replyToToken\":\"group\""))
+    }
+
+    @Test
+    fun `a file sent as a reply in the same conversation carries no other conversation`() {
+        val viewModel = newViewModel()
+
+        viewModel.send("slow-a.pdf", order = 1, replyToMessageId = QUOTED_MESSAGE_ID)
+
+        val metaData = viewModel.uploadMetaData(order = 1)
+        assertTrue("replies to the quoted message", metaData.contains("\"replyTo\":\"$QUOTED_MESSAGE_ID\""))
+        assertFalse("names no other conversation", metaData.contains("replyToToken"))
+    }
+
+    private fun ChatViewModel.uploadMetaData(order: Int): String {
+        val workId = uploadWorkIds().getValue(referenceId(order))
+        return (WorkManager.getInstance(RuntimeEnvironment.getApplication()) as WorkManagerImpl).workDatabase
+            .workSpecDao()
+            .getWorkSpec(workId.toString())!!
+            .input
+            .getString("META_DATA")!!
+    }
+
     private fun queuedUploads(): Int =
         WorkManager.getInstance(RuntimeEnvironment.getApplication())
             .getWorkInfosForUniqueWork("upload_queue_1@room")
@@ -186,10 +246,12 @@ class ChatViewModelUploadFileTest {
             .apply { isAccessible = true }
             .get(this) as Map<String, UUID>
 
-    private fun ChatViewModel.send(name: String, order: Int) {
+    private fun ChatViewModel.send(name: String, order: Int, replyToMessageId: Int? = null) {
+        SlowProvider.pendingLookups.incrementAndGet()
         uploadFile(
             fileUri = "content://" + AUTHORITY + "/" + name,
             isVoiceMessage = false,
+            replyToMessageId = replyToMessageId,
             displayName = "Team",
             uploadId = UPLOAD_ID,
             order = order
@@ -218,6 +280,7 @@ class ChatViewModelUploadFileTest {
         viewModel.participantPermissions = Mockito.mock(ParticipantPermissions::class.java).also {
             whenever(it.hasChatPermission()).thenReturn(true)
         }
+        viewModels.add(viewModel)
         return viewModel
     }
 
@@ -236,7 +299,11 @@ class ChatViewModelUploadFileTest {
 
         override fun getType(uri: Uri): String {
             count(uri)
-            require(uri.lastPathSegment != "rejected.pdf") { "Unknown URL " + uri }
+            if (uri.lastPathSegment == "rejected.pdf") {
+                // the lookup ends here, without query()
+                pendingLookups.decrementAndGet()
+                throw IllegalArgumentException("Unknown URL $uri")
+            }
             return "application/pdf"
         }
 
@@ -248,6 +315,8 @@ class ChatViewModelUploadFileTest {
             sortOrder: String?
         ): Cursor {
             count(uri)
+            // the last call of a lookup that needs the application
+            pendingLookups.decrementAndGet()
             return MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)).apply {
                 addRow(arrayOf<Any?>(uri.lastPathSegment, FILE_BYTES))
             }
@@ -269,9 +338,13 @@ class ChatViewModelUploadFileTest {
             val mainThreadCalls = AtomicInteger()
             val otherCalls = AtomicInteger()
 
+            /** Files sent whose info the view model is still looking up. */
+            val pendingLookups = AtomicInteger()
+
             fun reset() {
                 mainThreadCalls.set(0)
                 otherCalls.set(0)
+                pendingLookups.set(0)
             }
         }
     }
@@ -284,5 +357,6 @@ class ChatViewModelUploadFileTest {
         private const val TIMEOUT_MS = 20_000L
         private const val POLL_MS = 50L
         private const val UPLOAD_ID = "upload"
+        private const val QUOTED_MESSAGE_ID = 7
     }
 }

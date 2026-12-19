@@ -47,6 +47,8 @@ enum class SpreedFeatures(val value: String) {
     REMIND_ME_LATER("remind-me-later"),
     CHAT_V2("chat-v2"),
     SIP_SUPPORT("sip-support"),
+    SIP_SUPPORT_NOPIN("sip-support-nopin"),
+    MENTION_PERMISSIONS("mention-permissions"),
     SIGNALING_V3("signaling-v3"),
     ROOM_DESCRIPTION("room-description"),
     UNIFIED_SEARCH("unified-search"),
@@ -72,7 +74,10 @@ enum class SpreedFeatures(val value: String) {
     ANNOUNCEMENT_PRESET("announcement-preset"),
     CONVERSATION_TAGS("conversation-tags"),
     PROMOTE_DEMOTE_OWNER("promote-demote-owner"),
-    NOTE_TO_SELF("note-to-self")
+    NOTE_TO_SELF("note-to-self"),
+    CALL_END_TO_END_ENCRYPTION("call-end-to-end-encryption"),
+    CALL_NOTIFICATION_STATE_API("call-notification-state-api"),
+    PRIVATE_REPLY("private-reply")
 }
 
 @Suppress("TooManyFunctions")
@@ -339,8 +344,12 @@ object CapabilitiesUtil {
     fun isBanningAvailable(spreedCapabilities: SpreedCapabilityDto): Boolean =
         hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.BAN_V1)
 
+    /**
+     * Whether calls have to be end-to-end encrypted: the signaling setup supports it and the admin turned it on.
+     */
     fun isCallEndToEndEncryptionEnabled(spreedCapabilities: SpreedCapabilityDto?): Boolean {
         if (
+            hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.CALL_END_TO_END_ENCRYPTION) &&
             spreedCapabilities?.config?.containsKey("call") == true &&
             spreedCapabilities.config!!["call"] != null &&
             spreedCapabilities.config!!["call"]!!.containsKey("end-to-end-encryption")

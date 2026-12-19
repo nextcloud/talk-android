@@ -34,7 +34,6 @@
     <dimen name="corner_radius">16dp</dimen>
     <dimen name="button_corner_radius">24dp</dimen>
     <dimen name="status_corner_radius">12dp</dimen>
-    <dimen name="meta_info_corner_radius">4dp</dimen>
     <dimen name="standard_margin">16dp</dimen>
     <dimen name="two_line_primary_text_size">16sp</dimen>
     <dimen name="headline_text_size">16sp</dimen>
@@ -56,19 +55,15 @@
     <dimen name="zero">0dp</dimen>
 
     <dimen name="standard_quarter_margin">4dp</dimen>
-    <dimen name="standard_quarter_padding">4dp</dimen>
     <dimen name="activity_row_layout_height">48dp</dimen>
     <dimen name="reaction_bottom_sheet_layout_size">40dp</dimen>
     <dimen name="standard_eighth_margin">2dp</dimen>
 
     <dimen name="default_checkbox_dialog_start_margin">18dp</dimen>
 
-    <dimen name="mediatab_file_icon_size">50dp</dimen>
-
     <dimen name="poll_buttons_min_width">150dp</dimen>
 
     <dimen name="fab_small">40dp</dimen>
-    <dimen name="side_margin">16dp</dimen>
 
     <dimen name="notification_icon_width">24dp</dimen>
     <dimen name="notification_icon_height">24dp</dimen>

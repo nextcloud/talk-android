@@ -25,13 +25,15 @@ import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.chat.data.network.ChatNetworkDataSource
 import com.nextcloud.talk.jobs.SendMessageWorker
 import com.nextcloud.talk.models.MessageDraft
+import com.nextcloud.talk.models.MessageDraftMention
 import com.nextcloud.talk.models.json.chat.ChatOverallSingleMessage
 import com.nextcloud.talk.models.json.chat.ChatUtils
 import com.nextcloud.talk.utils.message.SendMessageUtils
-import io.reactivex.disposables.Disposable
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,7 +57,10 @@ class MessageInputViewModel :
         val quotedImageUrl: String? = null,
         val threadTitle: String? = null,
         val editMessage: ChatMessage? = null,
-        val isThreadCreationInProgress: Boolean = false
+        val isThreadCreationInProgress: Boolean = false,
+        val mentions: List<MessageDraftMention> = emptyList(),
+        val quotedConversationToken: String? = null,
+        val quotedConversationName: String? = null
     )
 
     enum class LifeCycleFlag {
@@ -80,7 +85,6 @@ class MessageInputViewModel :
     lateinit var chatRepository: ChatMessageRepository
     lateinit var chatNetworkDataSource: ChatNetworkDataSource
     lateinit var currentLifeCycleFlag: LifeCycleFlag
-    val disposableSet = mutableSetOf<Disposable>()
 
     // Serializes addTemporaryMessage()+SendMessageWorker.enqueue() across sendChatMessage() calls.
     // Without it, several messages sent in quick succession each await their own independent local
@@ -103,8 +107,6 @@ class MessageInputViewModel :
     override fun onPause(owner: LifecycleOwner) {
         super.onPause(owner)
         currentLifeCycleFlag = LifeCycleFlag.PAUSED
-        disposableSet.forEach { disposable -> disposable.dispose() }
-        disposableSet.clear()
         audioRecorderManager.handleOnPause()
         mediaPlayerManager.handleOnPause()
     }
@@ -154,6 +156,13 @@ class MessageInputViewModel :
     val sendChatMessageViewState: LiveData<ViewState>
         get() = _sendChatMessageViewState
 
+    /** Called with the reference id of each message stored for sending, in the order they are sent. */
+    var onTemporaryMessageAdded: ((String) -> Unit)? = null
+
+    // Shown once per failed send; the view state above is replayed to a new observer, e.g. after a rotation.
+    private val _sendFailures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val sendFailures: SharedFlow<Unit> = _sendFailures
+
     object EditMessageErrorState : ViewState
     class EditMessageSuccessState(val messageEdited: ChatOverallSingleMessage) : ViewState
 
@@ -182,7 +191,8 @@ class MessageInputViewModel :
         displayName: String,
         replyTo: Int,
         sendWithoutNotification: Boolean,
-        threadTitle: String?
+        threadTitle: String?,
+        replyToToken: String? = null
     ) {
         val referenceId = SendMessageUtils().generateReferenceId()
         Log.d(TAG, "Random SHA-256 Hash: $referenceId")
@@ -200,9 +210,11 @@ class MessageInputViewModel :
                         displayName,
                         replyTo,
                         sendWithoutNotification,
-                        referenceId
+                        referenceId,
+                        replyToToken
                     ).collect { result ->
                         if (result.isSuccess) {
+                            onTemporaryMessageAdded?.invoke(referenceId)
                             _sendChatMessageViewState.value = SendChatMessageSuccessState(message)
                             SendMessageWorker.enqueue(
                                 internalConversationId = "$userId@$roomToken",
@@ -211,6 +223,7 @@ class MessageInputViewModel :
                             )
                         } else {
                             _sendChatMessageViewState.value = SendChatMessageErrorState(message)
+                            _sendFailures.tryEmit(Unit)
                         }
                     }
                 }
@@ -218,12 +231,25 @@ class MessageInputViewModel :
         }
     }
 
-    fun sendUnsentMessages(credentials: String, url: String) {
+    /**
+     * Hands the unsent messages of the conversation to SendMessageWorker again, e.g. FAILED ones or
+     * PENDING ones whose send work was lost. A message whose send is still queued gets a second request
+     * in the same chain, which skips it once the first one has sent it.
+     */
+    fun sendUnsentMessages(userId: Long, roomToken: String) {
         viewModelScope.launch {
-            chatRepository.sendUnsentChatMessages(
-                credentials,
-                url
-            )
+            sendMessageMutex.withLock {
+                // A PENDING row without send work is never sent: the pair is not cancelled half way.
+                withContext(NonCancellable) {
+                    chatRepository.markUnsentMessagesForResend().forEach { referenceId ->
+                        SendMessageWorker.enqueue(
+                            internalConversationId = "$userId@$roomToken",
+                            referenceId = referenceId,
+                            threadTitle = null
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -262,6 +288,10 @@ class MessageInputViewModel :
         _inputState.update { it.copy(messageCursor = cursor) }
     }
 
+    fun updateMentions(mentions: List<MessageDraftMention>) {
+        _inputState.update { it.copy(mentions = mentions) }
+    }
+
     fun updateThreadTitle(title: String) {
         _inputState.update { it.copy(threadTitle = title) }
     }
@@ -276,7 +306,24 @@ class MessageInputViewModel :
                 quotedMessageText = draft.quotedMessageText,
                 quotedImageUrl = draft.quotedImageUrl,
                 threadTitle = draft.threadTitle,
-                isThreadCreationInProgress = false
+                isThreadCreationInProgress = false,
+                mentions = draft.mentions,
+                quotedConversationToken = draft.quotedConversationToken,
+                quotedConversationName = draft.quotedConversationName
+            )
+        }
+    }
+
+    /** Takes over only the quote of [draft], keeping the text typed so far. */
+    fun quoteFromDraft(draft: MessageDraft) {
+        _inputState.update {
+            it.copy(
+                quotedJsonId = draft.quotedJsonId,
+                quotedDisplayName = draft.quotedDisplayName,
+                quotedMessageText = draft.quotedMessageText,
+                quotedImageUrl = draft.quotedImageUrl,
+                quotedConversationToken = draft.quotedConversationToken,
+                quotedConversationName = draft.quotedConversationName
             )
         }
     }
@@ -289,16 +336,21 @@ class MessageInputViewModel :
             quotedDisplayName = _inputState.value.quotedDisplayName,
             quotedMessageText = _inputState.value.quotedMessageText,
             quotedImageUrl = _inputState.value.quotedImageUrl,
-            threadTitle = _inputState.value.threadTitle
+            threadTitle = _inputState.value.threadTitle,
+            mentions = _inputState.value.mentions,
+            quotedConversationToken = _inputState.value.quotedConversationToken,
+            quotedConversationName = _inputState.value.quotedConversationName
         )
 
     fun reply(message: ChatMessage?) {
         _inputState.update {
             it.copy(
                 quotedJsonId = message?.jsonMessageId,
-                quotedDisplayName = message?.actorDisplayName,
+                quotedDisplayName = message?.getNullsafeActorDisplayNameWithServer(),
                 quotedMessageText = message?.getRichText(),
-                quotedImageUrl = "" // TODO
+                quotedImageUrl = "", // TODO
+                quotedConversationToken = null,
+                quotedConversationName = null
             )
         }
         _getReplyChatMessage.postValue(message)
@@ -310,7 +362,9 @@ class MessageInputViewModel :
                 quotedJsonId = null,
                 quotedDisplayName = null,
                 quotedMessageText = null,
-                quotedImageUrl = null
+                quotedImageUrl = null,
+                quotedConversationToken = null,
+                quotedConversationName = null
             )
         }
         _getReplyChatMessage.postValue(null)
@@ -324,7 +378,8 @@ class MessageInputViewModel :
             it.copy(
                 editMessage = message,
                 messageText = text,
-                messageCursor = text.length
+                messageCursor = text.length,
+                mentions = emptyList()
             )
         }
         _getEditChatMessage.value = message
@@ -344,6 +399,14 @@ class MessageInputViewModel :
         audioFocusRequestManager.audioFocusRequest(true) {
             audioRecorderManager.start(context)
         }
+    }
+
+    /**
+     * Starts the mic input again after it was stopped with the lifecycle, which keeps the audio focus: asking for it
+     * again would take it once more on every return to the chat.
+     */
+    fun resumeMicInput(context: Context) {
+        audioRecorderManager.start(context)
     }
 
     fun stopMicInput() {

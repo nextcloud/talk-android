@@ -62,6 +62,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -93,6 +94,7 @@ import com.nextcloud.talk.utils.Mimetype
 import com.nextcloud.talk.ui.LocalImageAuthHeader
 import com.nextcloud.talk.ui.withAuthHeader
 import java.io.File
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
 private const val TOOLBAR_ALPHA = 0.6f
@@ -112,6 +114,8 @@ fun MediaViewerScreen(
     viewModel: MediaViewerViewModel,
     onShare: (MediaViewerItem, String) -> Unit,
     onSave: (MediaViewerItem, String) -> Unit,
+    /** Null to show no menu item that opens the chat at the message of the shown item. */
+    onGoToMessage: ((MediaViewerItem) -> Unit)? = null,
     onControlsVisibilityChanged: (Boolean) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,20 +130,18 @@ fun MediaViewerScreen(
     }
     val coroutineScope = rememberCoroutineScope()
 
-    LaunchedEffect(uiState.pendingShift?.id) {
-        val shift = uiState.pendingShift
-        if (shift != null) {
-            if (shift.amount != 0) {
-                pagerState.scrollToPage((pagerState.currentPage + shift.amount).coerceIn(0, items.size - 1))
-            }
-            viewModel.consumePendingShift(shift.id)
-        }
-    }
-
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { page ->
-            viewModel.onPageSettled(page)
+        // The key comes from the same layout pass as settledPage. An index alone can point to another item for a
+        // moment, when older items were added to the list but not yet laid out by the pager.
+        snapshotFlow {
+            if (pagerState.isScrollInProgress) {
+                null
+            } else {
+                pagerState.layoutInfo.visiblePagesInfo.firstOrNull { it.index == pagerState.settledPage }?.key
+            }
         }
+            .filterIsInstance<Long>()
+            .collect { messageId -> viewModel.onPageSettled(messageId) }
     }
 
     val exoPlayer = rememberViewerExoPlayer()
@@ -196,7 +198,11 @@ fun MediaViewerScreen(
     val controllerExtraBottomInsetPx = if (hasThumbnailStrip) thumbnailStripHeightPx else 0
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            key = { page -> items[page].messageId }
+        ) { page ->
             val item = items.getOrNull(page) ?: return@HorizontalPager
             MediaPage(
                 item = item,
@@ -229,6 +235,9 @@ fun MediaViewerScreen(
                 if (currentItem != null && currentLocalPath != null) {
                     add(stringResource(R.string.share) to { onShare(currentItem, currentLocalPath) })
                     add(stringResource(R.string.nc_save_message) to { onSave(currentItem, currentLocalPath) })
+                }
+                if (currentItem != null && onGoToMessage != null) {
+                    add(stringResource(R.string.pinned_go_to_message) to { onGoToMessage(currentItem) })
                 }
             }
             val sentDateTime = currentItem?.let {
@@ -342,10 +351,11 @@ private fun PreviewPlaceholder(item: MediaViewerItem, onToggleControls: () -> Un
 @Composable
 private fun ImagePage(localPath: String, onToggleControls: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var drawable by remember(localPath) { mutableStateOf<Drawable?>(null) }
 
     LaunchedEffect(localPath) {
-        val displayMetrics = context.resources.displayMetrics
+        val displayMetrics = resources.displayMetrics
         val request = ImageRequest.Builder(context)
             .data(File(localPath))
             .size(displayMetrics.widthPixels * 2, displayMetrics.heightPixels * 2)

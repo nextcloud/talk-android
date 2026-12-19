@@ -9,6 +9,7 @@
 package com.nextcloud.talk.jobs
 
 import android.Manifest
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -23,6 +24,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
+import android.telecom.DisconnectCause
 import android.text.TextUtils
 import android.util.Base64
 import android.util.Log
@@ -32,6 +34,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import androidx.core.app.TaskStackBuilder
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -50,22 +53,29 @@ import com.bluelinelabs.logansquare.LoganSquare
 import com.nextcloud.talk.BuildConfig
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.CallActivity
-import com.nextcloud.talk.activities.MainActivity
 import com.nextcloud.talk.api.NcApi
+import com.nextcloud.talk.api.NcApiCoroutines
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.application.NextcloudTalkApplication.Companion.sharedApplication
 import com.nextcloud.talk.arbitrarystorage.ArbitraryStorageManager
+import com.nextcloud.talk.call.CallRingState
+import com.nextcloud.talk.call.IncomingCallRingWatcher
+import com.nextcloud.talk.call.RingingCallRegistry
+import com.nextcloud.talk.call.TelecomManager
 import com.nextcloud.talk.callnotification.CallNotificationActivity
+import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.chat.data.network.ChatNetworkDataSource
+import com.nextcloud.talk.conversationlist.ConversationsListActivity
 import com.nextcloud.talk.conversationlist.DirectShareHelper
+import com.nextcloud.talk.dagger.modules.ApplicationScope
 import com.nextcloud.talk.data.user.model.User
+import com.nextcloud.talk.invitation.InvitationsActivity
 import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.chat.ChatUtils.Companion.getParsedMessage
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.notifications.NotificationOverall
 import com.nextcloud.talk.models.json.participants.ParticipantDto
-import com.nextcloud.talk.models.json.participants.ParticipantsOverall
 import com.nextcloud.talk.models.json.push.DecryptedPushMessageDto
 import com.nextcloud.talk.models.json.push.NotificationUserDto
 import com.nextcloud.talk.receivers.DeclineCallReceiver
@@ -76,10 +86,11 @@ import com.nextcloud.talk.receivers.ShareRecordingToChatReceiver
 import com.nextcloud.talk.users.UserManager
 import com.nextcloud.talk.utils.ActorAvatar
 import com.nextcloud.talk.utils.ApiUtils
-import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.CharacterAvatarUtils
 import com.nextcloud.talk.utils.ConversationUtils
+import com.nextcloud.talk.utils.DeepLinkHandler
 import com.nextcloud.talk.utils.DisplayUtils
+import com.nextcloud.talk.utils.InternalEntryPoint
 import com.nextcloud.talk.utils.NotificationUtils
 import com.nextcloud.talk.utils.NotificationUtils.cancelAllNotificationsForAccount
 import com.nextcloud.talk.utils.NotificationUtils.cancelNotification
@@ -88,6 +99,8 @@ import com.nextcloud.talk.utils.NotificationUtils.getCallRingtoneUri
 import com.nextcloud.talk.utils.NotificationUtils.loadAvatarSync
 import com.nextcloud.talk.utils.ParticipantPermissions
 import com.nextcloud.talk.utils.PushUtils
+import com.nextcloud.talk.utils.ShortcutManagerHelper
+import com.nextcloud.talk.utils.SpreedFeatures
 import com.nextcloud.talk.utils.bundle.BundleKeys
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_DISMISS_RECORDING_URL
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_FROM_NOTIFICATION_START_CALL
@@ -97,7 +110,6 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_RESTRICT_DELETION
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_NOTIFICATION_TIMESTAMP
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_OPENED_VIA_NOTIFICATION
-import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_REMOTE_TALK_SHARE
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_ONE_TO_ONE
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_ROOM_TOKEN
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SHARE_RECORDING_TO_CHAT_URL
@@ -105,10 +117,12 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SYSTEM_NOTIFICATION_ID
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_THREAD_ID
 import com.nextcloud.talk.utils.preferences.AppPreferences
 import com.nextcloud.talk.utils.singletons.ApplicationWideCurrentRoomHolder
-import io.reactivex.Observable
 import io.reactivex.Observer
 import io.reactivex.disposables.Disposable
-import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.JavaNetCookieJar
 import okhttp3.OkHttpClient
@@ -117,7 +131,6 @@ import java.net.CookieManager
 import java.security.InvalidKeyException
 import java.security.NoSuchAlgorithmException
 import java.security.PrivateKey
-import java.util.concurrent.TimeUnit
 import java.util.zip.CRC32
 import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
@@ -128,10 +141,14 @@ import javax.inject.Inject
 @AutoInjector(NextcloudTalkApplication::class)
 class NotificationWorker(context: Context, workerParams: WorkerParameters) : Worker(context, workerParams) {
 
-    @Inject lateinit var logger: Logger
+    @Inject
+    lateinit var logger: Logger
 
     @Inject
     lateinit var appPreferences: AppPreferences
+
+    @Inject
+    lateinit var telecomManager: TelecomManager
 
     @JvmField
     @Inject
@@ -147,11 +164,19 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
     @Inject
     lateinit var userManager: UserManager
 
+    @Inject
+    @field:ApplicationScope
+    lateinit var appScope: CoroutineScope
+
+    @Inject
+    lateinit var ringingCallRegistry: RingingCallRegistry
+
     @JvmField
     @Inject
     var okHttpClient: OkHttpClient? = null
     private lateinit var credentials: String
     private lateinit var ncApi: NcApi
+    private lateinit var ncApiCoroutines: NcApiCoroutines
     private lateinit var pushMessage: DecryptedPushMessageDto
     private lateinit var user: User
     private var context: Context? = null
@@ -183,17 +208,20 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         logger.d(TAG, "pushMessage.timestamp: " + pushMessage.timestamp)
 
         if (pushMessage.delete) {
+            pushMessage.notificationId?.let { ringingCallRegistry.withdraw(user.id!!, it) }
             cancelNotification(context, user, pushMessage.notificationId)
         } else if (pushMessage.deleteAll) {
+            ringingCallRegistry.withdrawAll(user.id!!)
             cancelAllNotificationsForAccount(context, user)
         } else if (pushMessage.deleteMultiple) {
             for (notificationId in pushMessage.notificationIds!!) {
+                ringingCallRegistry.withdraw(user.id!!, notificationId)
                 cancelNotification(context, user, notificationId)
             }
         } else if (isTalkNotification()) {
             logger.d(TAG, "pushMessage.type: " + pushMessage.type)
             when (pushMessage.type) {
-                TYPE_CHAT, TYPE_ROOM, TYPE_RECORDING, TYPE_REMINDER -> handleNonCallPushMessage()
+                in CHAT_OPENING_TYPES -> handleNonCallPushMessage()
                 TYPE_REMOTE_TALK_SHARE -> handleRemoteTalkSharePushMessage()
                 TYPE_CALL ->
                     if (ApplicationWideCurrentRoomHolder.getInstance().isInCallOfRoom(pushMessage.id, user.id)) {
@@ -219,40 +247,35 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
     }
 
     private fun handleInternalPushMessage() {
-        val intent = Intent(context, MainActivity::class.java)
-        intent.flags = getIntentFlags()
-        showNotification(intent, null)
+        showNotification(ConversationsListActivity.createAccountSwitchIntent(context!!, user.id!!), null)
     }
 
     private fun handleNonCallPushMessage() {
-        val mainActivityIntent = createMainActivityIntent()
-        getNcDataAndShowNotification(mainActivityIntent)
+        getNcDataAndShowNotification(createContentIntent())
     }
 
     /**
      * Enqueues a [ChatMessageCatchUpWorker] that prefetches the pushed room's messages into the
      * local database so they are instantly visible when the chat is opened from the notification
-     * (or later). For messages in a thread, [threadId] targets the thread so its chat block is
-     * extended. The worker runs independently of this one: the notification is displayed
-     * beforehand and a slow or failing fetch (retried there with backoff) can never delay it.
+     * (or later). Applies to every push type whose notification opens a chat: chat, room,
+     * reminder and recording, whose push id is the room token. For messages in a thread,
+     * [threadId] targets the thread so its chat block is extended. The worker runs independently
+     * of this one: the notification is displayed beforehand and a slow or failing fetch (retried
+     * there with backoff) can never delay it.
      */
     private fun catchUpPushedRoom(threadId: Long?) {
         val roomToken = pushMessage.id
-        if (pushMessage.type != TYPE_CHAT || roomToken == null) {
-            logger.d(TAG, "Skipping message catch-up for pushed room (not a chat push)")
+        if (pushMessage.type !in CHAT_OPENING_TYPES || roomToken == null) {
+            logger.d(TAG, "Skipping message catch-up for pushed room (no chat push)")
             return
         }
         ChatMessageCatchUpWorker.enqueue(applicationContext, user.id!!, roomToken, threadId)
     }
 
     private fun handleRemoteTalkSharePushMessage() {
-        val mainActivityIntent = Intent(context, MainActivity::class.java)
-        mainActivityIntent.flags = getIntentFlags()
-        val bundle = Bundle()
-        bundle.putLong(KEY_INTERNAL_USER_ID, user.id!!)
-        bundle.putBoolean(KEY_REMOTE_TALK_SHARE, true)
-        mainActivityIntent.putExtras(bundle)
-        getNcDataAndShowNotification(mainActivityIntent)
+        getNcDataAndShowNotification(
+            Intent(context, InvitationsActivity::class.java).putExtra(KEY_INTERNAL_USER_ID, user.id!!)
+        )
     }
 
     @Suppress("LongMethod", "TooGenericExceptionCaught")
@@ -264,6 +287,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             bundle.putString(KEY_ROOM_TOKEN, pushMessage.id)
             bundle.putInt(KEY_NOTIFICATION_TIMESTAMP, pushMessage.timestamp.toInt())
             bundle.putLong(KEY_INTERNAL_USER_ID, user.id!!)
+            bundle.putString(BundleKeys.KEY_MODIFIED_BASE_URL, user.baseUrl)
             bundle.putBoolean(KEY_FROM_NOTIFICATION_START_CALL, true)
 
             val isOneToOneCall = conversation.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL
@@ -306,18 +330,13 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                 context,
                 requestCode,
                 fullScreenIntent,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                } else {
-                    PendingIntent.FLAG_UPDATE_CURRENT
-                }
+                pendingIntentFlags()
             )
 
-            val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            } else {
-                PendingIntent.FLAG_UPDATE_CURRENT
-            }
+            val pendingIntentFlags = pendingIntentFlags()
+            // captured for the Telecom answer callback, which runs after this worker is done
+            val callNotificationId = pushMessage.timestamp.toInt()
+            val callTitle = pushMessage.subject
 
             val isVideoCall = (conversation.callFlag and ParticipantDto.InCallFlags.WITH_VIDEO) > 0
 
@@ -339,12 +358,13 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                 requestCode + DECLINE_CALL_REQUEST_OFFSET,
                 Intent(applicationContext, DeclineCallReceiver::class.java).apply {
                     putExtra(KEY_NOTIFICATION_TIMESTAMP, pushMessage.timestamp.toInt())
+                    putExtra(KEY_ROOM_TOKEN, pushMessage.id)
                 },
                 pendingIntentFlags
             )
 
             val soundUri = getCallRingtoneUri(applicationContext, appPreferences)
-            val notificationChannelId = NotificationUtils.NotificationChannels.NOTIFICATION_CHANNEL_CALLS_V5.name
+            val notificationChannelId = NotificationUtils.getCallsNotificationChannelId(applicationContext)
             val uri = user.baseUrl!!.toUri()
             val baseUrl = uri.host
 
@@ -383,12 +403,37 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                             .forIncomingCall(callerPerson, declinePendingIntent, primaryAnswerIntent)
                             .setIsVideo(isVideoCall)
                     )
+                    // no room token, so that neither chat notifications of the room nor opening its chat touch it
+                    .addExtras(
+                        Bundle().apply {
+                            putLong(KEY_INTERNAL_USER_ID, user.id!!)
+                            pushMessage.notificationId?.let { putLong(KEY_NOTIFICATION_ID, it) }
+                        }
+                    )
                     .build()
             notification.flags = notification.flags or Notification.FLAG_INSISTENT
 
             sendNotification(pushMessage.timestamp.toInt(), notification)
 
-            checkIfCallIsActive(conversation)
+            // Only after the ringing notification is posted: an answer or rejection via Telecom (headset, watch, car)
+            // replaces or cancels it, which must not be overtaken by posting it, e.g. while the avatar was loading
+            val telecomRegistrationId = telecomManager.addIncomingCall(
+                displayName = conversation.displayName.ifEmpty {
+                    applicationContext.getString(R.string.nc_app_product_name)
+                },
+                roomToken = pushMessage.id ?: "",
+                isVideo = isVideoCall,
+                onAnswerCall = { openCallAnsweredViaTelecom(primaryAnswerIntent, callNotificationId, callTitle) },
+                onRejectCall = {
+                    try {
+                        declinePendingIntent.send()
+                    } catch (e: PendingIntent.CanceledException) {
+                        Log.e(TAG, "Decline pending intent canceled", e)
+                    }
+                }
+            )
+
+            checkIfCallIsActive(conversation, telecomRegistrationId)
         }
 
         val conversation = try {
@@ -399,25 +444,21 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         }
 
         if (conversation != null && userBeingCalled != null) {
-            if (CapabilitiesUtil.isCallEndToEndEncryptionEnabled(userBeingCalled.capabilities?.spreedCapability)) {
-                showEndToEndEncryptionUnsupportedNotification(conversation)
-            } else {
-                prepareCallNotificationScreen(conversation)
-            }
+            prepareCallNotificationScreen(conversation)
         }
     }
 
     private fun initNcApiAndCredentials() {
         credentials = user.getCredentials()
-        ncApi = retrofit!!.newBuilder().client(
+        val retrofitWithOwnCookies = retrofit!!.newBuilder().client(
             okHttpClient!!.newBuilder().cookieJar(
                 JavaNetCookieJar(
                     CookieManager()
                 )
             ).build()
-        ).build().create(
-            NcApi::class.java
-        )
+        ).build()
+        ncApi = retrofitWithOwnCookies.create(NcApi::class.java)
+        ncApiCoroutines = retrofitWithOwnCookies.create(NcApiCoroutines::class.java)
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -520,23 +561,14 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
                         showNotification(intent, ncNotification)
                         catchUpPushedRoom(threadId)
+                    } else {
+                        Log.w(TAG, "NC notification response has no notification. Using data from the push itself")
+                        showNotificationFromPushData(intent)
                     }
                 }
 
                 override fun onError(e: Throwable) {
-                    fun setContentsFromPushNotificationSubject() {
-                        if (pushMessage.subject.contains(LINEBREAK)) {
-                            pushMessage.text = pushMessage.subject.substringAfter(LINEBREAK)
-                            pushMessage.subject = pushMessage.subject.substringBefore(LINEBREAK)
-                        }
-                    }
-
-                    setContentsFromPushNotificationSubject()
-                    showNotification(intent, null)
-
-                    // without the server notification the thread id is unknown — still catch up
-                    // the room itself so the pushed message is cached for the main chat
-                    catchUpPushedRoom(threadId = null)
+                    showNotificationFromPushData(intent)
 
                     Log.e(TAG, "Failed to get NC notification. Using decrypted data from push notification itself", e)
                     if (BuildConfig.DEBUG) {
@@ -550,6 +582,20 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                     // unused atm
                 }
             })
+    }
+
+    /**
+     * Shows the notification from the decrypted push alone, with its subject split into subject
+     * and text at the first line break, and catches up the pushed room. The thread is unknown
+     * without the server notification, so the room itself is caught up.
+     */
+    private fun showNotificationFromPushData(intent: Intent) {
+        if (pushMessage.subject.contains(LINEBREAK)) {
+            pushMessage.text = pushMessage.subject.substringAfter(LINEBREAK)
+            pushMessage.subject = pushMessage.subject.substringBefore(LINEBREAK)
+        }
+        showNotification(intent, null)
+        catchUpPushedRoom(threadId = null)
     }
 
     private fun enrichPushMessageByNcNotificationData(
@@ -596,6 +642,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
                 notificationUser.id = userHashMap["id"]
                 notificationUser.type = userHashMap["type"]
                 notificationUser.name = userHashMap["name"]
+                notificationUser.server = userHashMap["server"]
                 pushMessage.notificationUser = notificationUser
             } else if (guestHashMap != null && guestHashMap.isNotEmpty()) {
                 notificationUser.id = guestHashMap["id"]
@@ -791,7 +838,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             TYPE_ADMIN_NOTIFICATIONS,
             TYPE_REMOTE_TALK_SHARE -> {
                 notificationBuilder.setChannelId(
-                    NotificationUtils.NotificationChannels.NOTIFICATION_CHANNEL_MESSAGES_V4.name
+                    NotificationUtils.getMessagesNotificationChannelId(applicationContext)
                 )
             }
         }
@@ -858,8 +905,8 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
             )
         }
         val personBuilder = Person.Builder()
-            .setKey(user.id.toString() + "@" + notificationUser.id)
-            .setName(EmojiCompat.get().process(notificationUser.name!!))
+            .setKey(user.id.toString() + "@" + (notificationUser.cloudId ?: notificationUser.id))
+            .setName(EmojiCompat.get().process(notificationUser.nameWithServer!!))
             .setBot("bot" == userType)
 
         if (senderAvatar != null) {
@@ -909,8 +956,19 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     private fun loadSenderAvatar(notificationUser: NotificationUserDto?): Bitmap? {
         val userType = notificationUser?.type ?: return null
+        val cloudId = notificationUser.cloudId
+        val roomToken = pushMessage.id
 
-        return if ("user" == userType) {
+        return if (cloudId != null && roomToken != null) {
+            val avatarUrl = ApiUtils.getUrlForFederatedAvatar(
+                user.baseUrl!!,
+                roomToken,
+                cloudId,
+                if (DisplayUtils.isDarkModeOn(context!!)) 1 else 0,
+                false
+            )
+            NotificationUtils.loadAvatarBitmapSync(avatarUrl, context!!, credentials)
+        } else if ("user" == userType) {
             val avatarUrl = ApiUtils.getUrlForAvatar(
                 user.baseUrl!!,
                 notificationUser.id,
@@ -956,26 +1014,22 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     private fun pushConversationShortcut(notificationBuilder: NotificationCompat.Builder, avatarBitmap: Bitmap?) {
         val notificationUser = pushMessage.notificationUser ?: return
-        val roomToken = pushMessage.id ?: return
+        val roomToken = pushMessage.id?.takeIf(DeepLinkHandler::isValidToken) ?: return
+        // like the conversation shortcuts of the conversation list, which use the same id
+        val intent = ShortcutManagerHelper.createConversationIntent(context!!, roomToken, user) ?: return
 
-        val shortcutId = "conversation_${user.id}_$roomToken"
+        val shortcutId = ShortcutManagerHelper.getShortcutId(roomToken, user.id!!)
 
         val personBuilder = Person.Builder()
-            .setKey(user.id.toString() + "@" + notificationUser.id)
-            .setName(EmojiCompat.get().process(notificationUser.name!!))
+            .setKey(user.id.toString() + "@" + (notificationUser.cloudId ?: notificationUser.id))
+            .setName(EmojiCompat.get().process(notificationUser.nameWithServer!!))
 
         if (avatarBitmap != null) {
             personBuilder.setIcon(IconCompat.createWithBitmap(avatarBitmap))
         }
 
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            putExtra(KEY_ROOM_TOKEN, roomToken)
-            putExtra(KEY_INTERNAL_USER_ID, user.id)
-        }
-
         val shortcut = ShortcutInfoCompat.Builder(context!!, shortcutId)
-            .setShortLabel(pushMessage.subject.ifEmpty { notificationUser.name ?: "Chat" })
+            .setShortLabel(pushMessage.subject.ifEmpty { notificationUser.nameWithServer ?: "Chat" })
             .setLongLived(true)
             .setIntent(intent)
             .setPerson(personBuilder.build())
@@ -1000,13 +1054,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         actualIntent.putExtra(KEY_ROOM_TOKEN, pushMessage.id)
         actualIntent.putExtra(KEY_MESSAGE_ID, messageId)
 
-        val intentFlag: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val mutabilityFlag = if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
-            mutabilityFlag or PendingIntent.FLAG_UPDATE_CURRENT
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
-        return PendingIntent.getBroadcast(context, systemNotificationId, actualIntent, intentFlag)
+        return PendingIntent.getBroadcast(context, systemNotificationId, actualIntent, pendingIntentFlags(mutable))
     }
 
     private fun addMarkAsReadAction(notificationBuilder: NotificationCompat.Builder, systemNotificationId: Int) {
@@ -1077,11 +1125,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         dismissIntent.putExtra(KEY_INTERNAL_USER_ID, user.id)
         dismissIntent.putExtra(KEY_DISMISS_RECORDING_URL, dismissRecordingUrl)
 
-        val intentFlag: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
+        val intentFlag = pendingIntentFlags()
         val dismissPendingIntent = PendingIntent.getBroadcast(context, systemNotificationId, dismissIntent, intentFlag)
 
         val dismissAction = NotificationCompat.Action.Builder(R.drawable.ic_delete, dismissLabel, dismissPendingIntent)
@@ -1112,11 +1156,7 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         shareRecordingIntent.putExtra(KEY_SHARE_RECORDING_TO_CHAT_URL, shareToChatUrl)
         shareRecordingIntent.putExtra(KEY_ROOM_TOKEN, pushMessage.id)
 
-        val intentFlag: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
+        val intentFlag = pendingIntentFlags()
         val shareRecordingPendingIntent = PendingIntent.getBroadcast(
             context,
             systemNotificationId,
@@ -1147,6 +1187,59 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
 
     private fun parseThreadId(objectId: String?): Long? = objectId?.split("/")?.getOrNull(2)?.toLongOrNull()
 
+    /**
+     * Telecom answered the call, e.g. from a Bluetooth headset, car or watch. The app is usually in the background
+     * then, and Android 14+ only lets it start an activity with an explicit opt-in, and only while it is allowed to
+     * at all (e.g. while the full-screen call screen is visible). As a fallback, the ringing call notification is
+     * replaced by a silent one whose full-screen intent opens the call: Android starts it directly while the device
+     * is locked, otherwise it can be tapped. CallActivity cancels that notification once it starts, and is
+     * singleTask, so being started by both paths is fine.
+     */
+    private fun openCallAnsweredViaTelecom(answerIntent: PendingIntent, notificationId: Int, title: String?) {
+        try {
+            answerIntent.send(applicationContext, 0, null, null, null, null, backgroundActivityStartOptions())
+        } catch (e: PendingIntent.CanceledException) {
+            logger.e(TAG, "Answer pending intent canceled", e)
+        }
+
+        val notification = NotificationCompat.Builder(
+            applicationContext,
+            NotificationUtils.NotificationChannels.NOTIFICATION_CHANNEL_CALLS_V5.name
+        )
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setSmallIcon(R.drawable.ic_call_black_24dp)
+            .setContentTitle(title?.let { EmojiCompat.get().process(it) })
+            .setContentText(applicationContext.getString(R.string.nc_call_ongoing_notification_content))
+            .setContentIntent(answerIntent)
+            .setFullScreenIntent(answerIntent, true)
+            .setSilent(true)
+            .setOngoing(true)
+            .setAutoCancel(true)
+            .build()
+        sendNotification(notificationId, notification)
+    }
+
+    private fun backgroundActivityStartOptions(): Bundle? =
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA ->
+                ActivityOptions.makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                    )
+                    .toBundle()
+
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                @Suppress("DEPRECATION")
+                ActivityOptions.makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                    )
+                    .toBundle()
+
+            else -> null
+        }
+
     private fun sendNotification(notificationId: Int, notification: Notification) {
         logger.d(TAG, "show notification with id $notificationId")
         if (ActivityCompat.checkSelfPermission(
@@ -1171,83 +1264,66 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         notificationManager.cancel(notificationId)
     }
 
-    private fun checkIfCallIsActive(conversation: ConversationModel) {
+    /**
+     * Polls whether the call still rings for the user, and withdraws it once the caller hung up, the user joined on
+     * another device or the ring timed out, see [IncomingCallRingWatcher]. A delete push for the notification of the
+     * call on the server withdraws it right away, see [RingingCallRegistry].
+     *
+     * The call waits for the user while its notification is shown or Telecom still has it unattended
+     * ([TelecomManager.isWaitingForUser]). The latter also covers a missing notification (no notification permission)
+     * and a call answered via Telecom whose call screen was never opened.
+     */
+    private fun checkIfCallIsActive(conversation: ConversationModel, telecomRegistrationId: String) {
         Log.d(TAG, "checkIfCallIsActive")
-        var hasParticipantsInCall = true
-        var inCallOnDifferentDevice = false
+        val notificationId = pushMessage.timestamp.toInt()
+        val ringWatcher = IncomingCallRingWatcher(::checkCallRingState, isCallWaitingForUser = {
+            NotificationUtils.isNotificationVisible(context, notificationId) ||
+                telecomManager.isWaitingForUser(telecomRegistrationId)
+        })
 
-        val apiVersion = ApiUtils.getConversationApiVersion(
-            user,
-            intArrayOf(ApiUtils.API_V4, 1)
-        )
-
-        var isCallNotificationVisible = true
-
-        ncApi.getPeersForCall(
-            credentials,
-            ApiUtils.getUrlForCall(
-                apiVersion,
-                user.baseUrl!!,
-                pushMessage.id!!
-            )
-        )
-            .repeatWhen { completed ->
-                completed.zipWith(Observable.range(TIMER_START, TIMER_COUNT)) { _, i -> i }
-                    .flatMap { Observable.timer(TIMER_DELAY, TimeUnit.SECONDS) }
-                    .takeWhile { isCallNotificationVisible && hasParticipantsInCall && !inCallOnDifferentDevice }
+        fun withdrawCall(ringEnd: CallRingState) {
+            // the user answered or declined it on this device meanwhile
+            if (!ringWatcher.isWaitingForUser()) {
+                return
             }
-            .subscribeOn(Schedulers.io())
-            .subscribe(object : Observer<ParticipantsOverall> {
-                override fun onSubscribe(d: Disposable) = Unit
+            Log.d(TAG, "call stopped ringing: $ringEnd")
+            val isMissed = ringEnd == CallRingState.MISSED
+            // the user picked up via Telecom, so the call was not missed
+            if (isMissed && !telecomManager.isAnsweredNotTakenOver(telecomRegistrationId)) {
+                showMissedCallNotification(conversation)
+            }
+            val disconnectCause = if (isMissed) DisconnectCause.MISSED else DisconnectCause.REMOTE
+            // TelecomManager applies the withdrawal on the main thread, so its state may still lag behind here
+            telecomManager.endUnattendedIncomingCall(telecomRegistrationId, disconnectCause)
+            removeNotification(notificationId)
+        }
 
-                override fun onNext(participantsOverall: ParticipantsOverall) {
-                    val participantList: List<ParticipantDto> = participantsOverall.ocs!!.data!!
-                    hasParticipantsInCall = participantList.isNotEmpty()
-                    if (hasParticipantsInCall) {
-                        for (participant in participantList) {
-                            if (participant.actorId == user.userId &&
-                                participant.actorType == ParticipantDto.ActorType.USERS
-                            ) {
-                                inCallOnDifferentDevice = true
-                                break
-                            }
-                        }
-                    }
-                    if (inCallOnDifferentDevice) {
-                        Log.d(TAG, "inCallOnDifferentDevice is true")
-                        removeNotification(pushMessage.timestamp.toInt())
-                    }
-
-                    if (!hasParticipantsInCall) {
-                        showMissedCallNotification(conversation)
-                        Log.d(TAG, "no participants in call")
-                        removeNotification(pushMessage.timestamp.toInt())
-                    }
-
-                    isCallNotificationVisible = NotificationUtils.isNotificationVisible(
-                        context,
-                        pushMessage.timestamp.toInt()
-                    )
-                }
-
-                override fun onError(e: Throwable) {
-                    Log.e(TAG, "Error in getPeersForCall", e)
-                    if (isCallNotificationVisible) {
-                        showMissedCallNotification(conversation)
-                    }
-                    removeNotification(pushMessage.timestamp.toInt())
-                }
-
-                override fun onComplete() {
-                    if (isCallNotificationVisible) {
-                        // this state can be reached when call timeout is reached.
-                        showMissedCallNotification(conversation)
-                    }
-
-                    removeNotification(pushMessage.timestamp.toInt())
-                }
-            })
+        // undispatched, so that the call is registered before a delete push for its notification can be handled
+        appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            ringingCallRegistry.watch(user.id!!, pushMessage.notificationId, ringWatcher, ::withdrawCall)
+        }
     }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun checkCallRingState(): CallRingState =
+        try {
+            val roomToken = pushMessage.id!!
+            if (user.hasSpreedFeatureCapability(SpreedFeatures.CALL_NOTIFICATION_STATE_API.value)) {
+                val url = ApiUtils.getUrlForCallNotificationState(ApiUtils.API_V4, user.baseUrl, roomToken)
+                val response = ncApiCoroutines.getCallNotificationState(credentials, url)
+                IncomingCallRingWatcher.ringStateOfNotificationState(response.code())
+            } else {
+                val apiVersion = ApiUtils.getConversationApiVersion(user, intArrayOf(ApiUtils.API_V4, 1))
+                val url = ApiUtils.getUrlForCall(apiVersion, user.baseUrl, roomToken)
+                val response = ncApiCoroutines.getPeersForCall(credentials, url)
+                IncomingCallRingWatcher.ringStateOfPeers(response.code(), response.body()?.ocs?.data, user.userId)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to check whether the call still rings", e)
+            CallRingState.RINGING
+        }
 
     fun showMissedCallNotification(conversation: ConversationModel) {
         val isOngoingCallNotificationVisible = NotificationUtils.isNotificationVisible(
@@ -1258,11 +1334,10 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         if (isOngoingCallNotificationVisible) {
             val notificationBuilder = NotificationCompat.Builder(
                 context!!,
-                NotificationUtils.NotificationChannels
-                    .NOTIFICATION_CHANNEL_MESSAGES_V4.name
+                NotificationUtils.getMessagesNotificationChannelId(context!!)
             )
 
-            val intent = createMainActivityIntent()
+            val intent = createContentIntent()
 
             val notification: Notification = notificationBuilder
                 .setContentTitle(
@@ -1296,55 +1371,46 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         }
     }
 
-    private fun showEndToEndEncryptionUnsupportedNotification(conversation: ConversationModel) {
-        val notificationBuilder = NotificationCompat.Builder(
-            context!!,
-            NotificationUtils.NotificationChannels
-                .NOTIFICATION_CHANNEL_MESSAGES_V4.name
-        )
-
-        val intent = createMainActivityIntent()
-
-        val notification: Notification = notificationBuilder
-            .setContentTitle(
-                String.format(
-                    context!!.resources.getString(R.string.nc_call_e2ee_not_supported_title),
-                    conversation.displayName
-                )
-            )
-            .setContentText(context!!.resources.getString(R.string.nc_call_e2ee_not_supported))
-            .setSmallIcon(R.drawable.ic_call_black_24dp)
-            .setOngoing(false)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setContentIntent(createUniquePendingIntent(intent))
-            .build()
-
-        sendNotification(pushMessage.timestamp.toInt(), notification)
-        Log.d(TAG, "'end-to-end-encryption not supported' notification was created for ${conversation.token}")
+    /**
+     * The intent the notification opens: the chat of its conversation, or else the conversation list of its account.
+     */
+    private fun createContentIntent(): Intent {
+        val roomToken = pushMessage.id?.takeIf(DeepLinkHandler::isValidToken)
+            ?: return ConversationsListActivity.createAccountSwitchIntent(context!!, user.id!!)
+        val extras = Bundle().apply { putBoolean(KEY_OPENED_VIA_NOTIFICATION, true) }
+        return ChatActivity.createIntent(context!!, user.id!!, roomToken, extras)
     }
 
-    private fun createMainActivityIntent(): Intent {
-        val intent = Intent(context, MainActivity::class.java)
-        intent.flags = getIntentFlags()
-        val bundle = Bundle()
-        bundle.putString(KEY_ROOM_TOKEN, pushMessage.id)
-        bundle.putLong(KEY_INTERNAL_USER_ID, user.id!!)
-        bundle.putBoolean(KEY_OPENED_VIA_NOTIFICATION, true)
-        intent.putExtras(bundle)
-        return intent
+    /**
+     * The flags of the pending intents of a notification. They are immutable unless [mutable], e.g. for a direct reply,
+     * so that apps that get hold of them, like a notification listener, can't add extras when sending them: before
+     * Android 12 they were mutable by default.
+     */
+    private fun pendingIntentFlags(mutable: Boolean = false): Int {
+        val mutabilityFlag = when {
+            !mutable -> PendingIntent.FLAG_IMMUTABLE
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> PendingIntent.FLAG_MUTABLE
+            else -> 0
+        }
+        return mutabilityFlag or PendingIntent.FLAG_UPDATE_CURRENT
     }
 
     private fun createUniquePendingIntent(intent: Intent): PendingIntent? {
         // Use unique request code to make sure that a new PendingIntent gets created for each notification
         // See https://github.com/nextcloud/talk-android/issues/2111
         val requestCode = System.currentTimeMillis().toInt()
-        val intentFlag: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val intentFlag = pendingIntentFlags()
+        val isConversationList = InternalEntryPoint.isStartedThrough(intent, ConversationsListActivity::class.java)
+        return if (!isConversationList) {
+            // a new back stack in the task of the app, with the conversation list of its account below the screen,
+            // which back leads to
+            val backStack = TaskStackBuilder.create(context!!)
+            ConversationsListActivity.createBackStack(context!!, user.id!!, intent)
+                .forEach { backStack.addNextIntent(it) }
+            backStack.getPendingIntent(requestCode, intentFlag)
         } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.getActivity(context, requestCode, intent, intentFlag)
         }
-        return PendingIntent.getActivity(context, requestCode, intent, intentFlag)
     }
 
     private fun getIntentFlags(): Int = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -1358,12 +1424,10 @@ class NotificationWorker(context: Context, workerParams: WorkerParameters) : Wor
         private const val TYPE_REMOTE_TALK_SHARE = "remote_talk_share"
         private const val TYPE_REMINDER = "reminder"
         private const val TYPE_ADMIN_NOTIFICATIONS = "admin_notifications"
+        private val CHAT_OPENING_TYPES = setOf(TYPE_CHAT, TYPE_ROOM, TYPE_RECORDING, TYPE_REMINDER)
         private const val SPREED_APP = "spreed"
         private const val INTERNAL = "internal"
         private const val ADMIN_NOTIFICATION_TALK = "admin_notification_talk"
-        private const val TIMER_START = 1
-        private const val TIMER_COUNT = 12
-        private const val TIMER_DELAY: Long = 5
         private const val LINEBREAK: String = "\n"
         private const val ANSWER_VOICE_REQUEST_OFFSET = 1
         private const val ANSWER_VIDEO_REQUEST_OFFSET = 2

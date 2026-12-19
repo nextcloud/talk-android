@@ -47,7 +47,6 @@ import com.nextcloud.android.common.ui.util.buildColorStateList
 import com.nextcloud.talk.R
 import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.databinding.ReactionsInsideMessageBinding
-import com.nextcloud.talk.ui.MicInputCloud
 import com.nextcloud.talk.ui.StatusDrawable
 import com.nextcloud.talk.ui.WaveformSeekBar
 import com.nextcloud.talk.utils.DisplayUtils
@@ -290,12 +289,6 @@ class TalkSpecificViewThemeUtils @Inject constructor(
                     )
                 )
             )
-        }
-    }
-
-    fun themeMicInputCloud(micInputCloud: MicInputCloud) {
-        withScheme(micInputCloud) { scheme ->
-            micInputCloud.setColor(dynamicColor.primary().getArgb(scheme))
         }
     }
 

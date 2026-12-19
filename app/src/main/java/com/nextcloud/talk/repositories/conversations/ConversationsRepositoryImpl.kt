@@ -20,6 +20,7 @@ import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.SpreedFeatures
 import io.reactivex.Observable
+import retrofit2.HttpException
 
 class ConversationsRepositoryImpl(private val api: NcApi, private val coroutineApi: NcApiCoroutines) :
     ConversationsRepository {
@@ -80,6 +81,23 @@ class ConversationsRepositoryImpl(private val api: NcApi, private val coroutineA
         )
         return result
     }
+
+    override suspend fun setListableScope(user: User, url: String, scope: Int): GenericOverall =
+        coroutineApi.openConversation(ApiUtils.getCredentials(user.username, user.token)!!, url, scope)
+
+    override suspend fun setMentionPermissions(user: User, url: String, mentionPermissions: Int): GenericOverall =
+        coroutineApi.setMentionPermissions(
+            ApiUtils.getCredentials(user.username, user.token)!!,
+            url,
+            mentionPermissions
+        )
+
+    override suspend fun setSipState(user: User, url: String, state: Int): GenericOverall =
+        coroutineApi.setSipState(ApiUtils.getCredentials(user.username, user.token)!!, url, state)
+
+    override suspend fun getSipDialInInfo(user: User, url: String): String? =
+        coroutineApi.getSignalingSettings(ApiUtils.getCredentials(user.username, user.token)!!, url)
+            .ocs?.settings?.sipDialinInfo
 
     override suspend fun setPassword(user: User, url: String, password: String): GenericOverall {
         val credentials = ApiUtils.getCredentials(user.username, user.token)!!
@@ -164,8 +182,19 @@ class ConversationsRepositoryImpl(private val api: NcApi, private val coroutineA
     override suspend fun unbanActor(credentials: String, url: String): GenericOverall =
         coroutineApi.unbanActor(credentials, url)
 
-    override suspend fun markConversationAsRead(credentials: String, url: String, messageId: Int?): GenericOverall =
-        coroutineApi.setChatReadMarker(credentials, url, messageId)
+    override suspend fun removeAttendeeFromConversation(
+        credentials: String,
+        url: String,
+        attendeeId: Long
+    ): GenericOverall = coroutineApi.removeAttendeeFromConversation(credentials, url, attendeeId)
+
+    override suspend fun markConversationAsRead(credentials: String, url: String, messageId: Int?): GenericOverall {
+        val response = coroutineApi.setChatReadMarker(credentials, url, messageId)
+        if (!response.isSuccessful) {
+            throw HttpException(response)
+        }
+        return response.body()!!
+    }
 
     override suspend fun markConversationAsUnread(credentials: String, url: String): GenericOverall =
         coroutineApi.markRoomAsUnread(credentials, url)

@@ -33,6 +33,10 @@ data class ChatToolbarState(
     val showVideoCall: Boolean = false,
     val searchQuery: String = "",
     val overflowItems: List<MenuItemData> = emptyList(),
+    /** Whether the overflow menu has a section with the [recentThreads] and a link to all threads. */
+    val showRecentThreads: Boolean = false,
+    /** Recently active threads, shown in their own section below [overflowItems]. */
+    val recentThreads: List<RecentThreadMenuItem> = emptyList(),
     /** Non-null in thread view; the drawable resource for the current notification level. */
     val threadNotificationIcon: Int? = null,
     val showEventMenu: Boolean = false,
@@ -40,5 +44,13 @@ data class ChatToolbarState(
     val titleClickable: Boolean = false,
     /** Whether the server capability SILENT_CALL is available (enables long-press on call buttons). */
     val supportsSilentCall: Boolean = false,
-    val isClassified: Boolean = false
+    val isClassified: Boolean = false,
+    /** Number of selected messages; the toolbar shows the selection actions instead of the conversation while > 0. */
+    val selectedCount: Int = 0,
+    /** Whether every selected message can be forwarded. */
+    val canForwardSelection: Boolean = false,
+    /** Whether every selected message can be deleted. */
+    val canDeleteSelection: Boolean = false
 )
+
+data class RecentThreadMenuItem(val threadId: Long, val title: String, val subtitle: String)

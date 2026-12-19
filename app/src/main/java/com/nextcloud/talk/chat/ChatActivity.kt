@@ -21,8 +21,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.AssetFileDescriptor
-import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -32,25 +30,48 @@ import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.text.TextUtils
 import android.util.Log
-import android.view.View
 import android.view.ViewConfiguration
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.PopupWindow
-import android.widget.TextView
+import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -59,43 +80,48 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.content.PermissionChecker
 import androidx.core.content.PermissionChecker.PERMISSION_GRANTED
 import androidx.core.net.toUri
 import androidx.core.os.bundleOf
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.emoji2.text.EmojiCompat
 import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.commit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.work.Data
 import androidx.work.OneTimeWorkRequest
-import com.nextcloud.talk.dagger.modules.assistedViewModels
-import com.nextcloud.talk.utils.setExpeditedIfSupported
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import autodagger.AutoInjector
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.common.ui.color.ColorUtil
 import com.nextcloud.talk.BuildConfig
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.BaseActivity
 import com.nextcloud.talk.activities.CallActivity
 import com.nextcloud.talk.adapters.messages.CallStartedMessageInterface
-import com.nextcloud.talk.api.NcApi
 import com.nextcloud.talk.api.NcApiCoroutines
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.attachmentpreview.FileAttachmentPreviewFragment
@@ -110,27 +136,43 @@ import com.nextcloud.talk.chat.audio.openMessageIntent
 import com.nextcloud.talk.chat.audio.toChatAudioTrack
 import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.chat.data.model.FileParameters
+import com.nextcloud.talk.chat.ui.BlurredBackdrop
 import com.nextcloud.talk.chat.ui.ChatEmptyState
 import com.nextcloud.talk.chat.ui.ChatEmptyStateType
 import com.nextcloud.talk.chat.ui.ChatToolbar
 import com.nextcloud.talk.chat.ui.ChatToolbarAvatarType
 import com.nextcloud.talk.chat.ui.ChatToolbarCallbacks
 import com.nextcloud.talk.chat.ui.ChatToolbarState
-import com.nextcloud.talk.chat.ui.MessageActionsBottomSheet
+import com.nextcloud.talk.chat.ui.EventScheduleMenu
+import com.nextcloud.talk.chat.ui.MessageActionsCallbacks
+import com.nextcloud.talk.chat.ui.MessageActionsContextMenu
+import com.nextcloud.talk.chat.ui.MessageActionsState
 import com.nextcloud.talk.chat.ui.ProfileModalBottomSheet
+import com.nextcloud.talk.chat.ui.RecentThreadMenuItem
 import com.nextcloud.talk.chat.ui.ShowReactionsModalBottomSheet
-import com.nextcloud.talk.chat.ui.TempMessageActionsBottomSheet
+import com.nextcloud.talk.chat.ui.MessageBoundsRegistry
+import com.nextcloud.talk.chat.ui.MessageContextMenu
+import com.nextcloud.talk.chat.ui.MessageContextMenuTracker
 import com.nextcloud.talk.chat.ui.TypingIndicatorBanner
+import com.nextcloud.talk.chat.ui.TypingIndicatorFloatingControlsLift
+import com.nextcloud.talk.chat.ui.backdropSource
 import com.nextcloud.talk.chat.ui.buildMessageActionsState
+import com.nextcloud.talk.chat.ui.messageContextMenuTracking
+import com.nextcloud.talk.chat.ui.rememberBackdropState
+import com.nextcloud.talk.chat.ui.tempMessageMenuEntries
 import com.nextcloud.talk.chat.viewmodels.ChatViewModel
 import com.nextcloud.talk.chat.viewmodels.MessageInputViewModel
+import com.nextcloud.talk.chat.viewmodels.SelectionLimit
+import com.nextcloud.talk.chat.viewmodels.forwardTextsOrNull
+import com.nextcloud.talk.chat.viewmodels.forwardedTextOrNull
+import com.nextcloud.talk.chat.viewmodels.loadSelected
 import com.nextcloud.talk.conversationinfo.ConversationInfoActivity
 import com.nextcloud.talk.conversationinfo.viewmodel.ConversationInfoViewModel
 import com.nextcloud.talk.conversationlist.ConversationsListActivity
+import com.nextcloud.talk.dagger.modules.assistedViewModels
 import com.nextcloud.talk.data.database.model.SendStatus
 import com.nextcloud.talk.data.network.NetworkMonitor
 import com.nextcloud.talk.data.user.model.User
-import com.nextcloud.talk.databinding.ActivityChatBinding
 import com.nextcloud.talk.events.UserMentionClickEvent
 import com.nextcloud.talk.events.WebSocketCommunicationEvent
 import com.nextcloud.talk.jobs.DeleteConversationWorker
@@ -146,7 +188,6 @@ import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.models.json.participants.ParticipantDto
-import com.nextcloud.talk.models.json.signaling.settings.SignalingSettingsOverall
 import com.nextcloud.talk.models.json.threads.ThreadInfoDto
 import com.nextcloud.talk.polls.ui.PollCreateDialogFragment
 import com.nextcloud.talk.polls.ui.PollMainDialogFragment
@@ -155,6 +196,7 @@ import com.nextcloud.talk.shareditems.activities.SharedItemsActivity
 import com.nextcloud.talk.signaling.SignalingMessageReceiver
 import com.nextcloud.talk.signaling.SignalingMessageSender
 import com.nextcloud.talk.threadsoverview.ThreadsOverviewActivity
+import com.nextcloud.talk.threadsoverview.messagePreview
 import com.nextcloud.talk.translate.ui.TranslateActivity
 import com.nextcloud.talk.ui.ConversationDeleteNoticeView
 import com.nextcloud.talk.ui.ConversationDeleteNoticeViewData
@@ -163,16 +205,21 @@ import com.nextcloud.talk.ui.OutOfOfficeViewData
 import com.nextcloud.talk.ui.PinnedMessageView
 import com.nextcloud.talk.ui.PlaybackSpeed
 import com.nextcloud.talk.ui.UpcomingEventView
+import com.nextcloud.talk.ui.chat.ChatAudioPlayerCallbacks
 import com.nextcloud.talk.ui.chat.ChatAudioPlayerHost
 import com.nextcloud.talk.ui.chat.ChatAudioUi
 import com.nextcloud.talk.ui.chat.ChatMessageCallbacks
+import com.nextcloud.talk.ui.chat.ChatMessageContext
+import com.nextcloud.talk.ui.chat.ChatMessageView
 import com.nextcloud.talk.ui.chat.ChatView
 import com.nextcloud.talk.ui.chat.ChatViewCallbacks
 import com.nextcloud.talk.ui.chat.ChatViewState
 import com.nextcloud.talk.ui.chat.LocalChatAudioUi
 import com.nextcloud.talk.ui.chat.LocalUploadProgressProvider
 import com.nextcloud.talk.ui.chat.LocalUploadedLocalPreviewProvider
+import com.nextcloud.talk.ui.chat.MediaGroupMessage
 import com.nextcloud.talk.ui.chat.chatAudioPlayerCallbacks
+import com.nextcloud.talk.ui.chat.isPartlyAboveBottomOverlay
 import com.nextcloud.talk.ui.dialog.DateTimeCompose
 import com.nextcloud.talk.ui.dialog.GetPinnedOptionsDialog
 import com.nextcloud.talk.ui.dialog.SaveToStorageDialogFragment
@@ -186,11 +233,11 @@ import com.nextcloud.talk.utils.CapabilitiesUtil.retentionOfClassifiedRoom
 import com.nextcloud.talk.utils.CapabilitiesUtil.retentionOfEventRooms
 import com.nextcloud.talk.utils.CapabilitiesUtil.retentionOfInstantMeetingRoom
 import com.nextcloud.talk.utils.CapabilitiesUtil.retentionOfSIPRoom
-import com.nextcloud.talk.utils.ContactUtils
 import com.nextcloud.talk.utils.ConversationUtils
 import com.nextcloud.talk.utils.ConversationUtils.checkIfVoiceRoom
 import com.nextcloud.talk.utils.DateConstants
 import com.nextcloud.talk.utils.DateUtils
+import com.nextcloud.talk.utils.DeepLinkHandler
 import com.nextcloud.talk.utils.DisplayUtils
 import com.nextcloud.talk.utils.FileUtils
 import com.nextcloud.talk.utils.FileViewerUtils
@@ -215,24 +262,20 @@ import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_SWITCH_TO_ROOM
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_THREAD_ID
 import com.nextcloud.talk.utils.keepContentOutOfDisplayCutout
 import com.nextcloud.talk.utils.permissions.PlatformPermissionUtil
-import com.nextcloud.talk.utils.rx.DisposableSet
+import com.nextcloud.talk.utils.setExpeditedIfSupported
 import com.nextcloud.talk.utils.singletons.ApplicationWideCurrentRoomHolder
 import com.nextcloud.talk.webrtc.Globals
 import com.nextcloud.talk.webrtc.WebSocketConnectionHelper
 import com.nextcloud.talk.webrtc.WebSocketInstance
-import com.otaliastudios.autocomplete.Autocomplete
-import io.reactivex.Observer
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.disposables.Disposable
-import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -240,6 +283,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.io.File
@@ -255,6 +300,7 @@ import java.util.UUID
 import java.util.concurrent.ExecutionException
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Suppress("TooManyFunctions", "LargeClass", "LongMethod")
 @AutoInjector(NextcloudTalkApplication::class)
@@ -263,11 +309,6 @@ class ChatActivity :
     CallStartedMessageInterface {
 
     var active = false
-
-    private lateinit var binding: ActivityChatBinding
-
-    @Inject
-    lateinit var ncApi: NcApi
 
     @Inject
     lateinit var ncApiCoroutines: NcApiCoroutines
@@ -310,6 +351,10 @@ class ChatActivity :
         )
     }
 
+    private val voiceRecordingInterrupter = VoiceRecordingInterrupter(this) {
+        chatViewModel.interruptAudioRecording()
+    }
+
     lateinit var conversationInfoViewModel: ConversationInfoViewModel
     val messageInputViewModel: MessageInputViewModel by viewModels()
 
@@ -321,6 +366,30 @@ class ChatActivity :
     private val upcomingEventUiState =
         mutableStateOf<ChatViewModel.UpcomingEventUIState>(ChatViewModel.UpcomingEventUIState.None)
     private val overflowContainerHeightPx = mutableIntStateOf(0)
+    private val messageInputHeightPx = mutableIntStateOf(0)
+
+    /**
+     * How much of the message input, from its bottom, has the chat blurred behind it: from the middle of the input
+     * card down, so nothing shows sharp next to its lower rounded corners, and all of it during a call, so nothing
+     * shows sharp around the banner of the call above the card either.
+     */
+    private fun blurredInputHeightPx(hasCall: Boolean): Int =
+        if (hasCall) messageInputHeightPx.intValue else messageInputHeightPx.intValue / 2
+    private val snackbarHostState = SnackbarHostState()
+    private var dialogContent by mutableStateOf<(@Composable () -> Unit)?>(null)
+    private var isChatListVisible by mutableStateOf(false)
+    private var isEmptyStateVisible by mutableStateOf(false)
+    private var isTypingIndicatorVisible by mutableStateOf(true)
+    private var isMessageInputVisible by mutableStateOf(true)
+    private var isMessageInputLoaded by mutableStateOf(false)
+    private var isVoiceRecordingLockVisible by mutableStateOf(false)
+    private var voiceRecordingLockOffsetPx by mutableFloatStateOf(0f)
+    private var deleteNoticeRetentionDays by mutableStateOf<Int?>(null)
+    private var outOfOfficeState by mutableStateOf<ChatViewModel.OutOfOfficeUIState.Success?>(null)
+    private var isEventMenuVisible by mutableStateOf(false)
+    private var audioPlayerBarCallbacks: ChatAudioPlayerCallbacks? = null
+    private val messageContextMenuTracker = MessageContextMenuTracker()
+    private val messageBoundsRegistry = MessageBoundsRegistry()
 
     private lateinit var chatAudioPlayer: ChatAudioPlayer
     private val voiceMessageSpeed = MutableStateFlow(PlaybackSpeed.NORMAL)
@@ -367,11 +436,6 @@ class ChatActivity :
         }
     }
 
-    override val view: View
-        get() = binding.root
-
-    val disposables = DisposableSet()
-
     var sessionIdAfterRoomJoined: String? = null
 
     val roomToken: String by lazy {
@@ -390,7 +454,14 @@ class ChatActivity :
     }
 
     var openedViaNotification: Boolean = false
+
+    /** Whether going back closes the chat and returns to the screen that opened it, see [createGoToMessageIntent]. */
+    private var backReturnsToCaller = false
+
     var conversationThreadInfo: ThreadInfoDto? = null
+
+    // Reply count of the open thread from its cached messages, which follows the chat while it is open
+    private var cachedThreadReplies: Int? = null
     val conversationUser: User
         get() = chatViewModel.currentUser
     lateinit var spreedCapabilities: SpreedCapabilityDto
@@ -400,14 +471,10 @@ class ChatActivity :
     var currentConversation: ConversationModel? = null
     private var lastMessageClickTime = 0L
     private var lastMessageId = 0
-    var mentionAutocomplete: Autocomplete<*>? = null
-    var layoutManager: LinearLayoutManager? = null
     var pullChatMessagesPending = false
-    var startCallFromNotification: Boolean = false
     var startCallFromRoomSwitch: Boolean = false
 
     var voiceOnly: Boolean = true
-    var focusInput: Boolean = false
     private lateinit var path: String
 
     var myFirstMessage: CharSequence? = null
@@ -419,7 +486,9 @@ class ChatActivity :
     private var lastHandledHighlightNonce: Long? = null
     private var pendingHighlightedMessageId: Long? = null
     private var lastNoMoreResultsToastTime: Long = 0L
+    private var lastNoSearchResultsToastTime: Long = 0L
     private var pendingHighlightRetryJob: Job? = null
+    private var recentThreadsRefreshJob: Job? = null
     private var centerSelectedMessageJob: Job? = null
     private var chatListComposeScope: CoroutineScope? = null
     private var pendingScrollToNewestMessage: Boolean = false
@@ -432,7 +501,16 @@ class ChatActivity :
 
     private val filesToUpload: MutableList<String> = ArrayList()
     lateinit var sharedText: String
+    private var privateReplyQuote: Bundle? = null
+    private var forwardedTexts: List<String> = emptyList()
+    private var forwardSelectionJob: Job? = null
+    private var deleteSelectionJob: Job? = null
     private var sharedFilePaths: List<String> = emptyList()
+
+    // Whether the shared text and files of the intent were taken. A chat recreated after its process was killed gets
+    // the intent it was started with again, with the shared content, as changes to the intent aren't kept.
+    private var isSharedTextTaken = false
+    private var areSharedFilesTaken = false
 
     private val _participantPermissionsFlow = MutableStateFlow<ParticipantPermissions?>(null)
     val participantPermissionsFlow: StateFlow<ParticipantPermissions?> = _participantPermissionsFlow.asStateFlow()
@@ -446,26 +524,38 @@ class ChatActivity :
 
     private val onBackPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
+            if (chatViewModel.messageSelection.consumeBack()) {
+                return
+            }
+
+            // a picker in a hidden input, e.g. in the lobby, must not swallow the back press
+            if (isMessageInputVisible && isMessageInputLoaded && chatMessageInput.consumeBack()) {
+                return
+            }
+
             if (chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE) {
                 chatViewModel.exitSearchMode()
                 chatToolbarState = chatToolbarState.copy(isSearchMode = false, searchQuery = "")
                 return
             }
 
-            if (!openedViaNotification && isChatThread()) {
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-            } else {
-                val intent = Intent(this@ChatActivity, ConversationsListActivity::class.java)
-                intent.putExtra(KEY_INTERNAL_USER_ID, conversationUserId)
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                startActivity(intent)
-                finish()
-            }
+            navigateUp()
         }
     }
 
-    private lateinit var messageInputFragment: MessageInputFragment
+    private fun navigateUp() {
+        if (backReturnsToCaller || (!openedViaNotification && isChatThread())) {
+            onBackPressedCallback.isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+        } else {
+            startActivity(
+                ConversationsListActivity.createInPlaceAccountSwitchIntent(this, conversationUserId)
+            )
+            finish()
+        }
+    }
+
+    private lateinit var chatMessageInput: ChatMessageInput
 
     val typingParticipants = HashMap<String, TypingParticipant>()
 
@@ -499,38 +589,58 @@ class ChatActivity :
 
     private val conversationMessageListener = object : SignalingMessageReceiver.ConversationMessageListener {
         override fun onStartTyping(userId: String?, session: String?) {
+            if (session == null) {
+                return
+            }
             val userIdOrGuestSession = userId ?: session
 
-            if (isTypingStatusEnabled() && conversationUser.userId != userIdOrGuestSession) {
-                var displayName = webSocketInstance?.getDisplayNameForSession(session)
+            if (isTypingStatusEnabled() &&
+                conversationUser.userId != userIdOrGuestSession &&
+                webSocketInstance?.isSessionInRoom(session, roomToken) == true
+            ) {
+                var displayName = webSocketInstance?.getDisplayNameForSession(session).orEmpty()
+                if (displayName == "") {
+                    displayName = context.resources?.getString(R.string.nc_guest)!!
+                }
 
-                if (displayName != null && !typingParticipants.contains(userIdOrGuestSession)) {
-                    if (displayName == "") {
-                        displayName = context.resources?.getString(R.string.nc_guest)!!
-                    }
-
-                    runOnUiThread {
-                        val typingParticipant = TypingParticipant(userIdOrGuestSession!!, displayName) {
-                            typingParticipants.remove(userIdOrGuestSession)
-                            updateTypingIndicator()
-                        }
-
-                        typingParticipants[userIdOrGuestSession] = typingParticipant
+                runOnUiThread {
+                    val typingParticipant = typingParticipants[userIdOrGuestSession]
+                    if (typingParticipant != null) {
+                        typingParticipant.addSession(session)
+                    } else {
+                        typingParticipants[userIdOrGuestSession] =
+                            TypingParticipant(userIdOrGuestSession, displayName, session) { participant ->
+                                typingParticipants.remove(userIdOrGuestSession, participant)
+                                updateTypingIndicator()
+                            }
                         updateTypingIndicator()
                     }
-                } else if (typingParticipants.contains(userIdOrGuestSession)) {
-                    typingParticipants[userIdOrGuestSession]?.restartTimer()
                 }
             }
         }
 
         override fun onStopTyping(userId: String?, session: String?) {
-            val userIdOrGuestSession = userId ?: session
+            if (session == null) {
+                return
+            }
 
-            if (isTypingStatusEnabled() && conversationUser.userId != userId) {
-                typingParticipants[userIdOrGuestSession]?.cancelTimer()
-                typingParticipants.remove(userIdOrGuestSession)
-                updateTypingIndicator()
+            if (isTypingStatusEnabled() &&
+                conversationUser.userId != userId &&
+                webSocketInstance?.isSessionInRoom(session, roomToken) == true
+            ) {
+                runOnUiThread {
+                    if (TypingParticipant.stopTyping(typingParticipants, userId ?: session, session)) {
+                        updateTypingIndicator()
+                    }
+                }
+            }
+        }
+
+        override fun onSessionsLeft(sessions: List<String>) {
+            runOnUiThread {
+                if (TypingParticipant.removeSessions(typingParticipants, sessions)) {
+                    updateTypingIndicator()
+                }
             }
         }
 
@@ -545,55 +655,35 @@ class ChatActivity :
         NextcloudTalkApplication.sharedApplication!!.componentApplication.inject(this)
         // Not loaded in a coroutine: initData() must have run before onResume() (activity and ChatViewModel),
         // and registerForActivityResult() must be called before the activity is started.
+        // before initialUser is set, as onDestroy() then cleans up the chat of that room token
+        if (intent.getStringExtra(KEY_ROOM_TOKEN)?.let(DeepLinkHandler::isValidToken) != true) {
+            Log.e(TAG, "Started without a valid room token")
+            finish()
+            return
+        }
         initialUser = setUpBoundUserOrFinish() ?: return
 
         chatAudioPlayer = ChatAudioPlayer(this, chatAudioStore, lifecycleScope)
         lifecycle.addObserver(chatAudioPlayer)
 
-        binding = ActivityChatBinding.inflate(layoutInflater)
-        setContentView(binding.root)
         keepContentOutOfDisplayCutout()
-
-        setupChatToolbarView()
-        setupChatEmptyStateView()
-        setupTypingIndicatorView()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            ViewCompat.setOnApplyWindowInsetsListener(binding.chatContainer) { view, insets ->
-                val systemBarInsets = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout()
-                )
-                val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
-
-                val isKeyboardVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
-                val bottomPadding = if (isKeyboardVisible) imeInsets.bottom else systemBarInsets.bottom
-
-                view.setPadding(
-                    systemBarInsets.left,
-                    systemBarInsets.top,
-                    systemBarInsets.right,
-                    bottomPadding
-                )
-                WindowInsetsCompat.CONSUMED
-            }
-        } else {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             colorizeStatusBar()
             colorizeNavigationBar()
         }
 
         conversationInfoViewModel = ViewModelProvider(this, viewModelFactory)[ConversationInfoViewModel::class.java]
 
-        setChatListContent()
-
-        setPinnedMessageContent()
-
         setAudioPlayerBarContent()
 
         setUpcomingEventContent()
 
-        binding.chatOverflowContainer.viewTreeObserver.addOnGlobalLayoutListener {
-            overflowContainerHeightPx.intValue = binding.chatOverflowContainer.height
+        setContent {
+            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
+                CompositionLocalProvider(LocalViewThemeUtils provides viewThemeUtils) {
+                    ChatScreen()
+                }
+            }
         }
 
         initialUser.userId?.let {
@@ -603,10 +693,21 @@ class ChatActivity :
                 .launchIn(lifecycleScope)
         }
         handleIntent(intent)
+        // A restored activity gets back the intent it was started with, extras included, even after the process was
+        // killed. The saved state says whether the quote of a private reply is still to be added to the draft.
+        if (savedInstanceState != null) {
+            privateReplyQuote = savedInstanceState.getBundle(KEY_PRIVATE_REPLY)
+        }
+        isSharedTextTaken = savedInstanceState?.getBoolean(KEY_SHARED_TEXT_TAKEN) == true
+        areSharedFilesTaken = savedInstanceState?.getBoolean(KEY_SHARED_FILES_TAKEN) == true
+        if (isSharedTextTaken) sharedText = ""
+        if (areSharedFilesTaken) sharedFilePaths = emptyList()
         chatViewModel.initData()
+        voiceRecordingInterrupter.register()
         if (sharedText.isNotEmpty()) {
             chatViewModel.messageDraft.messageText = sharedText
             chatViewModel.saveMessageDraft()
+            isSharedTextTaken = true
         }
 
         conversationThreadId?.let {
@@ -619,10 +720,15 @@ class ChatActivity :
             chatViewModel.getThread(conversationUser.getCredentials(), threadUrl)
         }
 
-        messageInputFragment = getMessageInputFragment()
+        chatMessageInput = ChatMessageInput(this, hasIntentDraft = sharedText.isNotEmpty())
         messageInputViewModel.setData(chatViewModel.getChatRepository())
+        messageInputViewModel.onTemporaryMessageAdded = chatViewModel::registerSendSequence
+        if (savedInstanceState == null) {
+            sendForwardedMessages()
+        }
 
         initObservers()
+        chatMessageInput.start()
 
         pendingTargetMessageId?.let { messageId ->
             lifecycleScope.launch {
@@ -648,6 +754,256 @@ class ChatActivity :
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
     }
 
+    /** Below API level 35 the status bar has its own color: the one of the toolbar, like in the screen above. */
+    override fun colorizeStatusBar() {
+        DisplayUtils.applyColorToStatusBar(this, viewThemeUtils.getColorScheme(this).surface.toArgb())
+    }
+
+    @Composable
+    private fun ChatScreen() {
+        val isEdgeToEdge = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .messageContextMenuTracking(messageContextMenuTracker)
+        ) {
+            // the status bar is drawn over the top inset: it gets the color of the toolbar below it
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .background(MaterialTheme.colorScheme.surface)
+            )
+            // While the context menu covers a message, TalkBack must only reach the menu, not the chat behind it.
+            val hiddenFromAccessibility = if (messageBoundsRegistry.coveredMessageId != null) {
+                Modifier.clearAndSetSemantics { }
+            } else {
+                Modifier
+            }
+            ChatScreenContent(isEdgeToEdge = isEdgeToEdge, modifier = hiddenFromAccessibility)
+            MessageContextMenuContent()
+        }
+    }
+
+    @Composable
+    private fun ChatScreenContent(isEdgeToEdge: Boolean, modifier: Modifier = Modifier) {
+        val bannerMargin = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp)
+        // the chat scrolls on behind the message input and the navigation bar, the input keeps clear of the bottom
+        // insets itself
+        val bottomInsets = if (isEdgeToEdge) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+        } else {
+            WindowInsets(0)
+        }
+        val density = LocalDensity.current
+        // read while laying out, so the chat follows e.g. the keyboard in the same frame as the input does
+        val bottomOverlayHeightPx = remember(bottomInsets, density) {
+            { messageInputHeightPx.intValue + bottomInsets.getBottom(density) }
+        }
+        val backdropState = rememberBackdropState()
+        val hasCall by chatViewModel.hasCall.collectAsStateWithLifecycle(false)
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .then(
+                    if (isEdgeToEdge) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box {
+                    ChatToolbarContent()
+                    ConversationEventMenu()
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    if (isEmptyStateVisible) {
+                        Box(modifier = Modifier.offset { IntOffset(0, -bottomOverlayHeightPx() / 2) }) {
+                            chatEmptyStateType.value?.let { ChatEmptyState(it) }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .backdropSource(backdropState)
+                    ) {
+                        ChatListContent(bottomOverlayHeightPx)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { overflowContainerHeightPx.intValue = it.height }
+                    ) {
+                        AudioPlayerBarContent()
+                        UpcomingEventContent(modifier = bannerMargin)
+                        PinnedMessageContent(modifier = Modifier.padding(4.dp))
+                        OutOfOfficeContent(modifier = bannerMargin)
+                    }
+                    if (isTypingIndicatorVisible) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .offset { IntOffset(0, -bottomOverlayHeightPx()) }
+                        ) {
+                            TypingIndicatorBanner(names = typingParticipantNames)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            // taps next to the input must not reach the messages hidden behind it
+                            .pointerInput(Unit) {}
+                    ) {
+                        BlurredBackdrop(
+                            state = backdropState,
+                            background = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .layout { measurable, constraints ->
+                                    val height = blurredInputHeightPx(hasCall) + bottomInsets.getBottom(this)
+                                    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                }
+                        )
+                        Box(
+                            modifier = Modifier
+                                .windowInsetsPadding(bottomInsets)
+                                .onSizeChanged { messageInputHeightPx.intValue = it.height }
+                        ) {
+                            if (isMessageInputVisible && isMessageInputLoaded) {
+                                chatMessageInput.Content()
+                            }
+                        }
+                    }
+                    if (isVoiceRecordingLockVisible) {
+                        VoiceRecordingLock(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp)
+                                .offset {
+                                    IntOffset(0, voiceRecordingLockOffsetPx.roundToInt() - bottomOverlayHeightPx())
+                                }
+                        )
+                    }
+                    ConversationDeleteNoticeContent(modifier = bannerMargin)
+                }
+            }
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(bottomInsets)
+            ) { data ->
+                val onClick = (data.visuals as? ChatSnackbarVisuals)?.isClickable == true
+                Snackbar(
+                    snackbarData = data,
+                    modifier = if (onClick) Modifier.clickable { data.performAction() } else Modifier
+                )
+            }
+            dialogContent?.invoke()
+        }
+    }
+
+    @Composable
+    private fun OutOfOfficeContent(modifier: Modifier = Modifier) {
+        val state = outOfOfficeState ?: return
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+        ) {
+            Box(modifier = modifier) {
+                OutOfOfficeView(
+                    data = OutOfOfficeViewData(
+                        userAbsence = state.userAbsence,
+                        displayName = currentConversation?.displayName.orEmpty(),
+                        baseUrl = conversationUser.baseUrl
+                    ),
+                    viewThemeUtils = viewThemeUtils,
+                    onReplacementClick = {
+                        joinOneToOneConversation(state.userAbsence.replacementUserId!!)
+                    }
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun VoiceRecordingLock(modifier: Modifier = Modifier) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shadowElevation = 6.dp,
+            modifier = modifier.size(48.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_lock_open_grey600_24dp),
+                    contentDescription = stringResource(R.string.continuous_voice_message_recording)
+                )
+            }
+        }
+    }
+
+    /** Shown until [showSnackbar] dismisses it after its own duration. */
+    private class ChatSnackbarVisuals(override val message: String, val isClickable: Boolean) : SnackbarVisuals {
+        override val duration: SnackbarDuration = SnackbarDuration.Indefinite
+        override val actionLabel: String? = null
+        override val withDismissAction: Boolean = false
+    }
+
+    private var snackbarJob: Job? = null
+
+    /**
+     * Shows [message] in place of the snackbar shown before, for 1.5 seconds if [duration] is short and 2.75 seconds
+     * otherwise, so it doesn't cover the message input for long. [onClick] runs when it is tapped.
+     */
+    fun showSnackbar(
+        message: String,
+        duration: SnackbarDuration = SnackbarDuration.Long,
+        onClick: (() -> Unit)? = null
+    ) {
+        snackbarJob?.cancel()
+        snackbarJob = lifecycleScope.launch {
+            val result = withTimeoutOrNull(snackbarTimeoutMillis(duration, isClickable = onClick != null)) {
+                snackbarHostState.showSnackbar(ChatSnackbarVisuals(message, isClickable = onClick != null))
+            }
+            if (result == SnackbarResult.ActionPerformed) {
+                onClick?.invoke()
+            }
+        }
+    }
+
+    /** The time a snackbar of [duration] is shown, longer if the accessibility settings ask for it. */
+    private fun snackbarTimeoutMillis(duration: SnackbarDuration, isClickable: Boolean): Long {
+        val millis = if (duration == SnackbarDuration.Short) SNACKBAR_SHORT_MILLIS else SNACKBAR_LONG_MILLIS
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return millis.toLong()
+        val flags = AccessibilityManager.FLAG_CONTENT_TEXT or
+            if (isClickable) AccessibilityManager.FLAG_CONTENT_CONTROLS else 0
+        return getSystemService(AccessibilityManager::class.java).getRecommendedTimeoutMillis(millis, flags).toLong()
+    }
+
+    fun showSnackbar(@StringRes message: Int, duration: SnackbarDuration = SnackbarDuration.Long) {
+        showSnackbar(getString(message), duration)
+    }
+
+    /** Shows a dialog that dismisses itself; it replaces the one shown before. */
+    private fun showDialog(content: @Composable () -> Unit) {
+        dialogContent = content
+    }
+
     private fun setUpcomingEventContent() {
         chatViewModel.upcomingEventViewState.observe(this) { state ->
             if (state is ChatViewModel.UpcomingEventUIState.Error) {
@@ -655,50 +1011,45 @@ class ChatActivity :
             }
             upcomingEventUiState.value = state
         }
-        binding.upcomingEventComposeView.setContent {
-            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                val uiState = upcomingEventUiState.value
-                val successState = uiState as? ChatViewModel.UpcomingEventUIState.Success
-                val event = successState?.event
-                val hiddenEventKey = event?.let { "${it.uri}${it.start}${it.summary}" }
-                if (event != null && hiddenEventKey != chatViewModel.hiddenUpcomingEvent) {
-                    UpcomingEventView(
-                        event = event,
-                        viewThemeUtils = viewThemeUtils,
-                        onDismiss = {
-                            upcomingEventUiState.value = ChatViewModel.UpcomingEventUIState.None
-                            chatViewModel.saveHiddenUpcomingEvent(hiddenEventKey!!)
-                            Snackbar.make(binding.root, R.string.nc_upcoming_event_dismissed, Snackbar.LENGTH_LONG)
-                                .show()
-                        }
-                    )
-                }
+    }
+
+    @Composable
+    private fun UpcomingEventContent(modifier: Modifier = Modifier) {
+        val uiState = upcomingEventUiState.value
+        val successState = uiState as? ChatViewModel.UpcomingEventUIState.Success
+        val event = successState?.event
+        val hiddenEventKey = event?.let { "${it.uri}${it.start}${it.summary}" }
+        if (event != null && hiddenEventKey != chatViewModel.hiddenUpcomingEvent) {
+            Box(modifier = modifier) {
+                UpcomingEventView(
+                    event = event,
+                    viewThemeUtils = viewThemeUtils,
+                    onDismiss = {
+                        upcomingEventUiState.value = ChatViewModel.UpcomingEventUIState.None
+                        chatViewModel.saveHiddenUpcomingEvent(hiddenEventKey!!)
+                        showSnackbar(R.string.nc_upcoming_event_dismissed)
+                    }
+                )
             }
         }
     }
 
-    private fun setPinnedMessageContent() {
-        binding.pinnedMessageComposeView.setContent {
-            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                CompositionLocalProvider(LocalViewThemeUtils provides viewThemeUtils) {
-                    val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
-                    val pinnedMessage = uiState.pinnedMessage
-                    binding.pinnedMessageContainer.visibility = if (pinnedMessage != null) View.VISIBLE else View.GONE
-                    if (pinnedMessage != null) {
-                        PinnedMessageView(
-                            message = pinnedMessage,
-                            user = conversationUser,
-                            viewThemeUtils = viewThemeUtils,
-                            currentConversation = uiState.conversation,
-                            scrollToMessageWithIdWithOffset = { messageId ->
-                                chatViewModel.jumpToQuotedMessage(messageId.toLong())
-                            },
-                            hidePinnedMessage = ::hidePinnedMessage,
-                            unPinMessage = ::unPinMessage
-                        )
-                    }
-                }
-            }
+    @Composable
+    private fun PinnedMessageContent(modifier: Modifier = Modifier) {
+        val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
+        val pinnedMessage = uiState.pinnedMessage ?: return
+        Box(modifier = modifier) {
+            PinnedMessageView(
+                message = pinnedMessage,
+                user = conversationUser,
+                viewThemeUtils = viewThemeUtils,
+                currentConversation = uiState.conversation,
+                scrollToMessageWithIdWithOffset = { messageId ->
+                    chatViewModel.jumpToQuotedMessage(messageId.toLong())
+                },
+                hidePinnedMessage = ::hidePinnedMessage,
+                unPinMessage = ::unPinMessage
+            )
         }
     }
 
@@ -756,7 +1107,9 @@ class ChatActivity :
     private suspend fun centerItemInViewportIfVisible(listState: LazyListState, index: Int) {
         val layoutInfo = listState.layoutInfo
         val target = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-        val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+        // the list is reversed: its leading padding lies under the message input at the bottom
+        val viewportCenter =
+            (layoutInfo.viewportStartOffset + layoutInfo.beforeContentPadding + layoutInfo.viewportEndOffset) / 2f
         val itemCenter = target.offset + (target.size / 2f)
         val distanceToCenter = itemCenter - viewportCenter
 
@@ -816,221 +1169,281 @@ class ChatActivity :
         }
     }
 
-    private fun setChatListContent() {
-        binding.messagesListViewCompose.setContent {
-            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
-                val chatMode by chatViewModel.chatMode.collectAsStateWithLifecycle()
-                val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
-                currentConversation = uiState.conversation
+    @Suppress("CyclomaticComplexMethod")
+    @Composable
+    private fun ChatListContent(bottomOverlayHeightPx: () -> Int) {
+        val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
+        val chatMode by chatViewModel.chatMode.collectAsStateWithLifecycle()
+        val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
+        currentConversation = uiState.conversation
 
-                LaunchedEffect(uiState.isInLobby, uiState.conversation?.lobbyTimer, uiState.conversation?.description) {
-                    if (uiState.isInLobby) {
-                        binding.messagesListViewCompose.visibility = View.GONE
-                        showLobbyView()
-                    } else {
-                        binding.messagesListViewCompose.visibility = View.VISIBLE
-                        binding.chatEmptyStateComposeView.visibility = View.GONE
-                        binding.typingIndicatorComposeView.visibility = View.VISIBLE
-                        chatEmptyStateType.value = null
-                        if (participantPermissions != null) {
-                            checkShowMessageInputView()
-                        }
-                    }
-                }
-
-                val listState = rememberLazyListState()
-                val composeScope = rememberCoroutineScope()
-                SideEffect {
-                    chatListState = listState
-                    chatListComposeScope = composeScope
-                    if (pendingScrollToNewestMessage) {
-                        requestScrollToNewestMessage()
-                    }
-                }
-
-                SideEffect { chatListState = listState }
-
-                val uploadProgressMap by chatViewModel.uploadProgressMap.collectAsStateWithLifecycle()
-                val uploadedLocalPreviewMap by chatViewModel.uploadedLocalPreviewMap.collectAsStateWithLifecycle()
-
-                CompositionLocalProvider(
-                    LocalViewThemeUtils provides viewThemeUtils,
-                    LocalMessageUtils provides messageUtils,
-                    LocalOpenGraphFetcher provides { url -> chatViewModel.fetchOpenGraph(url) },
-                    LocalUploadProgressProvider provides { refId -> uploadProgressMap[refId] },
-                    LocalUploadedLocalPreviewProvider provides { refId -> uploadedLocalPreviewMap[refId] },
-                    LocalChatAudioUi provides chatAudioUi
-                ) {
-                    val isOneToOneConversation = uiState.isOneToOneConversation
-
-                    // list of the file ids of messages being downloaded
-                    val downloadingFileState = remember { mutableStateOf(listOf<String>()) }
-
-                    // openWhenDownloaded is a derived boolean state of the visible chat message list on the condition
-                    // that if any of the messages that are present contain a fileId that is within downloadingFileState
-                    val openWhenDownloadState = remember { mutableStateOf(false) }
-
-                    val visibleIds = listState.visibleItemsWithThreshold()
-                    LaunchedEffect(visibleIds, downloadingFileState.value) {
-                        openWhenDownloadState.value = (downloadingFileState.value.intersect(visibleIds).isNotEmpty())
-                    }
-
-                    val overflowHeightDp = with(LocalDensity.current) {
-                        overflowContainerHeightPx.intValue.toDp()
-                    }
-                    ChatView(
-                        state = ChatViewState(
-                            chatItems = uiState.items,
-                            isOneToOneConversation = isOneToOneConversation,
-                            conversationThreadId = conversationThreadId,
-                            chatMode = chatMode,
-                            highlightedMessageId = uiState.highlightedMessageId,
-                            highlightedSearchTerm = uiState.highlightedSearchTerm,
-                            markedAsUnreadByUser = uiState.markedAsUnreadByUser,
-                            hasChatPermission = participantPermissions?.hasChatPermission() == true,
-                            downloadingFileState = downloadingFileState.value,
-                            stickyHeaderTopOffset = overflowHeightDp
-                        ),
-                        callbacks = ChatViewCallbacks(
-                            onLoadMore = { messageId, direction -> loadMoreMessages(messageId, direction) },
-                            onJumpToBottom = { chatViewModel.switchToDefaultMode() },
-                            advanceLocalLastReadMessageIfNeeded = { advanceLocalLastReadMessageIfNeeded(it) },
-                            updateRemoteLastReadMessageIfNeeded = { updateRemoteLastReadMessageIfNeeded() },
-                            onLoadQuotedMessageClick = { messageId -> onLoadQuotedMessage(messageId) },
-                            messageCallbacks = ChatMessageCallbacks(
-                                onLongClick = { openMessageActionsDialog(it) },
-                                onSwipeReply = { handleSwipeToReply(it) },
-                                onFileClick = { downloadAndOpenFile(it, openWhenDownloadState, downloadingFileState) },
-                                onPollClick = { pollId, pollName -> openPollDialog(pollId, pollName) },
-                                onVoicePlayPauseClick = { onAudioMessageClick(it) },
-                                onVoiceSeek = { messageId, progress -> onAudioMessageSeek(messageId, progress) },
-                                onVoiceSpeedClick = { onVoiceMessageSpeedClick() },
-                                onReactionClick = { messageId, emoji -> handleReactionClick(messageId, emoji) },
-                                onReactionLongClick = { messageId -> openReactionsDialog(messageId) },
-                                onOpenThreadClick = { messageId -> openThread(messageId.toLong()) },
-                                onSystemMessageExpandClick = { messageId ->
-                                    chatViewModel.toggleSystemMessageCollapse(messageId)
-                                },
-                                onAvatarClick = { messageId -> chatViewModel.showProfileSheet(messageId.toLong()) },
-                                onCancelUpload = { referenceId -> chatViewModel.cancelUpload(referenceId) }
-                            )
-                        ),
-                        listState = listState
-                    )
-                }
-
-                val reactionsSheetMessageId by chatViewModel.reactionsSheetMessageId.collectAsStateWithLifecycle()
-                val reactionsSheetMessage by produceState<ChatMessage?>(null, reactionsSheetMessageId) {
-                    value = reactionsSheetMessageId?.let { id -> chatViewModel.getMessageById(id).first() }
-                }
-                reactionsSheetMessage?.let { msg ->
-                    ShowReactionsModalBottomSheet(
-                        chatMessage = msg,
-                        user = conversationUser,
-                        roomToken = roomToken,
-                        hasReactPermission = participantPermissions?.hasReactPermission() == true,
-                        ncApiCoroutines = ncApiCoroutines,
-                        onDeleteReaction = { emoji -> chatViewModel.deleteReaction(roomToken, msg, emoji) },
-                        onDismiss = { chatViewModel.dismissReactionsSheet() }
-                    )
-                }
-
-                val profileSheetMessageId by chatViewModel.profileSheetMessageId.collectAsStateWithLifecycle()
-                val profileSheetMessage by produceState<ChatMessage?>(null, profileSheetMessageId) {
-                    value = profileSheetMessageId?.let { id -> chatViewModel.getMessageById(id).first() }
-                }
-                profileSheetMessage
-                    ?.takeIf { it.actorType.equals("users") }
-                    ?.let { msg ->
-                        val actorId = msg.actorId ?: return@let
-                        ProfileModalBottomSheet(
-                            actorId = actorId,
-                            user = conversationUser,
-                            ncApiCoroutines = ncApiCoroutines,
-                            onTalkTo = { actorId -> startDirectChat(actorId) },
-                            onDismiss = { chatViewModel.dismissProfileSheet() }
-                        )
-                    }
-
-                val messageActionsMessageId by chatViewModel.messageActionsMessageId.collectAsStateWithLifecycle()
-                val messageActionsMessage by produceState<ChatMessage?>(null, messageActionsMessageId) {
-                    value = messageActionsMessageId?.let { id -> chatViewModel.getMessageById(id).first() }
-                }
-                val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle()
-                messageActionsMessage?.let { msg ->
-                    if (msg.isTemporary) {
-                        val sendingFailed = msg.sendStatus == SendStatus.FAILED
-                        TempMessageActionsBottomSheet(
-                            showResend = sendingFailed && isOnline,
-                            showEdit = sendingFailed || !isOnline,
-                            showDelete = sendingFailed || !isOnline,
-                            onResend = {
-                                chatViewModel.resendMessage(msg)
-                            },
-                            onEdit = { messageInputViewModel.edit(msg) },
-                            onDelete = { chatViewModel.deleteTempMessage(msg) },
-                            onCopy = { copyMessage(msg) },
-                            onDismiss = { chatViewModel.dismissMessageActions() }
-                        )
-                    } else {
-                        MessageActionsBottomSheet(
-                            actionsState = buildMessageActionsState(
-                                message = msg,
-                                user = conversationUser,
-                                conversation = currentConversation,
-                                hasChatPermission = participantPermissions?.hasChatPermission() == true,
-                                hasReactPermission = participantPermissions?.hasReactPermission() == true,
-                                spreedCapabilities = spreedCapabilities,
-                                isOnline = isOnline,
-                                dateUtils = dateUtils,
-                                conversationThreadId = conversationThreadId
-                            ),
-                            onEmojiClick = { emoji ->
-                                if (msg.reactionsSelf?.contains(emoji) == true) {
-                                    chatViewModel.deleteReaction(roomToken, msg, emoji)
-                                } else {
-                                    chatViewModel.addReaction(roomToken, msg, emoji)
-                                }
-                            },
-                            onReply = {
-                                if (msg.isThread && conversationThreadId == null) {
-                                    openThread(msg)
-                                } else {
-                                    messageInputViewModel.reply(msg)
-                                }
-                            },
-                            onReplyPrivately = { replyPrivately(msg) },
-                            onOpenThread = { msg.threadId?.let { openThread(it) } },
-                            onForward = { forwardMessage(msg) },
-                            onEdit = { messageInputViewModel.edit(msg) },
-                            onCopy = { copyMessage(msg) },
-                            onCopyMessageLink = { copyMessageLink(msg) },
-                            onMarkAsUnread = { markAsUnread(msg) },
-                            onRemind = { remindMeLater(msg) },
-                            onPin = { pinMessage(msg) },
-                            onUnpin = { unPinMessage(msg) },
-                            onTranslate = { translateMessage(msg) },
-                            onShareToNote = { shareToNotes(msg) },
-                            onShare = {
-                                if (msg.getCalculateMessageType() ==
-                                    ChatMessage.MessageType.SINGLE_NC_ATTACHMENT_MESSAGE
-                                ) {
-                                    checkIfSharable(msg)
-                                } else {
-                                    msg.message?.let { shareMessageText(it) }
-                                }
-                            },
-                            onSave = { checkIfSaveable(msg) },
-                            onOpenInFiles = { openInFilesApp(msg) },
-                            onDelete = { deleteMessage(msg) },
-                            onDismiss = { chatViewModel.dismissMessageActions() }
-                        )
-                    }
+        LaunchedEffect(uiState.isInLobby, uiState.conversation?.lobbyTimer, uiState.conversation?.description) {
+            if (uiState.isInLobby) {
+                isChatListVisible = false
+                showLobbyView()
+            } else {
+                isChatListVisible = true
+                isEmptyStateVisible = false
+                isTypingIndicatorVisible = true
+                chatEmptyStateType.value = null
+                if (participantPermissions != null) {
+                    checkShowMessageInputView()
                 }
             }
         }
+
+        val listState = rememberLazyListState()
+        val composeScope = rememberCoroutineScope()
+        SideEffect {
+            chatListState = listState
+            chatListComposeScope = composeScope
+            if (pendingScrollToNewestMessage) {
+                requestScrollToNewestMessage()
+            }
+        }
+
+        SideEffect { chatListState = listState }
+
+        // not composed while hidden, e.g. in the lobby: its rows would mark the chat as read and load more
+        // messages. The list state stays here, so the scroll position is kept.
+        if (isChatListVisible) {
+            ChatMessageLocals {
+                val isOneToOneConversation = uiState.isOneToOneConversation
+
+                // list of the file ids of messages being downloaded
+                val downloadingFileState = remember { mutableStateOf(listOf<String>()) }
+
+                // openWhenDownloaded is a derived boolean state of the visible chat message list on the condition
+                // that if any of the messages that are present contain a fileId that is within downloadingFileState
+                val openWhenDownloadState = remember { mutableStateOf(false) }
+
+                val visibleIds = listState.visibleItemsWithThreshold()
+                LaunchedEffect(visibleIds, downloadingFileState.value) {
+                    openWhenDownloadState.value = (downloadingFileState.value.intersect(visibleIds).isNotEmpty())
+                }
+
+                val overflowHeightDp = with(LocalDensity.current) {
+                    overflowContainerHeightPx.intValue.toDp()
+                }
+                val selectedMessageIds by chatViewModel.messageSelection.ids.collectAsStateWithLifecycle()
+                ChatView(
+                    state = ChatViewState(
+                        chatItems = uiState.items,
+                        isOneToOneConversation = isOneToOneConversation,
+                        conversationThreadId = conversationThreadId,
+                        chatMode = chatMode,
+                        highlightedMessageId = uiState.highlightedMessageId,
+                        highlightedSearchTerm = uiState.highlightedSearchTerm,
+                        markedAsUnreadByUser = uiState.markedAsUnreadByUser,
+                        hasChatPermission = participantPermissions?.hasChatPermission() == true,
+                        downloadingFileState = downloadingFileState.value,
+                        stickyHeaderTopOffset = overflowHeightDp,
+                        selectedMessageIds = selectedMessageIds,
+                        floatingControlsLift = if (isTypingIndicatorVisible && typingParticipantNames.isNotEmpty()) {
+                            TypingIndicatorFloatingControlsLift
+                        } else {
+                            0.dp
+                        },
+                        contextMenuMessageId = messageBoundsRegistry.coveredMessageId
+                    ),
+                    callbacks = ChatViewCallbacks(
+                        onLoadMore = { messageId, direction -> loadMoreMessages(messageId, direction) },
+                        onJumpToBottom = { chatViewModel.switchToDefaultMode() },
+                        onNewestMessageSeen = { chatViewModel.onNewestMessageSeen(it) },
+                        onLoadQuotedMessageClick = { messageId -> onLoadQuotedMessage(messageId) },
+                        messageCallbacks = ChatMessageCallbacks(
+                            onLongClick = { openMessageActionsDialog(it) },
+                            onSelectionToggle = { toggleMessageSelection(it) },
+                            onSwipeReply = { handleSwipeToReply(it) },
+                            onFileClick = { downloadAndOpenFile(it, openWhenDownloadState, downloadingFileState) },
+                            onPollClick = { pollId, pollName -> openPollDialog(pollId, pollName) },
+                            onVoicePlayPauseClick = { onAudioMessageClick(it) },
+                            onVoiceSeek = { messageId, progress -> onAudioMessageSeek(messageId, progress) },
+                            onVoiceSpeedClick = { onVoiceMessageSpeedClick() },
+                            onReactionClick = { messageId, emoji -> handleReactionClick(messageId, emoji) },
+                            onReactionLongClick = { messageId -> openReactionsDialog(messageId) },
+                            onOpenThreadClick = { messageId -> openThread(messageId.toLong()) },
+                            onSystemMessageExpandClick = { messageId ->
+                                chatViewModel.toggleSystemMessageCollapse(messageId)
+                            },
+                            onAvatarClick = { messageId -> chatViewModel.showProfileSheet(messageId.toLong()) },
+                            onCancelUpload = { referenceId -> chatViewModel.cancelUpload(referenceId) }
+                        )
+                    ),
+                    listState = listState,
+                    bottomOverlayHeightPx = bottomOverlayHeightPx,
+                    messageBounds = messageBoundsRegistry
+                )
+            }
+        }
+
+        val reactionsSheetState by chatViewModel.reactionsSheetState.collectAsStateWithLifecycle()
+        reactionsSheetState?.let { state ->
+            ShowReactionsModalBottomSheet(
+                state = state,
+                baseUrl = conversationUser.baseUrl,
+                credentials = credentials,
+                canRemoveOwnReactions = participantPermissions?.hasReactPermission() == true,
+                onRemoveReaction = { emoji -> chatViewModel.deleteReaction(roomToken, state.message, emoji) },
+                onRetry = { chatViewModel.retryLoadingReactions() },
+                onDismiss = { chatViewModel.dismissReactionsSheet() }
+            )
+        }
+
+        val profileSheetMessageId by chatViewModel.profileSheetMessageId.collectAsStateWithLifecycle()
+        val profileSheetMessage by produceState<ChatMessage?>(null, profileSheetMessageId) {
+            value = profileSheetMessageId?.let { id -> chatViewModel.getMessageById(id).first() }
+        }
+        profileSheetMessage
+            ?.takeIf { it.actorType.equals("users") }
+            ?.let { msg ->
+                val actorId = msg.actorId ?: return@let
+                ProfileModalBottomSheet(
+                    actorId = actorId,
+                    user = conversationUser,
+                    ncApiCoroutines = ncApiCoroutines,
+                    onTalkTo = { actorId -> startDirectChat(actorId) },
+                    onDismiss = { chatViewModel.dismissProfileSheet() }
+                )
+            }
     }
+
+    /** The composition locals the chat rows need, for the chat list and for the copy in the message context menu. */
+    @Composable
+    private fun ChatMessageLocals(content: @Composable () -> Unit) {
+        val uploadProgressMap by chatViewModel.uploadProgressMap.collectAsStateWithLifecycle()
+        val uploadedLocalPreviewMap by chatViewModel.uploadedLocalPreviewMap.collectAsStateWithLifecycle()
+        CompositionLocalProvider(
+            LocalViewThemeUtils provides viewThemeUtils,
+            LocalMessageUtils provides messageUtils,
+            LocalOpenGraphFetcher provides { url -> chatViewModel.fetchOpenGraph(url) },
+            LocalUploadProgressProvider provides { refId -> uploadProgressMap[refId] },
+            LocalUploadedLocalPreviewProvider provides { refId -> uploadedLocalPreviewMap[refId] },
+            LocalChatAudioUi provides chatAudioUi,
+            content = content
+        )
+    }
+
+    @Composable
+    private fun MessageContextMenuContent() {
+        val messageActionsMessageId by chatViewModel.messageActionsMessageId.collectAsStateWithLifecycle()
+        // Kept after the ViewModel let go of it, so that the menu can animate out.
+        var shownMessage by remember { mutableStateOf<ChatMessage?>(null) }
+        LaunchedEffect(messageActionsMessageId) {
+            messageActionsMessageId?.let { id -> shownMessage = chatViewModel.getMessageById(id).first() }
+        }
+        val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
+        val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
+        val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle()
+        val msg = shownMessage ?: return
+        val messageId = msg.jsonMessageId
+        val isOpen = messageActionsMessageId == messageId.toLong()
+        val chatItem = uiState.items.firstOrNull { it.containsMessage(messageId) }
+        val dismiss = { chatViewModel.dismissMessageActions() }
+        val closed = { if (shownMessage?.jsonMessageId == messageId) shownMessage = null }
+        val messageContent: @Composable () -> Unit = {
+            ChatMessageLocals { MessageContextMenuMessage(chatItem, uiState.isOneToOneConversation) }
+        }
+
+        if (msg.isTemporary) {
+            val sendingFailed = msg.sendStatus == SendStatus.FAILED
+            MessageContextMenu(
+                messageId = messageId,
+                incoming = false,
+                tracker = messageContextMenuTracker,
+                boundsRegistry = messageBoundsRegistry,
+                reactions = null,
+                entries = tempMessageMenuEntries(
+                    showResend = sendingFailed && isOnline,
+                    showEdit = sendingFailed || !isOnline,
+                    showDelete = sendingFailed || !isOnline,
+                    onResend = { chatViewModel.resendMessage(msg) },
+                    onEdit = { messageInputViewModel.edit(msg) },
+                    onDelete = { chatViewModel.deleteTempMessage(msg) },
+                    onCopy = { copyMessage(msg) }
+                ),
+                onDismiss = dismiss,
+                isOpen = isOpen,
+                onClosed = closed,
+                messageContent = messageContent
+            )
+        } else if (participantPermissions != null && ::spreedCapabilities.isInitialized) {
+            // The selected message id survives activity recreation in the ViewModel, so the menu
+            // can be composed before capabilities are loaded. participantPermissions is set together
+            // with spreedCapabilities and triggers recomposition once they are available.
+            MessageActionsContextMenu(
+                messageId = messageId,
+                incoming = chatItem?.messageOrNull()?.incoming ?: true,
+                actionsState = actionsStateFor(msg, isOnline),
+                callbacks = messageActionsCallbacks(msg),
+                tracker = messageContextMenuTracker,
+                boundsRegistry = messageBoundsRegistry,
+                onDismiss = dismiss,
+                isOpen = isOpen,
+                onClosed = closed,
+                messageContent = messageContent
+            )
+        }
+    }
+
+    /** The row of [chatItem] as the chat shows it, without its own interactions. */
+    @Composable
+    private fun MessageContextMenuMessage(chatItem: ChatViewModel.ChatItem?, isOneToOneConversation: Boolean) {
+        val context = ChatMessageContext(
+            isOneToOneConversation = isOneToOneConversation,
+            conversationThreadId = conversationThreadId,
+            hasChatPermission = participantPermissionsFlow.value?.hasChatPermission() == true
+        )
+        when (chatItem) {
+            is ChatViewModel.ChatItem.MessageItem -> ChatMessageView(message = chatItem.uiMessage, context = context)
+            is ChatViewModel.ChatItem.MediaGroupItem -> MediaGroupMessage(
+                messages = chatItem.messages,
+                context = context
+            )
+            else -> Unit
+        }
+    }
+
+    private fun messageActionsCallbacks(msg: ChatMessage) =
+        MessageActionsCallbacks(
+            onEmojiClick = { emoji ->
+                if (msg.reactionsSelf?.contains(emoji) == true) {
+                    chatViewModel.deleteReaction(roomToken, msg, emoji)
+                } else {
+                    chatViewModel.addReaction(roomToken, msg, emoji)
+                }
+            },
+            onReply = {
+                if (msg.isThread && conversationThreadId == null) {
+                    openThread(msg)
+                } else {
+                    messageInputViewModel.reply(msg)
+                }
+            },
+            onReplyPrivately = { replyPrivately(msg) },
+            onOpenThread = { msg.threadId?.let { openThread(it) } },
+            onSelect = { toggleMessageSelection(msg.jsonMessageId, msg) },
+            onForward = { forwardMessage(msg) },
+            onEdit = { messageInputViewModel.edit(msg) },
+            onCopy = { copyMessage(msg) },
+            onCopyMessageLink = { copyMessageLink(msg) },
+            onMarkAsUnread = { markAsUnread(msg) },
+            onRemind = { remindMeLater(msg) },
+            onPin = { pinMessage(msg) },
+            onUnpin = { unPinMessage(msg) },
+            onTranslate = { translateMessage(msg) },
+            onShareToNote = { shareToNotes(msg) },
+            onShare = {
+                if (msg.getCalculateMessageType() == ChatMessage.MessageType.SINGLE_NC_ATTACHMENT_MESSAGE) {
+                    checkIfSharable(msg)
+                } else {
+                    msg.message?.let { shareMessageText(it) }
+                }
+            },
+            onSave = { checkIfSaveable(msg) },
+            onOpenInFiles = { openInFilesApp(msg) },
+            onDelete = { deleteMessage(msg) }
+        )
 
     private fun onAudioMessageClick(messageId: Int) {
         if (!::initialUser.isInitialized) {
@@ -1072,14 +1485,16 @@ class ChatActivity :
     }
 
     private fun openAudioMessage(key: ChatAudioKey, threadId: Long?) {
-        val isThisView = key.roomToken == roomToken &&
-            threadId == openThreadId() &&
+        val isThisRoom = key.roomToken == roomToken &&
             ::initialUser.isInitialized &&
             key.internalUserId == conversationUser.id
-        if (isThisView) {
+        if (isThisRoom && threadId == openThreadId()) {
             chatViewModel.jumpToQuotedMessage(key.messageId.toLong())
         } else {
             startActivity(key.openMessageIntent(this, threadId))
+            // The chat of another room replaces this one, so chats don't pile up. A thread and the chat of its room
+            // stay, as Back leads from one to the other.
+            if (!isThisRoom) finish()
         }
     }
 
@@ -1093,7 +1508,7 @@ class ChatActivity :
             ChatAudioError.UNSUPPORTED -> R.string.nc_audio_error_unsupported
             ChatAudioError.UNKNOWN -> R.string.nc_audio_error_generic
         }
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        showSnackbar(message)
     }
 
     private fun setAudioPlayerBarContent() {
@@ -1111,23 +1526,26 @@ class ChatActivity :
                 }
             }
         )
-        binding.audioPlayerBarComposeView.setContent {
-            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                val state by chatAudioPlayer.state.collectAsStateWithLifecycle()
-                ChatAudioPlayerHost(state = state, callbacks = callbacks)
-            }
-        }
+        audioPlayerBarCallbacks = callbacks
     }
 
     @Composable
-    private fun LazyListState.visibleItemsWithThreshold(): List<String> =
-        remember(this) {
+    private fun AudioPlayerBarContent() {
+        val callbacks = audioPlayerBarCallbacks ?: return
+        val state by chatAudioPlayer.state.collectAsStateWithLifecycle()
+        ChatAudioPlayerHost(state = state, callbacks = callbacks)
+    }
+
+    @Composable
+    private fun LazyListState.visibleItemsWithThreshold(): List<String> {
+        val density = LocalDensity.current
+        return remember(this, density) {
             derivedStateOf {
                 val visibleItemsInfo = layoutInfo.visibleItemsInfo
                 if (layoutInfo.totalItemsCount == 0) {
                     emptyList()
                 } else {
-                    visibleItemsInfo.mapNotNull { it.key as? String }
+                    visibleItemsInfo.filter { it.isPartlyAboveBottomOverlay(density) }.mapNotNull { it.key as? String }
                 }
             }
         }.value.mapNotNull { key ->
@@ -1146,13 +1564,23 @@ class ChatActivity :
 
             result
         }
+    }
 
     private fun onLoadQuotedMessage(messageId: Int) {
-        chatViewModel.jumpToQuotedMessage(messageId.toLong())
+        lifecycleScope.launch {
+            val quote = chatViewModel.getChatRepository().getStoredMessage(messageId.toLong())
+            val sourceToken = quote?.replyToConversationToken
+            val sourceMessageId = quote?.replyToMessageId
+            if (quote?.isPrivateReplyQuote == true && sourceToken != null && sourceMessageId != null) {
+                startActivity(createGoToMessageIntent(context, conversationUserId, sourceToken, sourceMessageId))
+            } else {
+                chatViewModel.jumpToQuotedMessage(messageId.toLong())
+            }
+        }
     }
 
     @Suppress("Detekt.TooGenericExceptionCaught")
-    private fun startDirectChat(actorId: String) {
+    private fun startDirectChat(actorId: String, extras: Bundle? = null) {
         lifecycleScope.launch {
             try {
                 val user = conversationUser
@@ -1168,12 +1596,12 @@ class ChatActivity :
                     retrofitBucket.url,
                     retrofitBucket.queryMap
                 )
-                val chatIntent = createIntent(this@ChatActivity, user.id!!, roomOverall.ocs!!.data!!.token)
+                val chatIntent = createIntent(this@ChatActivity, user.id!!, roomOverall.ocs!!.data!!.token, extras)
                 chatIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 startActivity(chatIntent)
             } catch (e: Exception) {
                 logger.e(TAG, "Failed to start direct chat with $actorId", e)
-                Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                showSnackbar(R.string.nc_common_error_sorry)
             }
         }
     }
@@ -1230,16 +1658,6 @@ class ChatActivity :
         chatViewModel.showReactionsSheet(messageId.toLong())
     }
 
-    private fun getMessageInputFragment(): MessageInputFragment {
-        val internalId = conversationUser!!.id.toString() + "@" + roomToken
-        return MessageInputFragment().apply {
-            arguments = Bundle().apply {
-                putString(CONVERSATION_INTERNAL_ID, internalId)
-                putString(BundleKeys.KEY_SHARED_TEXT, sharedText)
-            }
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val newUserId = intent.getLongExtra(KEY_INTERNAL_USER_ID, conversationUserId)
@@ -1259,7 +1677,7 @@ class ChatActivity :
             val startCallAfterRoomSwitch = extras?.getBoolean(KEY_START_CALL_AFTER_ROOM_SWITCH, false) == true
             val isVoiceOnlyCall = extras?.getBoolean(KEY_CALL_VOICE_ONLY, false) == true
 
-            if (newRoomToken != roomToken) {
+            if (newRoomToken != roomToken && DeepLinkHandler.isValidToken(newRoomToken)) {
                 switchToRoom(newRoomToken, startCallAfterRoomSwitch, isVoiceOnlyCall)
             }
         } else {
@@ -1267,14 +1685,43 @@ class ChatActivity :
         }
     }
 
+    /** Sends every forwarded message on its own, in chat order; the send queue keeps that order. */
+    private fun sendForwardedMessages() {
+        val user = conversationUser ?: return
+        if (forwardedTexts.isNotEmpty()) {
+            // like a typed message: the own messages don't get the unread marker
+            chatViewModel.onMessageSent()
+        }
+        forwardedTexts.forEach { text ->
+            messageInputViewModel.sendChatMessage(
+                userId = user.id!!,
+                roomToken = roomToken,
+                message = text,
+                displayName = user.displayName ?: "",
+                replyTo = 0,
+                sendWithoutNotification = false,
+                threadTitle = null
+            )
+        }
+        forwardedTexts = emptyList()
+    }
+
     private fun handleIntent(intent: Intent) {
         val extras: Bundle? = intent.extras
+        forwardedTexts = extras?.getStringArrayList(BundleKeys.KEY_SHARED_MSG_TEXTS).orEmpty()
+        intent.removeExtra(BundleKeys.KEY_SHARED_MSG_TEXTS)
 
         openedViaNotification = extras?.getBoolean(KEY_OPENED_VIA_NOTIFICATION) ?: false
+        backReturnsToCaller = extras?.getBoolean(KEY_BACK_RETURNS_TO_CALLER) ?: false
 
         sharedText = extras?.getString(BundleKeys.KEY_SHARED_TEXT).orEmpty()
-        sharedFilePaths = extras?.getStringArrayList(BundleKeys.KEY_SHARED_FILE_PATHS) ?: emptyList()
-        intent.removeExtra(BundleKeys.KEY_SHARED_FILE_PATHS)
+        privateReplyQuote = extras?.getBundle(KEY_PRIVATE_REPLY)
+        intent.removeExtra(KEY_PRIVATE_REPLY)
+        // Checked by the conversation list, the only screen that shares files to the chat, and again here, so a screen
+        // that passes on shared files without that check can't make the attachment preview upload another file.
+        sharedFilePaths = extras?.getStringArrayList(BundleKeys.KEY_SHARED_FILE_PATHS)
+            ?.filter { FileUtils.isTrustedShareUri(it.toUri(), this) }
+            ?: emptyList()
 
         Log.d(TAG, "   roomToken = $roomToken")
         if (roomToken.isEmpty()) {
@@ -1289,12 +1736,9 @@ class ChatActivity :
             ApiUtils.getCredentials(conversationUser!!.username, conversationUser!!.token)
         }
 
-        startCallFromNotification = extras?.getBoolean(BundleKeys.KEY_FROM_NOTIFICATION_START_CALL, false) == true
         startCallFromRoomSwitch = extras?.getBoolean(KEY_START_CALL_AFTER_ROOM_SWITCH, false) == true
 
         voiceOnly = extras?.getBoolean(KEY_CALL_VOICE_ONLY, false) == true
-
-        focusInput = extras?.getBoolean(BundleKeys.KEY_FOCUS_INPUT) == true
 
         pendingTargetMessageId = extras?.getString(BundleKeys.KEY_MESSAGE_ID)?.toLongOrNull()?.takeIf { it > 0L }
             ?: extras?.getLong(BundleKeys.KEY_MESSAGE_ID)?.takeIf { it > 0L }
@@ -1313,6 +1757,9 @@ class ChatActivity :
         if (isChangingConfigurations) {
             chatViewModel.handleOrientationChange()
         }
+        outState.putBoolean(KEY_SHARED_TEXT_TAKEN, isSharedTextTaken)
+        outState.putBoolean(KEY_SHARED_FILES_TAKEN, areSharedFilesTaken)
+        privateReplyQuote?.let { outState.putBundle(KEY_PRIVATE_REPLY, it) }
         super.onSaveInstanceState(outState)
     }
 
@@ -1326,13 +1773,6 @@ class ChatActivity :
     @SuppressLint("SetTextI18n", "ResourceAsColor")
     @Suppress("LongMethod")
     private fun initObservers() {
-        data class SearchObserverState(
-            val selectedIndex: Int,
-            val resultsCount: Int,
-            val hasError: Boolean,
-            val isLoading: Boolean
-        )
-
         Log.d(TAG, "initObservers Called")
 
         lifecycleScope.launch {
@@ -1347,25 +1787,30 @@ class ChatActivity :
 
         lifecycleScope.launch {
             chatViewModel.searchUiState
-                .map {
-                    SearchObserverState(
-                        selectedIndex = it.selectedIndex,
-                        resultsCount = it.results.size,
-                        hasError = it.error,
-                        isLoading = it.isLoading
-                    )
-                }
+                .map { it.isLoading }
                 .distinctUntilChanged()
-                .collectLatest { state ->
+                .collectLatest { isLoading ->
                     val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
-                    updateSearchLoadingIndicator(
-                        isLoading = inSearchMode && state.isLoading
-                    )
-                    if (inSearchMode && state.hasError) {
-                        logger.e(TAG, "Error while searching messages")
-                        Toast.makeText(this@ChatActivity, R.string.nc_common_error_sorry, Toast.LENGTH_SHORT).show()
-                    }
+                    updateSearchLoadingIndicator(isLoading = inSearchMode && isLoading)
                 }
+        }
+
+        lifecycleScope.launch {
+            chatViewModel.searchFailures.collect {
+                val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
+                // When offline, the "no connection" banner already tells why the search failed
+                if (inSearchMode && networkMonitor.isOnline.value) {
+                    showSnackbar(R.string.nc_common_error_sorry, SnackbarDuration.Short)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            networkMonitor.isOnline.collect { isOnline ->
+                if (isOnline) {
+                    chatViewModel.retryFailedSearch()
+                }
+            }
         }
 
         lifecycleScope.launch {
@@ -1380,13 +1825,19 @@ class ChatActivity :
                     ChatViewModel.ReactionOperation.ADD -> R.string.reaction_add_failed
                     ChatViewModel.ReactionOperation.DELETE -> R.string.reaction_delete_failed
                 }
-                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+                showSnackbar(message)
+            }
+        }
+
+        lifecycleScope.launch {
+            messageInputViewModel.sendFailures.collect {
+                Toast.makeText(this@ChatActivity, R.string.nc_common_error_sorry, Toast.LENGTH_LONG).show()
             }
         }
 
         lifecycleScope.launch {
             chatViewModel.actionFailures.collect { message ->
-                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+                showSnackbar(message)
             }
         }
 
@@ -1396,11 +1847,18 @@ class ChatActivity :
                 val now = System.currentTimeMillis()
                 if (inSearchMode && now - lastNoMoreResultsToastTime >= NO_MORE_RESULTS_TOAST_THROTTLE_MS) {
                     lastNoMoreResultsToastTime = now
-                    Toast.makeText(
-                        this@ChatActivity,
-                        R.string.message_search_no_more_results,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    showSnackbar(R.string.message_search_no_more_results, SnackbarDuration.Short)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            chatViewModel.noSearchResults.collect {
+                val inSearchMode = chatViewModel.chatMode.value == ChatViewModel.ChatMode.SEARCH_MODE
+                val now = System.currentTimeMillis()
+                if (inSearchMode && now - lastNoSearchResultsToastTime >= NO_MORE_RESULTS_TOAST_THROTTLE_MS) {
+                    lastNoSearchResultsToastTime = now
+                    showSnackbar(R.string.message_search_no_results, SnackbarDuration.Short)
                 }
             }
         }
@@ -1409,6 +1867,12 @@ class ChatActivity :
             chatViewModel.uiState.collectLatest { state ->
                 val nonce = state.highlightTriggerNonce
                 val messageId = state.highlightedMessageId
+                if (messageId == null && pendingHighlightedMessageId != null) {
+                    // The highlight was cleared (e.g. the search query doesn't match anymore): don't scroll to it later
+                    logSearchNavigation("pending dropped messageId=$pendingHighlightedMessageId")
+                    pendingHighlightedMessageId = null
+                    pendingHighlightRetryJob?.cancel()
+                }
                 if (nonce != null && messageId != null && nonce != lastHandledHighlightNonce) {
                     lastHandledHighlightNonce = nonce
                     val wasScrolled = scrollToMessageById(messageId.toLong())
@@ -1458,15 +1922,7 @@ class ChatActivity :
                     chatApiVersion = ApiUtils.getChatApiVersion(spreedCapabilities, intArrayOf(1))
                     _participantPermissionsFlow.value =
                         ParticipantPermissions(spreedCapabilities, state.conversationModel!!)
-                    supportFragmentManager.commit {
-                        setReorderingAllowed(true) // optimizes out redundant replace operations
-                        replace(R.id.fragment_container_activity_chat, messageInputFragment)
-                        runOnCommit {
-                            if (focusInput) {
-                                messageInputFragment.binding.fragmentMessageInputView.requestFocus()
-                            }
-                        }
-                    }
+                    isMessageInputLoaded = true
 
                     if (isScreenResumed) {
                         ensureJoined()
@@ -1515,7 +1971,7 @@ class ChatActivity :
 
                 is ChatViewModel.GetCapabilitiesErrorState -> {
                     logger.e(TAG, "Failed to get capabilities")
-                    Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                    showSnackbar(R.string.nc_common_error_sorry)
                 }
 
                 else -> {}
@@ -1547,11 +2003,6 @@ class ChatActivity :
                         startACall(false, true)
                     }
 
-                    if (startCallFromNotification) {
-                        startCallFromNotification = false
-                        startACall(voiceOnly, false)
-                    }
-
                     if (startCallFromRoomSwitch) {
                         startCallFromRoomSwitch = false
                         startACall(voiceOnly, true)
@@ -1573,8 +2024,6 @@ class ChatActivity :
                     removeUnreadMessagesMarker()
                 }
 
-                is MessageInputViewModel.SendChatMessageErrorState -> {}
-
                 else -> {}
             }
         }
@@ -1586,18 +2035,14 @@ class ChatActivity :
                     val scheduledTimeText = dateUtils.getLocalDateTimeStringFromTimestamp(
                         scheduledAt * DateConstants.SECOND_DIVIDER
                     )
-                    messageInputFragment.onScheduledMessageSent()
-                    Snackbar.make(
-                        binding.root,
-                        getString(R.string.nc_message_scheduled_at, scheduledTimeText),
-                        Snackbar.LENGTH_LONG
-                    ).show()
+                    chatMessageInput.onScheduledMessageSent()
+                    showSnackbar(getString(R.string.nc_message_scheduled_at, scheduledTimeText))
                     refreshScheduledMessages()
                 }
 
                 is MessageInputViewModel.ScheduleChatMessageErrorState -> {
                     logger.e(TAG, "Failed to schedule chat message")
-                    Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                    showSnackbar(R.string.nc_common_error_sorry)
                 }
 
                 else -> {}
@@ -1608,13 +2053,13 @@ class ChatActivity :
             when (state) {
                 is ChatViewModel.ScheduledMessagesSuccessState -> {
                     hasScheduledMessages = state.messages.isNotEmpty()
-                    messageInputFragment.updateScheduledMessagesAvailability(hasScheduledMessages)
+                    chatMessageInput.updateScheduledMessagesAvailability(hasScheduledMessages)
                     updateToolbarState()
                 }
 
                 is ChatViewModel.ScheduledMessagesErrorState -> {
                     hasScheduledMessages = false
-                    messageInputFragment.updateScheduledMessagesAvailability(false)
+                    chatMessageInput.updateScheduledMessagesAvailability(false)
                     updateToolbarState()
                 }
 
@@ -1626,17 +2071,13 @@ class ChatActivity :
             when (state) {
                 is ChatViewModel.DeleteChatMessageSuccessState -> {
                     if (state.msg.ocs!!.meta!!.statusCode == HttpURLConnection.HTTP_ACCEPTED) {
-                        Snackbar.make(
-                            binding.root,
-                            R.string.nc_delete_message_leaked_to_matterbridge,
-                            Snackbar.LENGTH_LONG
-                        ).show()
+                        showSnackbar(R.string.nc_delete_message_leaked_to_matterbridge)
                     }
                 }
 
                 is ChatViewModel.DeleteChatMessageErrorState -> {
                     logger.e(TAG, "Failed to delete chat message")
-                    Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                    showSnackbar(R.string.nc_common_error_sorry)
                 }
 
                 else -> {}
@@ -1657,7 +2098,7 @@ class ChatActivity :
 
                 is ChatViewModel.CreateRoomErrorState -> {
                     logger.e(TAG, "Failed to create room")
-                    Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                    showSnackbar(R.string.nc_common_error_sorry)
                 }
 
                 else -> {}
@@ -1675,52 +2116,31 @@ class ChatActivity :
                 is MessageInputViewModel.EditMessageSuccessState -> {
                     when (state.messageEdited.ocs?.meta?.statusCode) {
                         HTTP_BAD_REQUEST -> {
-                            Snackbar.make(
-                                binding.root,
-                                getString(R.string.edit_error_24_hours_old_message),
-                                Snackbar.LENGTH_LONG
-                            ).show()
+                            showSnackbar(getString(R.string.edit_error_24_hours_old_message))
                         }
 
                         HTTP_FORBIDDEN -> {
-                            Snackbar.make(
-                                binding.root,
-                                getString(R.string.conversation_is_read_only),
-                                Snackbar.LENGTH_LONG
-                            ).show()
+                            showSnackbar(getString(R.string.conversation_is_read_only))
                         }
 
                         HTTP_NOT_FOUND -> {
-                            Snackbar.make(
-                                binding.root,
-                                "Conversation not found",
-                                Snackbar.LENGTH_LONG
-                            ).show()
+                            showSnackbar("Conversation not found")
                         }
                     }
                 }
 
                 is MessageInputViewModel.EditMessageErrorState -> {
                     logger.e(TAG, "Failed to edit message")
-                    Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                    showSnackbar(R.string.nc_common_error_sorry)
                 }
 
                 else -> {}
             }
         }
 
-        chatViewModel.getVoiceRecordingLocked.observe(this) { showContiniousVoiceRecording ->
-            if (showContiniousVoiceRecording) {
-                binding.voiceRecordingLock.visibility = View.GONE
-                supportFragmentManager.commit {
-                    setReorderingAllowed(true) // apparently used for optimizations
-                    replace(R.id.fragment_container_activity_chat, MessageInputVoiceRecordingFragment())
-                }
-            } else {
-                supportFragmentManager.commit {
-                    setReorderingAllowed(true)
-                    replace(R.id.fragment_container_activity_chat, getMessageInputFragment())
-                }
+        chatViewModel.getVoiceRecordingLocked.observe(this) { isLocked ->
+            if (isLocked) {
+                isVoiceRecordingLockVisible = false
             }
         }
 
@@ -1737,40 +2157,27 @@ class ChatActivity :
             } else {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            binding.voiceRecordingLock.visibility = if (
-                voiceRecordingInProgress &&
+            isVoiceRecordingLockVisible = voiceRecordingInProgress &&
                 chatViewModel.getVoiceRecordingLocked.value != true
-            ) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            }
         }
 
-        chatViewModel.recordTouchObserver.observe(this) { y ->
-            binding.voiceRecordingLock.y -= y
+        // the offset is the whole distance, so the last one is right again when the activity is recreated
+        chatViewModel.voiceRecordingLockOffset.observe(this) { offset ->
+            voiceRecordingLockOffsetPx = -offset
         }
 
         chatViewModel.unbindRoomResult.observe(this) { uiState ->
             when (uiState) {
                 is ChatViewModel.UnbindRoomUiState.Success -> {
-                    binding.conversationDeleteNoticeComposeView.visibility = View.GONE
-                    Snackbar.make(
-                        binding.root,
-                        context.getString(R.string.nc_room_retention),
-                        Snackbar.LENGTH_LONG
-                    ).show()
+                    deleteNoticeRetentionDays = null
+                    showSnackbar(context.getString(R.string.nc_room_retention))
 
                     chatToolbarState = chatToolbarState.copy(showEventMenu = false)
                 }
 
                 is ChatViewModel.UnbindRoomUiState.Error -> {
                     logger.e(TAG, "Failed to unbind room: ${uiState.message}")
-                    Snackbar.make(
-                        binding.root,
-                        context.getString(R.string.nc_common_error_sorry),
-                        Snackbar.LENGTH_LONG
-                    ).show()
+                    showSnackbar(context.getString(R.string.nc_common_error_sorry))
                 }
 
                 else -> {}
@@ -1787,24 +2194,7 @@ class ChatActivity :
                 }
 
                 is ChatViewModel.OutOfOfficeUIState.Success -> {
-                    binding.outOfOfficeComposeView.apply {
-                        visibility = View.VISIBLE
-                        setContent {
-                            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                                OutOfOfficeView(
-                                    data = OutOfOfficeViewData(
-                                        userAbsence = uiState.userAbsence,
-                                        displayName = currentConversation?.displayName.orEmpty(),
-                                        baseUrl = conversationUser?.baseUrl
-                                    ),
-                                    viewThemeUtils = viewThemeUtils,
-                                    onReplacementClick = {
-                                        joinOneToOneConversation(uiState.userAbsence.replacementUserId!!)
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    outOfOfficeState = uiState
                 }
             }
         }
@@ -1817,7 +2207,7 @@ class ChatActivity :
 
                     is ChatViewModel.ThreadRetrieveUiState.Error -> {
                         logger.e(TAG, "Error when retrieving thread", uiState.exception)
-                        Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                        showSnackbar(R.string.nc_common_error_sorry)
                     }
 
                     is ChatViewModel.ThreadRetrieveUiState.Success -> {
@@ -1825,6 +2215,13 @@ class ChatActivity :
                         updateToolbarState()
                     }
                 }
+            }
+        }
+
+        this.lifecycleScope.launch {
+            chatViewModel.cachedThreadReplies.collect { replies ->
+                cachedThreadReplies = replies
+                updateToolbarState()
             }
         }
     }
@@ -1868,31 +2265,30 @@ class ChatActivity :
     }
 
     fun showConversationDeletionWarning(retentionPeriod: Int) {
-        binding.conversationDeleteNoticeComposeView.apply {
-            visibility = View.VISIBLE
-            bringToFront()
-            setContent {
-                MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                    ConversationDeleteNoticeView(
-                        data = ConversationDeleteNoticeViewData(
-                            retentionDays = retentionPeriod,
-                            isModeratorOrOwner = ConversationUtils.isParticipantOwnerOrModerator(currentConversation!!)
-                        ),
-                        viewThemeUtils = viewThemeUtils,
-                        onDeleteNow = { deleteConversationDialog(context) },
-                        onKeep = {
-                            chatViewModel.unbindRoom(
-                                credentials!!,
-                                conversationUser?.baseUrl!!,
-                                currentConversation?.token!!
-                            )
-                        },
-                        onDismiss = {
-                            binding.conversationDeleteNoticeComposeView.visibility = View.GONE
-                        }
+        deleteNoticeRetentionDays = retentionPeriod
+    }
+
+    @Composable
+    private fun ConversationDeleteNoticeContent(modifier: Modifier = Modifier) {
+        val retentionDays = deleteNoticeRetentionDays ?: return
+        val conversation = currentConversation ?: return
+        Box(modifier = modifier) {
+            ConversationDeleteNoticeView(
+                data = ConversationDeleteNoticeViewData(
+                    retentionDays = retentionDays,
+                    isModeratorOrOwner = ConversationUtils.isParticipantOwnerOrModerator(conversation)
+                ),
+                viewThemeUtils = viewThemeUtils,
+                onDeleteNow = { deleteConversationDialog(context) },
+                onKeep = {
+                    chatViewModel.unbindRoom(
+                        credentials!!,
+                        conversationUser.baseUrl!!,
+                        conversation.token
                     )
-                }
-            }
+                },
+                onDismiss = { deleteNoticeRetentionDays = null }
+            )
         }
     }
 
@@ -1938,8 +2334,9 @@ class ChatActivity :
         cancelNotificationsForCurrentConversation()
 
         chatViewModel.getRoom(roomToken)
-
-        binding.let { viewThemeUtils.material.themeFAB(it.voiceRecordingLock) }
+        if (hasBeenPaused) {
+            refreshRecentThreadsWhenOnline()
+        }
 
         updateToolbarState()
 
@@ -1964,9 +2361,6 @@ class ChatActivity :
 
     private fun returnToChat(conversation: ConversationModel) {
         sendSharedFiles()
-        if (focusInput && messageInputFragment.isAdded) {
-            messageInputFragment.binding.fragmentMessageInputView.requestFocus()
-        }
         refreshConversationExtras(conversation)
         updateRoomTimerHandler(MILLIS_250)
     }
@@ -1975,6 +2369,8 @@ class ChatActivity :
         if (sharedFilePaths.isNotEmpty()) {
             onChooseFileResult(sharedFilePaths.map { it.toUri() })
             sharedFilePaths = emptyList()
+            // not before, so a chat recreated before its room was loaded still sends them
+            areSharedFilesTaken = true
         }
     }
 
@@ -1996,38 +2392,70 @@ class ChatActivity :
         }
     }
 
-    private fun setupChatToolbarView() {
-        binding.chatToolbarComposeView.setContent {
-            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                CompositionLocalProvider(LocalViewThemeUtils provides viewThemeUtils) {
-                    ChatToolbar(
-                        state = chatToolbarState,
-                        callbacks = ChatToolbarCallbacks(
-                            onNavigateUp = { onBackPressedDispatcher.onBackPressed() },
-                            onTitleClick = { showConversationInfoScreen() },
-                            onVoiceCall = { startACall(true, false) },
-                            onSilentVoiceCall = { startACall(true, true) },
-                            onVideoCall = { startACall(false, false) },
-                            onSilentVideoCall = { startACall(false, true) },
-                            onSearchClose = {
-                                chatViewModel.exitSearchMode()
-                                chatToolbarState = chatToolbarState.copy(isSearchMode = false, searchQuery = "")
-                            },
-                            onSearchQueryChange = { query ->
-                                chatToolbarState = chatToolbarState.copy(searchQuery = query)
-                                chatViewModel.onSearchQueryChanged(query)
-                            },
-                            onSearchSubmit = {
-                                chatViewModel.jumpToSearchSelection()
-                            },
-                            onSearchPrevious = { chatViewModel.selectNextSearchResult() },
-                            onSearchNext = { chatViewModel.selectPreviousSearchResult() },
-                            onThreadNotificationLevelChange = { level -> setThreadNotificationLevel(level) },
-                            onEventMenu = { showConversationEventMenu(binding.chatToolbarComposeView) }
-                        )
-                    )
-                }
+    @Composable
+    private fun ChatToolbarContent() {
+        CompositionLocalProvider(LocalViewThemeUtils provides viewThemeUtils) {
+            val selectedMessageIds by chatViewModel.messageSelection.ids.collectAsStateWithLifecycle()
+            val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle()
+            // set together with the capabilities, which decide on the forward as well
+            val participantPermissions by participantPermissionsFlow.collectAsStateWithLifecycle()
+            val recentThreads by chatViewModel.recentThreads.collectAsStateWithLifecycle()
+            val recentThreadItems = remember(recentThreads) {
+                recentThreads.mapNotNull { it.toMenuItem() }.take(MAX_RECENT_THREADS_IN_MENU)
             }
+            val canForwardSelection by produceState(
+                false,
+                selectedMessageIds,
+                isOnline,
+                participantPermissions
+            ) {
+                value = selectionForwardTextsOrNull(selectedMessageIds, isOnline) != null
+            }
+            val canDeleteSelection by produceState(
+                false,
+                selectedMessageIds,
+                isOnline,
+                participantPermissions
+            ) {
+                value = selectionDeleteIdsOrNull(selectedMessageIds, isOnline) != null
+            }
+            ChatToolbar(
+                state = chatToolbarState.copy(
+                    selectedCount = selectedMessageIds.size,
+                    canForwardSelection = canForwardSelection,
+                    canDeleteSelection = canDeleteSelection,
+                    recentThreads = recentThreadItems
+                ),
+                callbacks = ChatToolbarCallbacks(
+                    onSelectionClose = { chatViewModel.messageSelection.clear() },
+                    onSelectionForward = { forwardSelectedMessages() },
+                    onSelectionCopy = { copySelectedMessages() },
+                    onSelectionDelete = { deleteSelectedMessages() },
+                    onNavigateUp = { navigateUp() },
+                    onTitleClick = { showConversationInfoScreen() },
+                    onVoiceCall = { startACall(true, false) },
+                    onSilentVoiceCall = { startACall(true, true) },
+                    onVideoCall = { startACall(false, false) },
+                    onSilentVideoCall = { startACall(false, true) },
+                    onSearchClose = {
+                        chatViewModel.exitSearchMode()
+                        chatToolbarState = chatToolbarState.copy(isSearchMode = false, searchQuery = "")
+                    },
+                    onSearchQueryChange = { query ->
+                        chatToolbarState = chatToolbarState.copy(searchQuery = query)
+                        chatViewModel.onSearchQueryChanged(query)
+                    },
+                    onSearchSubmit = {
+                        chatViewModel.jumpToSearchSelection()
+                    },
+                    onSearchPrevious = { chatViewModel.selectNextSearchResult() },
+                    onSearchNext = { chatViewModel.selectPreviousSearchResult() },
+                    onThreadNotificationLevelChange = { level -> setThreadNotificationLevel(level) },
+                    onEventMenu = { isEventMenuVisible = true },
+                    onRecentThreadClick = { threadId -> openThread(threadId) },
+                    onShowAllThreads = { openThreadsOverview() }
+                )
+            )
         }
     }
 
@@ -2062,6 +2490,9 @@ class ChatActivity :
             overflowItems = buildOverflowItems(),
             threadNotificationIcon = buildThreadNotificationIcon(capabilitiesReady),
             showEventMenu = conversation?.objectType == ConversationEnums.ObjectType.EVENT,
+            showRecentThreads = capabilitiesReady &&
+                hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.THREADS) &&
+                !isChatThread(),
             supportsSilentCall = capabilitiesReady &&
                 hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.SILENT_CALL) &&
                 !isChatThread(),
@@ -2147,7 +2578,9 @@ class ChatActivity :
     private fun buildToolbarSubtitle(conversation: ConversationModel?): String =
         when {
             isChatThread() -> {
-                val count = conversationThreadInfo?.thread?.numReplies ?: 0
+                // The thread endpoint is only asked once when the thread is opened, while the cached messages
+                // follow the chat. A thread's reply count only grows, so the higher of both is the current one.
+                val count = maxOf(conversationThreadInfo?.thread?.numReplies ?: 0, cachedThreadReplies ?: 0)
                 resources.getQuantityString(R.plurals.thread_replies, count, count)
             }
             conversation?.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL -> {
@@ -2183,12 +2616,6 @@ class ChatActivity :
                 title = getString(R.string.nc_shared_items),
                 onClick = { showSharedItems() }
             )
-            if (capabilitiesReady && hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.THREADS)) {
-                items += MenuItemData(
-                    title = getString(R.string.recent_threads),
-                    onClick = { openThreadsOverview() }
-                )
-            }
             if (networkMonitor.isOnline.value && hasScheduledMessages) {
                 items += MenuItemData(
                     title = getString(R.string.nc_scheduled_messages),
@@ -2380,9 +2807,9 @@ class ChatActivity :
         if (isReadOnlyConversation() ||
             (permissions?.hasChatPermission() == false && (!isChannel || permissions.hasReactPermission() == false))
         ) {
-            binding.fragmentContainerActivityChat.visibility = View.GONE
+            isMessageInputVisible = false
         } else {
-            binding.fragmentContainerActivityChat.visibility = View.VISIBLE
+            isMessageInputVisible = true
         }
     }
 
@@ -2405,25 +2832,10 @@ class ChatActivity :
             currentConversation?.conversationReadOnlyState ==
             ConversationEnums.ConversationReadOnlyState.CONVERSATION_READ_ONLY
 
-    private fun setupTypingIndicatorView() {
-        binding.typingIndicatorComposeView.setContent {
-            MaterialTheme(colorScheme = viewThemeUtils.getColorScheme(this@ChatActivity)) {
-                TypingIndicatorBanner(names = typingParticipantNames)
-            }
-        }
-    }
-
-    private fun setupChatEmptyStateView() {
-        binding.chatEmptyStateComposeView.setContent {
-            val type by chatEmptyStateType
-            type?.let { ChatEmptyState(it) }
-        }
-    }
-
     private fun showLobbyView() {
-        binding.chatEmptyStateComposeView.visibility = View.VISIBLE
-        binding.fragmentContainerActivityChat.visibility = View.GONE
-        binding.typingIndicatorComposeView.visibility = View.GONE
+        isEmptyStateVisible = true
+        isMessageInputVisible = false
+        isTypingIndicatorVisible = false
 
         val sb = StringBuilder()
         sb.append(resources!!.getText(R.string.nc_lobby_waiting))
@@ -2485,11 +2897,7 @@ class ChatActivity :
             onChooseFileResult(fileUris)
         } catch (e: IllegalStateException) {
             context.resources?.getString(R.string.nc_upload_failed)?.let {
-                Snackbar.make(
-                    binding.root,
-                    it,
-                    Snackbar.LENGTH_LONG
-                ).show()
+                showSnackbar(it)
             }
             Log.e(javaClass.simpleName, "Something went wrong when trying to upload file", e)
         }
@@ -2502,20 +2910,12 @@ class ChatActivity :
             showFileAttachmentPreview(filesToUpload.map { it.toString() }.toMutableList())
         } catch (e: IllegalStateException) {
             context.resources?.getString(R.string.nc_upload_failed)?.let {
-                Snackbar.make(
-                    binding.root,
-                    it,
-                    Snackbar.LENGTH_LONG
-                ).show()
+                showSnackbar(it)
             }
             Log.e(javaClass.simpleName, "Something went wrong when trying to upload file", e)
         } catch (e: IllegalArgumentException) {
             context.resources?.getString(R.string.nc_upload_failed)?.let {
-                Snackbar.make(
-                    binding.root,
-                    it,
-                    Snackbar.LENGTH_LONG
-                ).show()
+                showSnackbar(it)
             }
             Log.e(javaClass.simpleName, "Something went wrong when trying to upload file", e)
         }
@@ -2525,7 +2925,8 @@ class ChatActivity :
         val newFragment = FileAttachmentPreviewFragment.newInstance(
             files,
             currentConversation?.displayName ?: "",
-            CapabilitiesUtil.hasConversationSubfoldersForAttachments(spreedCapabilities)
+            ::spreedCapabilities.isInitialized &&
+                CapabilitiesUtil.hasConversationSubfoldersForAttachments(spreedCapabilities)
         )
         newFragment.setListener { selectedFiles, caption, compressImages, allowUpdate ->
             uploadFiles(selectedFiles, caption, compressImages, allowUpdate)
@@ -2535,43 +2936,25 @@ class ChatActivity :
 
     private fun onSelectContactResult(intent: Intent?) {
         val contactUri = intent?.data ?: return
-        val cursor: Cursor? = contentResolver!!.query(contactUri, null, null, null, null)
-
-        if (cursor != null && cursor.moveToFirst()) {
-            val id = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Contacts._ID))
-            val fileName = ContactUtils.getDisplayNameFromDeviceContact(context, id) + ".vcf"
-            val file = FileUtils.resolveSharedAttachmentFile(context.cacheDir, fileName)
-            if (file == null) {
-                logger.e(TAG, "Refused to save contact with unsafe name: $fileName")
-                Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
-                cursor.close()
-                return
-            }
-            writeContactToVcfFile(cursor, file)
-
-            val shareUri = FileProvider.getUriForFile(
-                this,
-                BuildConfig.APPLICATION_ID,
-                File(file.absolutePath)
-            )
-            uploadFile(
-                fileUri = shareUri.toString(),
-                isVoiceMessage = false,
-                caption = "",
-                roomToken = roomToken,
-                replyToMessageId = getReplyToMessageId(),
-                displayName = currentConversation?.displayName ?: ""
-            )
-        }
-        cursor?.close()
+        chatViewModel.shareContact(
+            contactUri = contactUri,
+            roomToken = roomToken,
+            replyToMessageId = getReplyToMessageId(),
+            displayName = currentConversation?.displayName ?: ""
+        )
+        cancelReply()
     }
 
+    /** The message to reply to; while a private reply is written, the quoted message of the other conversation. */
     fun getReplyToMessageId(): Int =
         resolveReplyToMessageId(
             messageInputViewModel.getReplyChatMessage.value?.jsonMessageId,
             chatViewModel.messageDraft.quotedJsonId,
             conversationThreadInfo?.thread?.id
         )
+
+    /** The token of the conversation of the quoted message while a private reply is written, otherwise null. */
+    fun getPrivateReplyToToken(): String? = messageInputViewModel.inputState.value.quotedConversationToken
 
     @Throws(IllegalStateException::class)
     private fun onPickCameraResult(intent: Intent?) {
@@ -2595,21 +2978,11 @@ class ChatActivity :
                 UploadAndShareFilesWorker.requestStoragePermission(this)
             }
         } catch (e: IllegalStateException) {
-            Snackbar.make(
-                binding.root,
-                R.string.nc_upload_failed,
-                Snackbar.LENGTH_LONG
-            )
-                .show()
+            showSnackbar(R.string.nc_upload_failed)
             Log.e(javaClass.simpleName, "Something went wrong when trying to upload file", e)
         } catch (e: IllegalArgumentException) {
             context.resources?.getString(R.string.nc_upload_failed)?.let {
-                Snackbar.make(
-                    binding.root,
-                    it,
-                    Snackbar.LENGTH_LONG
-                )
-                    .show()
+                showSnackbar(it)
             }
             Log.e(javaClass.simpleName, "Something went wrong when trying to upload file", e)
         }
@@ -2623,23 +2996,6 @@ class ChatActivity :
         }
     }
 
-    private fun writeContactToVcfFile(cursor: Cursor, file: File) {
-        val lookupKey = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Contacts.LOOKUP_KEY))
-        val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, lookupKey)
-
-        val fd: AssetFileDescriptor = contentResolver!!.openAssetFileDescriptor(uri, "r")!!
-        fd.use {
-            val fis = fd.createInputStream()
-
-            file.createNewFile()
-            fis.use { input ->
-                file.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            }
-        }
-    }
-
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == UploadAndShareFilesWorker.REQUEST_PERMISSION) {
@@ -2649,50 +3005,32 @@ class ChatActivity :
                     showFileAttachmentPreview(filesToUpload)
                 }
             } else {
-                Snackbar
-                    .make(binding.root, context.getString(R.string.read_storage_no_permission), Snackbar.LENGTH_LONG)
-                    .show()
+                showSnackbar(context.getString(R.string.read_storage_no_permission))
             }
         } else if (requestCode == REQUEST_SHARE_FILE_PERMISSION) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 showLocalFilePicker()
             } else {
-                Snackbar.make(
-                    binding.root,
-                    context.getString(R.string.nc_file_storage_permission),
-                    Snackbar.LENGTH_LONG
-                ).show()
+                showSnackbar(context.getString(R.string.nc_file_storage_permission))
             }
         } else if (requestCode == REQUEST_RECORD_AUDIO_PERMISSION) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 // do nothing. user will tap on the microphone again if he wants to record audio..
             } else {
-                Snackbar.make(
-                    binding.root,
-                    context.getString(R.string.nc_voice_message_missing_audio_permission),
-                    Snackbar.LENGTH_LONG
-                ).show()
+                showSnackbar(context.getString(R.string.nc_voice_message_missing_audio_permission))
             }
         } else if (requestCode == REQUEST_READ_CONTACT_PERMISSION) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 val intent = Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI)
                 startSelectContactForResult.launch(intent)
             } else {
-                Snackbar.make(
-                    binding.root,
-                    context.getString(R.string.nc_share_contact_permission),
-                    Snackbar.LENGTH_LONG
-                ).show()
+                showSnackbar(context.getString(R.string.nc_share_contact_permission))
             }
         } else if (requestCode == REQUEST_CAMERA_PERMISSION) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                Snackbar
-                    .make(binding.root, context.getString(R.string.camera_permission_granted), Snackbar.LENGTH_LONG)
-                    .show()
+                showSnackbar(context.getString(R.string.camera_permission_granted))
             } else {
-                Snackbar
-                    .make(binding.root, context.getString(R.string.take_photo_permission), Snackbar.LENGTH_LONG)
-                    .show()
+                showSnackbar(context.getString(R.string.take_photo_permission))
             }
         }
     }
@@ -2821,8 +3159,6 @@ class ChatActivity :
         webSocketInstance?.getSignalingMessageReceiver()?.removeListener(localParticipantMessageListener)
         webSocketInstance?.getSignalingMessageReceiver()?.removeListener(conversationMessageListener)
 
-        findViewById<View>(R.id.toolbar)?.setOnClickListener(null)
-
         if (getRoomInfoTimerHandler != null) {
             getRoomInfoTimerHandler?.removeCallbacksAndMessages(null)
         }
@@ -2839,24 +3175,6 @@ class ChatActivity :
         } else {
             Log.d(TAG, "not leaving room...")
         }
-
-        if (mentionAutocomplete != null && mentionAutocomplete!!.isPopupShowing) {
-            mentionAutocomplete?.dismissPopup()
-        }
-
-        // Updating remote last-read in onPause has a race condition with conversation loading.
-        // for conversation list. It may or may not include info about the sent last read message...
-        // -> save this field offline in conversation. when getting new conversations, do not overwrite
-        // lastReadMessage if offline has higher value
-        updateRemoteLastReadMessageIfNeeded()
-    }
-
-    private fun advanceLocalLastReadMessageIfNeeded(messageId: Int) {
-        chatViewModel.advanceLocalLastReadMessageIfNeeded(messageId)
-    }
-
-    private fun updateRemoteLastReadMessageIfNeeded() {
-        chatViewModel.updateRemoteLastReadMessageIfNeeded()
     }
 
     private fun isActivityNotChangingConfigurations(): Boolean = !isChangingConfigurations
@@ -2874,19 +3192,16 @@ class ChatActivity :
 
     override fun onDestroy() {
         super.onDestroy()
-        logConversationInfos("onDestroy")
+        voiceRecordingInterrupter.unregister()
 
         if (::initialUser.isInitialized) {
+            logConversationInfos("onDestroy")
             chatViewModel.leaveRoomViewState.removeObserver(leaveRoomObserver)
         }
-
-        findViewById<View>(R.id.toolbar)?.setOnClickListener(null)
 
         if (actionBar != null) {
             actionBar?.setIcon(null)
         }
-
-        disposables.dispose()
     }
 
     private fun joinRoomWithPassword() {
@@ -2952,60 +3267,7 @@ class ChatActivity :
         }
 
         if (currentConversation!!.remoteServer?.isNotEmpty() == true) {
-            val apiVersion = ApiUtils.getSignalingApiVersion(conversationUser!!, intArrayOf(ApiUtils.API_V3, 2, 1))
-            ncApi.getSignalingSettings(
-                credentials,
-                ApiUtils.getUrlForSignalingSettings(apiVersion, conversationUser!!.baseUrl, roomToken)
-            )
-                .subscribeOn(Schedulers.io())
-                ?.observeOn(AndroidSchedulers.mainThread())
-                ?.subscribe(object : Observer<SignalingSettingsOverall> {
-                    override fun onSubscribe(d: Disposable) {
-                        disposables.add(d)
-                    }
-
-                    override fun onNext(signalingSettingsOverall: SignalingSettingsOverall) {
-                        if (signalingSettingsOverall.ocs!!.settings!!.externalSignalingServer == null ||
-                            signalingSettingsOverall.ocs!!.settings!!.externalSignalingServer?.isEmpty() == true
-                        ) {
-                            return
-                        }
-
-                        externalSignalingServer = ExternalSignalingServer()
-                        externalSignalingServer!!.externalSignalingServer = signalingSettingsOverall.ocs!!.settings!!
-                            .externalSignalingServer
-                        externalSignalingServer!!.externalSignalingTicket = signalingSettingsOverall.ocs!!.settings!!
-                            .externalSignalingTicket
-                        externalSignalingServer!!.federation = signalingSettingsOverall.ocs!!.settings!!.federation
-
-                        webSocketInstance = WebSocketConnectionHelper.getExternalSignalingInstanceForServer(
-                            externalSignalingServer!!.externalSignalingServer,
-                            conversationUser,
-                            externalSignalingServer!!.externalSignalingTicket,
-                            TextUtils.isEmpty(credentials)
-                        )
-
-                        if (webSocketInstance != null) {
-                            webSocketInstance?.joinRoomWithRoomTokenAndSession(
-                                roomToken,
-                                sessionIdAfterRoomJoined,
-                                externalSignalingServer?.federation
-                            )
-                        }
-
-                        signalingMessageSender = webSocketInstance?.signalingMessageSender
-                        webSocketInstance?.getSignalingMessageReceiver()?.addListener(localParticipantMessageListener)
-                        webSocketInstance?.getSignalingMessageReceiver()?.addListener(conversationMessageListener)
-                    }
-
-                    override fun onError(e: Throwable) {
-                        Log.e(TAG, e.message, e)
-                    }
-
-                    override fun onComplete() {
-                        // unused atm
-                    }
-                })
+            lifecycleScope.launch { setupFederatedWebsocket() }
         } else {
             webSocketInstance = WebSocketConnectionHelper.getWebSocketInstanceForUser(conversationUser!!)
 
@@ -3025,6 +3287,43 @@ class ChatActivity :
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun setupFederatedWebsocket() {
+        val apiVersion = ApiUtils.getSignalingApiVersion(conversationUser, intArrayOf(ApiUtils.API_V3, 2, 1))
+        val settings = try {
+            ncApiCoroutines.getSignalingSettings(
+                credentials,
+                ApiUtils.getUrlForSignalingSettings(apiVersion, conversationUser.baseUrl, roomToken)
+            ).ocs?.settings
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, e.message, e)
+            return
+        }
+        if (settings?.externalSignalingServer.isNullOrEmpty()) {
+            return
+        }
+
+        val server = ExternalSignalingServer()
+        server.externalSignalingServer = settings.externalSignalingServer
+        server.externalSignalingTicket = settings.externalSignalingTicket
+        server.federation = settings.federation
+        externalSignalingServer = server
+
+        webSocketInstance = WebSocketConnectionHelper.getExternalSignalingInstanceForServer(
+            server.externalSignalingServer,
+            conversationUser,
+            server.externalSignalingTicket,
+            TextUtils.isEmpty(credentials)
+        )
+        webSocketInstance?.joinRoomWithRoomTokenAndSession(roomToken, sessionIdAfterRoomJoined, server.federation)
+
+        signalingMessageSender = webSocketInstance?.signalingMessageSender
+        webSocketInstance?.getSignalingMessageReceiver()?.addListener(localParticipantMessageListener)
+        webSocketInstance?.getSignalingMessageReceiver()?.addListener(conversationMessageListener)
+    }
+
     // this is triggered too often when scrolling. Must be made sure it's triggered only once.
     private fun loadMoreMessages(messageId: Int, direction: ChatViewModel.LoadMoreDirection) {
         chatViewModel.loadMoreMessages(messageId, direction)
@@ -3038,10 +3337,14 @@ class ChatActivity :
     }
 
     private fun openScheduledMessages() {
+        val isClassified = currentConversation?.let { conversation ->
+            ::spreedCapabilities.isInitialized && ConversationUtils.isClassified(conversation, spreedCapabilities)
+        } == true
         val intent = Intent(this, ScheduledMessagesActivity::class.java).apply {
             putExtra(ScheduledMessagesActivity.ROOM_TOKEN, roomToken)
             putExtra(KEY_INTERNAL_USER_ID, conversationUserId)
             putExtra(ScheduledMessagesActivity.CONVERSATION_NAME, currentConversation?.displayName.orEmpty())
+            putExtra(ScheduledMessagesActivity.IS_CLASSIFIED, isClassified)
             if (conversationThreadId != null && conversationThreadId!! > 0) {
                 putExtra(ScheduledMessagesActivity.THREAD_ID, conversationThreadId)
                 putExtra(ScheduledMessagesActivity.THREAD_TITLE, conversationThreadInfo?.thread?.title.orEmpty())
@@ -3057,7 +3360,7 @@ class ChatActivity :
         threadTitle: String?
     ) {
         val shouldDismiss = mutableStateOf(false)
-        binding.genericComposeView.setContent {
+        showDialog {
             ScheduleMessageCompose(
                 initialMessage = message,
                 viewThemeUtils = viewThemeUtils,
@@ -3118,96 +3421,39 @@ class ChatActivity :
         chatViewModel.setThreadNotificationLevel(credentials!!, threadNotificationUrl, level)
     }
 
-    @SuppressLint("InflateParams")
-    private fun showConversationEventMenu(anchorView: View) {
-        val popupView = layoutInflater.inflate(R.layout.item_event_schedule, null)
-
-        val subtitleTextView = popupView.findViewById<TextView>(R.id.meetingTime)
-
-        val popupWindow = PopupWindow(
-            popupView,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            true
-        )
-
-        popupWindow.isOutsideTouchable = true
-        popupWindow.isFocusable = true
-        popupWindow.showAsDropDown(anchorView, 0, -anchorView.height)
-
+    @Composable
+    private fun ConversationEventMenu() {
+        if (!isEventMenuVisible) return
         val meetingStatus = showEventSchedule()
-        subtitleTextView.text = meetingStatus
-
-        deleteEventConversation(meetingStatus, popupWindow, popupView)
-        archiveEventConversation(meetingStatus, popupWindow, popupView)
+        val hasEnded = meetingStatus == stringResource(R.string.nc_meeting_ended)
+        val conversation = currentConversation
+        val isModerator = ParticipantDto.ParticipantType.MODERATOR == conversation?.participantType ||
+            ParticipantDto.ParticipantType.OWNER == conversation?.participantType
+        EventScheduleMenu(
+            meetingStatus = meetingStatus,
+            isArchived = conversation?.hasArchived?.takeIf { hasEnded && isModerator },
+            onDelete = {
+                isEventMenuVisible = false
+                deleteConversationDialog(this)
+            }.takeIf { hasEnded && conversation?.canDeleteConversation == true },
+            onToggleArchived = {
+                isEventMenuVisible = false
+                setEventConversationArchived(archived = conversation?.hasArchived != true)
+            },
+            onDismiss = { isEventMenuVisible = false }
+        )
     }
 
-    private fun deleteEventConversation(meetingStatus: String, popupWindow: PopupWindow, popupView: View) {
-        val deleteConversation = popupView.findViewById<TextView>(R.id.delete_conversation)
-        if (meetingStatus == context.resources.getString(R.string.nc_meeting_ended) &&
-            currentConversation?.canDeleteConversation == true
-        ) {
-            deleteConversation.visibility = View.VISIBLE
-
-            deleteConversation.setOnClickListener {
-                deleteConversationDialog(it.context)
-                popupWindow.dismiss()
-            }
-        } else {
-            deleteConversation.visibility = View.GONE
-        }
-    }
-
-    private fun archiveEventConversation(meetingStatus: String, popupWindow: PopupWindow, popupView: View) {
-        val archiveConversation = popupView.findViewById<TextView>(R.id.archive_conversation)
-        val unarchiveConversation = popupView.findViewById<TextView>(R.id.unarchive_conversation)
-        if (meetingStatus == context.resources.getString(R.string.nc_meeting_ended) &&
-            (
-                ParticipantDto.ParticipantType.MODERATOR == currentConversation?.participantType ||
-                    ParticipantDto.ParticipantType.OWNER == currentConversation?.participantType
-                )
-        ) {
-            if (currentConversation?.hasArchived == false) {
-                unarchiveConversation.visibility = View.GONE
-                archiveConversation.visibility = View.VISIBLE
-                archiveConversation.setOnClickListener {
-                    this.lifecycleScope.launch {
-                        conversationInfoViewModel.archiveConversation(conversationUser!!, currentConversation?.token!!)
-                        Snackbar.make(
-                            binding.root,
-                            String.format(
-                                context.resources.getString(R.string.archived_conversation),
-                                currentConversation?.displayName
-                            ),
-                            Snackbar.LENGTH_LONG
-                        ).show()
-                    }
-                    popupWindow.dismiss()
-                }
+    private fun setEventConversationArchived(archived: Boolean) {
+        val conversation = currentConversation ?: return
+        lifecycleScope.launch {
+            if (archived) {
+                conversationInfoViewModel.archiveConversation(conversationUser, conversation.token)
             } else {
-                unarchiveConversation.visibility = View.VISIBLE
-                archiveConversation.visibility = View.GONE
-                unarchiveConversation.setOnClickListener {
-                    this.lifecycleScope.launch {
-                        conversationInfoViewModel.unarchiveConversation(
-                            conversationUser!!,
-                            currentConversation?.token!!
-                        )
-                        Snackbar.make(
-                            binding.root,
-                            String.format(
-                                context.resources.getString(R.string.unarchived_conversation),
-                                currentConversation?.displayName
-                            ),
-                            Snackbar.LENGTH_LONG
-                        ).show()
-                    }
-                    popupWindow.dismiss()
-                }
+                conversationInfoViewModel.unarchiveConversation(conversationUser, conversation.token)
             }
-        } else {
-            archiveConversation.visibility = View.GONE
-            unarchiveConversation.visibility = View.GONE
+            val message = if (archived) R.string.archived_conversation else R.string.unarchived_conversation
+            showSnackbar(String.format(getString(message), conversation.displayName))
         }
     }
 
@@ -3235,14 +3481,14 @@ class ChatActivity :
                                 context.resources.getString(R.string.deleted_conversation),
                                 conversation.displayName
                             )
-                            Snackbar.make(binding.root, successMessage, Snackbar.LENGTH_LONG).show()
+                            showSnackbar(successMessage)
                             finish()
                         }
 
                         WorkInfo.State.FAILED -> {
                             logger.e(TAG, "Failed to delete conversation")
                             val errorMessage = context.resources.getString(R.string.nc_common_error_sorry)
-                            Snackbar.make(binding.root, errorMessage, Snackbar.LENGTH_LONG).show()
+                            showSnackbar(errorMessage)
                         }
 
                         else -> {
@@ -3316,13 +3562,9 @@ class ChatActivity :
 
     private fun startACall(isVoiceOnlyCall: Boolean, callWithoutNotification: Boolean) {
         currentConversation?.let {
-            if (CapabilitiesUtil.isCallEndToEndEncryptionEnabled(spreedCapabilities)) {
-                Snackbar.make(binding.root, R.string.nc_call_e2ee_not_supported, Snackbar.LENGTH_LONG).show()
-                return
-            }
             val pp = ParticipantPermissions(spreedCapabilities, it)
             if (!pp.canStartCall() && currentConversation?.hasCall == false) {
-                Snackbar.make(binding.root, R.string.startCallForbidden, Snackbar.LENGTH_LONG).show()
+                showSnackbar(R.string.startCallForbidden)
             } else {
                 ApplicationWideCurrentRoomHolder.getInstance().isDialing = true
                 val callIntent = getIntentForCall(isVoiceOnlyCall, callWithoutNotification)
@@ -3374,7 +3616,7 @@ class ChatActivity :
 
     fun onClickReaction(chatMessage: ChatMessage, emoji: String) {
         if (participantPermissionsFlow.value?.hasReactPermission() != true) {
-            Snackbar.make(binding.root, R.string.reaction_forbidden, Snackbar.LENGTH_LONG).show()
+            showSnackbar(R.string.reaction_forbidden)
             return
         }
         VibrationUtils.vibrateShort(context)
@@ -3426,6 +3668,23 @@ class ChatActivity :
         }
     }
 
+    /** Whether [message] can be forwarded, or null while the capabilities of the server are not loaded yet. */
+    private fun canForwardOrNull(message: ChatMessage, isOnline: Boolean): Boolean? =
+        if (::spreedCapabilities.isInitialized) actionsStateFor(message, isOnline).showForward else null
+
+    private fun actionsStateFor(message: ChatMessage, isOnline: Boolean): MessageActionsState =
+        buildMessageActionsState(
+            message = message,
+            user = conversationUser,
+            conversation = currentConversation,
+            hasChatPermission = participantPermissionsFlow.value?.hasChatPermission() == true,
+            hasReactPermission = participantPermissionsFlow.value?.hasReactPermission() == true,
+            spreedCapabilities = spreedCapabilities,
+            isOnline = isOnline,
+            dateUtils = dateUtils,
+            conversationThreadId = conversationThreadId
+        )
+
     private fun openMessageActionsDialog(message: ChatMessage) {
         if (message.isTemporary || (hasVisibleItems(message) && !isSystemMessage(message))) {
             chatViewModel.showMessageActions(message.jsonMessageId.toLong())
@@ -3436,18 +3695,22 @@ class ChatActivity :
         ChatMessage.MessageType.SYSTEM_MESSAGE == message.getCalculateMessageType()
 
     fun deleteMessage(message: ChatMessage) {
+        deleteMessages(chatViewModel.messageIdsToDelete(message.jsonMessageId))
+    }
+
+    private fun deleteMessages(messageIds: List<Int>) {
         if (participantPermissionsFlow.value?.hasChatPermission() != true) {
             logger.e(
                 TAG,
                 "Deletion of message is skipped because of restrictions by permissions. " +
                     "This method should not have been called!"
             )
-            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            showSnackbar(R.string.nc_common_error_sorry)
         } else {
             // FIXME Fix API checking with guests?
             val apiVersion = ApiUtils.getChatApiVersion(spreedCapabilities, intArrayOf(1))
 
-            val urlsByMessageId = chatViewModel.messageIdsToDelete(message.jsonMessageId).associateWith { id ->
+            val urlsByMessageId = messageIds.associateWith { id ->
                 ApiUtils.getUrlForChatMessage(
                     apiVersion,
                     conversationUser.baseUrl!!,
@@ -3460,33 +3723,194 @@ class ChatActivity :
         }
     }
 
+    /**
+     * Opens the one-to-one conversation with the author of [message]. When the server supports private replies, the
+     * message is quoted there, together with the name of this conversation.
+     */
     fun replyPrivately(message: ChatMessage?) {
-        val apiVersion =
-            ApiUtils.getConversationApiVersion(conversationUser!!, intArrayOf(ApiUtils.API_V4, 1))
-        val retrofitBucket = ApiUtils.getRetrofitBucketForCreateRoom(
-            version = apiVersion,
-            baseUrl = conversationUser?.baseUrl!!,
-            roomType = "1",
-            invite = message?.actorId
-        )
-        chatViewModel.createRoom(
-            credentials!!,
-            retrofitBucket.url!!,
-            retrofitBucket.queryMap!!
-        )
+        val actorId = message?.actorId ?: return
+        val canQuote = ::spreedCapabilities.isInitialized &&
+            CapabilitiesUtil.hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.PRIVATE_REPLY) &&
+            currentConversation?.remoteServer.isNullOrEmpty()
+        val extras = if (canQuote) {
+            Bundle().apply {
+                putBundle(
+                    KEY_PRIVATE_REPLY,
+                    bundleOf(
+                        KEY_PRIVATE_REPLY_MESSAGE_ID to message.jsonMessageId,
+                        KEY_PRIVATE_REPLY_AUTHOR to message.getNullsafeActorDisplayNameWithServer(),
+                        KEY_PRIVATE_REPLY_TEXT to message.getRichText(),
+                        KEY_PRIVATE_REPLY_TOKEN to roomToken,
+                        KEY_PRIVATE_REPLY_CONVERSATION_NAME to currentConversation?.displayName
+                    )
+                )
+            }
+        } else {
+            null
+        }
+        startDirectChat(actorId, extras)
+    }
+
+    /**
+     * Adds the quote of the private reply this conversation was opened for to its draft, keeping the text already
+     * drafted. Does nothing when it was not opened for a private reply or the quote was already added.
+     *
+     * @return whether the quote was added
+     */
+    fun takePrivateReplyQuote(): Boolean {
+        val quote = privateReplyQuote ?: return false
+        privateReplyQuote = null
+        chatViewModel.messageDraft.apply {
+            quotedJsonId = quote.getInt(KEY_PRIVATE_REPLY_MESSAGE_ID)
+            quotedDisplayName = quote.getString(KEY_PRIVATE_REPLY_AUTHOR)
+            quotedMessageText = quote.getString(KEY_PRIVATE_REPLY_TEXT)
+            quotedImageUrl = null
+            quotedConversationToken = quote.getString(KEY_PRIVATE_REPLY_TOKEN)
+            quotedConversationName = quote.getString(KEY_PRIVATE_REPLY_CONVERSATION_NAME)
+        }
+        chatViewModel.saveMessageDraft()
+        return true
     }
 
     fun forwardMessage(message: ChatMessage?) {
+        forwardText(message?.getTextToResend())
+    }
+
+    private suspend fun loadSelectedMessages(ids: Collection<Int>): List<ChatMessage> =
+        loadSelected(
+            ids,
+            onFailure = { id, e -> Log.w(TAG, "selected message $id could not be loaded", e) }
+        ) { chatViewModel.getMessageById(it.toLong()).first() }.sortedBy { it.jsonMessageId }
+
+    private fun toggleMessageSelection(messageId: Int, message: ChatMessage? = null) {
+        val selection = chatViewModel.messageSelection
+        val selectedId = chatViewModel.selectedIdOfRow(selection.ids.value, messageId)
+        if (selectedId != null) {
+            selection.toggle(selectedId, null)
+            return
+        }
+        if (message != null) {
+            addMessageToSelection(message)
+            return
+        }
+        lifecycleScope.launch {
+            val loaded = loadSelected(
+                listOf(messageId),
+                onFailure = { id, e -> Log.w(TAG, "selected message $id could not be loaded", e) }
+            ) { chatViewModel.getMessageById(it.toLong()).first() }.firstOrNull() ?: return@launch
+            addMessageToSelection(loaded)
+        }
+    }
+
+    private fun addMessageToSelection(message: ChatMessage) {
+        // counted while the capabilities are not loaded yet, the forward checks the messages again
+        val text = forwardedTextOrNull(message, canForwardOrNull(message, true) ?: true)
+        val notice = when (chatViewModel.messageSelection.toggle(message.jsonMessageId, text)) {
+            SelectionLimit.MESSAGE_COUNT -> R.string.nc_chat_selection_message_limit
+            SelectionLimit.TEXT_LENGTH -> R.string.nc_chat_selection_text_limit
+            null -> return
+        }
+        Toast.makeText(this, notice, Toast.LENGTH_LONG).show()
+    }
+
+    private fun forwardSelectedMessages() {
+        // a second tap while the messages load must not open the conversation list twice
+        if (forwardSelectionJob?.isActive == true) {
+            return
+        }
+        forwardSelectionJob = lifecycleScope.launch {
+            val texts = selectionForwardTextsOrNull(
+                chatViewModel.messageSelection.ids.value,
+                networkMonitor.isOnline.value
+            )
+            if (texts == null) {
+                Toast.makeText(this@ChatActivity, R.string.nc_common_error_sorry, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            chatViewModel.messageSelection.clear()
+            forwardTexts(texts)
+        }
+    }
+
+    /** The texts to forward for [selectedIds], or null when any of the messages cannot be loaded or forwarded. */
+    private suspend fun selectionForwardTextsOrNull(selectedIds: Set<Int>, isOnline: Boolean): List<String>? {
+        val ids = chatViewModel.messageIdsToForward(selectedIds)
+        val messages = loadSelectedMessages(ids)
+        return forwardTextsOrNull(messages) { canForwardOrNull(it, isOnline) == true }
+            ?.takeIf { messages.size == ids.size }
+    }
+
+    /**
+     * The ids to delete for [selectedIds] (a selected media group file stands for its whole group), or null when any
+     * of the messages cannot be loaded or deleted.
+     */
+    private suspend fun selectionDeleteIdsOrNull(selectedIds: Set<Int>, isOnline: Boolean): List<Int>? {
+        if (!::spreedCapabilities.isInitialized) {
+            return null
+        }
+        val ids = chatViewModel.messageIdsToForward(selectedIds)
+        val messages = loadSelectedMessages(ids)
+        return ids.takeIf {
+            ids.isNotEmpty() &&
+                messages.size == ids.size &&
+                messages.all { actionsStateFor(it, isOnline).showDelete }
+        }
+    }
+
+    private fun deleteSelectedMessages() {
+        // a second confirmation while the messages load must not send the deletes twice
+        if (deleteSelectionJob?.isActive == true) {
+            return
+        }
+        deleteSelectionJob = lifecycleScope.launch {
+            val ids = selectionDeleteIdsOrNull(
+                chatViewModel.messageSelection.ids.value,
+                networkMonitor.isOnline.value
+            )
+            if (ids == null) {
+                Toast.makeText(this@ChatActivity, R.string.nc_common_error_sorry, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            chatViewModel.messageSelection.clear()
+            deleteMessages(ids)
+        }
+    }
+
+    private fun copySelectedMessages() {
+        lifecycleScope.launch {
+            val ids = chatViewModel.messageIdsToForward(chatViewModel.messageSelection.ids.value)
+            val loaded = loadSelectedMessages(ids)
+            if (loaded.size != ids.size) {
+                // like a forward: a copy without some of the selected messages is not done silently
+                Toast.makeText(this@ChatActivity, R.string.nc_common_error_sorry, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val messages = loaded.filterNot { it.isDeleted }
+            if (messages.isEmpty()) {
+                return@launch
+            }
+            copyText(messages.joinToString("\n") { it.getRichText().orEmpty() })
+            chatViewModel.messageSelection.clear()
+        }
+    }
+
+    private fun forwardText(text: String?) {
+        forward(text, null)
+    }
+
+    private fun forwardTexts(texts: List<String>) {
+        forward(null, ArrayList(texts))
+    }
+
+    private fun forward(text: String?, texts: ArrayList<String>?) {
         val bundle = Bundle()
         bundle.putBoolean(BundleKeys.KEY_FORWARD_MSG_FLAG, true)
-        bundle.putString(BundleKeys.KEY_FORWARD_MSG_TEXT, message?.message)
+        bundle.putString(BundleKeys.KEY_FORWARD_MSG_TEXT, text)
+        bundle.putStringArrayList(BundleKeys.KEY_FORWARD_MSG_TEXTS, texts)
         bundle.putString(BundleKeys.KEY_FORWARD_HIDE_SOURCE_ROOM, roomToken)
 
-        val intent = Intent(this, ConversationsListActivity::class.java)
-        intent.putExtras(bundle)
-        intent.putExtra(KEY_INTERNAL_USER_ID, conversationUserId)
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        startActivity(intent)
+        val intent = ConversationsListActivity.createInPlaceAccountSwitchIntent(this, conversationUserId)
+        startActivity(intent.putExtras(bundle))
         finish()
     }
 
@@ -3500,15 +3924,13 @@ class ChatActivity :
         bundle.putInt(BundleKeys.KEY_MESSAGE_ID, message!!.jsonMessageId)
         bundle.putInt(BundleKeys.KEY_CHAT_API_VERSION, chatApiVersion)
 
-        binding.genericComposeView.apply {
-            val shouldDismiss = mutableStateOf(false)
-            setContent {
-                DateTimeCompose(
-                    bundle,
-                    chatViewModel,
-                    conversationUser
-                ).GetDateTimeDialog(shouldDismiss, this@ChatActivity)
-            }
+        val shouldDismiss = mutableStateOf(false)
+        showDialog {
+            DateTimeCompose(
+                bundle,
+                chatViewModel,
+                conversationUser
+            ).GetDateTimeDialog(shouldDismiss, this@ChatActivity)
         }
     }
 
@@ -3529,21 +3951,19 @@ class ChatActivity :
             token = roomToken,
             messageId = message.jsonMessageId.toString()
         )
-        binding.genericComposeView.apply {
-            val shouldDismiss = mutableStateOf(false)
-            setContent {
-                GetPinnedOptionsDialog(shouldDismiss, context, viewThemeUtils) { zonedDateTime ->
-                    zonedDateTime?.let {
-                        chatViewModel.pinMessage(
-                            credentials!!,
-                            url,
-                            message.jsonMessageId.toLong(),
-                            pinUntil = zonedDateTime.toEpochSecond().toInt()
-                        )
-                    } ?: chatViewModel.pinMessage(credentials!!, url, message.jsonMessageId.toLong())
+        val shouldDismiss = mutableStateOf(false)
+        showDialog {
+            GetPinnedOptionsDialog(shouldDismiss, context, viewThemeUtils) { zonedDateTime ->
+                zonedDateTime?.let {
+                    chatViewModel.pinMessage(
+                        credentials!!,
+                        url,
+                        message.jsonMessageId.toLong(),
+                        pinUntil = zonedDateTime.toEpochSecond().toInt()
+                    )
+                } ?: chatViewModel.pinMessage(credentials!!, url, message.jsonMessageId.toLong())
 
-                    shouldDismiss.value = true
-                }
+                shouldDismiss.value = true
             }
         }
     }
@@ -3559,7 +3979,7 @@ class ChatActivity :
     }
 
     private fun markAsRead(messageId: Int) {
-        chatViewModel.setChatReadMessage(messageId)
+        chatViewModel.markChatAsRead(messageId)
     }
 
     /**
@@ -3576,11 +3996,15 @@ class ChatActivity :
     }
 
     fun copyMessage(message: ChatMessage?) {
+        copyText(message?.getRichText())
+    }
+
+    private fun copyText(text: String?) {
         val clipboardManager =
             getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         val clipData = ClipData.newPlainText(
             resources?.getString(R.string.nc_app_product_name),
-            message?.getRichText()
+            text
         )
         clipboardManager.setPrimaryClip(clipData)
     }
@@ -3589,7 +4013,7 @@ class ChatActivity :
         val baseUrl = conversationUser?.baseUrl
         if (baseUrl.isNullOrEmpty()) {
             logger.e(TAG, "Failed to copy message link because baseUrl is null or empty")
-            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            showSnackbar(R.string.nc_common_error_sorry)
             return
         }
 
@@ -3603,7 +4027,7 @@ class ChatActivity :
         )
         clipboardManager.setPrimaryClip(clipData)
 
-        Snackbar.make(binding.root, R.string.nc_common_copy_success, Snackbar.LENGTH_SHORT).show()
+        showSnackbar(R.string.nc_common_copy_success, SnackbarDuration.Short)
     }
 
     fun translateMessage(message: ChatMessage?) {
@@ -3620,7 +4044,7 @@ class ChatActivity :
         val sharedFile = FileUtils.resolveSharedAttachmentFile(applicationContext.cacheDir, message.fileParameters.name)
         if (sharedFile == null) {
             logger.e(TAG, "Refused to share file with unsafe name: ${message.fileParameters.name}")
-            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            showSnackbar(R.string.nc_common_error_sorry)
             return
         }
         path = sharedFile.absolutePath
@@ -3643,7 +4067,7 @@ class ChatActivity :
         val file = FileUtils.resolveSharedAttachmentFile(context.cacheDir, message.fileParameters.name)
         if (file == null) {
             logger.e(TAG, "Refused to check sharability of file with unsafe name: ${message.fileParameters.name}")
-            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            showSnackbar(R.string.nc_common_error_sorry)
             return
         }
         path = file.absolutePath
@@ -3670,7 +4094,7 @@ class ChatActivity :
         val file = FileUtils.resolveSharedAttachmentFile(context.cacheDir, message.fileParameters.name)
         if (file == null) {
             logger.e(TAG, "Refused to check saveability of file with unsafe name: ${message.fileParameters.name}")
-            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            showSnackbar(R.string.nc_common_error_sorry)
             return
         }
         path = file.absolutePath
@@ -3710,7 +4134,7 @@ class ChatActivity :
                     val file = FileUtils.resolveSharedAttachmentFile(context.cacheDir, message.fileParameters.name)
                     if (file == null) {
                         logger.e(TAG, "Refused to share to notes file with unsafe name: ${message.fileParameters.name}")
-                        Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                        showSnackbar(R.string.nc_common_error_sorry)
                         return@launch
                     }
                     path = file.absolutePath
@@ -3738,13 +4162,12 @@ class ChatActivity :
                 shareToNotes(shareUri, noteToSelfConversation.token, message, objectId, metaData)
             } else {
                 logger.e(TAG, "Failed to share to notes because note to self conversation is null")
-                Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                showSnackbar(R.string.nc_common_error_sorry)
             }
         }
     }
 
-    @Suppress("Detekt.TooGenericExceptionCaught")
-    private fun shareToNotes(
+    private suspend fun shareToNotes(
         shareUri: Uri?,
         roomToken: String,
         message: ChatMessage,
@@ -3768,8 +4191,13 @@ class ChatActivity :
             ChatMessage.MessageType.SINGLE_NC_ATTACHMENT_MESSAGE -> {
                 val caption = if (message.message != "{file}") message.message else ""
                 if (null != shareUri) {
-                    try {
-                        context.contentResolver.openInputStream(shareUri)?.close()
+                    val fileIsCached = runProviderCall(
+                        onFailure = { e -> Log.d(TAG, "$shareUri is not cached, downloading it first: ${e.message}") }
+                    ) {
+                        withContext(Dispatchers.IO) { context.contentResolver.openInputStream(shareUri)?.close() }
+                        true
+                    } == true
+                    val uploadToNotes = {
                         uploadFile(
                             fileUri = shareUri.toString(),
                             isVoiceMessage = false,
@@ -3779,19 +4207,11 @@ class ChatActivity :
                             displayName = currentConversation?.displayName ?: ""
                         )
                         showSnackBar(roomToken)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "File corresponding to the uri does not exist $shareUri", e)
-                        downloadFileToCache(message, false) {
-                            uploadFile(
-                                fileUri = shareUri.toString(),
-                                isVoiceMessage = false,
-                                caption = caption!!,
-                                roomToken = roomToken,
-                                replyToMessageId = getReplyToMessageId(),
-                                displayName = currentConversation?.displayName ?: ""
-                            )
-                            showSnackBar(roomToken)
-                        }
+                    }
+                    if (fileIsCached) {
+                        uploadToNotes()
+                    } else {
+                        downloadFileToCache(message, false, uploadToNotes)
                     }
                 }
             }
@@ -3825,11 +4245,7 @@ class ChatActivity :
     }
 
     fun showSnackBar(roomToken: String) {
-        val snackBar = Snackbar.make(binding.root, R.string.nc_message_sent, Snackbar.LENGTH_LONG)
-        snackBar.view.setOnClickListener {
-            openNoteToSelfConversation(roomToken)
-        }
-        snackBar.show()
+        showSnackbar(getString(R.string.nc_message_sent), onClick = { openNoteToSelfConversation(roomToken) })
     }
 
     fun openNoteToSelfConversation(noteToSelfRoomToken: String) {
@@ -3843,7 +4259,7 @@ class ChatActivity :
         val link = message.fileParameters.link
         if (keyID.isEmpty() || link.isEmpty()) {
             logger.e(TAG, "Failed to open in files app because keyID or link is empty")
-            Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+            showSnackbar(R.string.nc_common_error_sorry)
             return
         }
         val fileViewerUtils = FileViewerUtils(this, conversationUser)
@@ -3869,6 +4285,9 @@ class ChatActivity :
             ChatMessage.MessageType.SYSTEM_MESSAGE != message.getCalculateMessageType()
 
     private fun isShowMessageDeletionButton(message: ChatMessage): Boolean {
+        if (!::spreedCapabilities.isInitialized) {
+            return false
+        }
         val isUserAllowedByPrivileges = userAllowedByPrivilages(message)
 
         val isOlderThanSixHours = message
@@ -3941,13 +4360,16 @@ class ChatActivity :
                         File(outputDir, "$photoName$PICTURE_SUFFIX")
                     } catch (e: IOException) {
                         logger.e(TAG, "error while creating photo file", e)
-                        Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                        showSnackbar(R.string.nc_common_error_sorry)
                         null
                     }
 
                     photoFile?.also {
                         pendingCameraUri = FileProvider.getUriForFile(context, context.packageName, it)
                         takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, pendingCameraUri)
+                        takePictureIntent.addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
                         startPickCameraIntentForResult.launch(takePictureIntent)
                     }
                 }
@@ -3973,13 +4395,16 @@ class ChatActivity :
                         File(outputDir, "$videoName$VIDEO_SUFFIX")
                     } catch (e: IOException) {
                         logger.e(TAG, "error while creating video file", e)
-                        Snackbar.make(binding.root, R.string.nc_common_error_sorry, Snackbar.LENGTH_LONG).show()
+                        showSnackbar(R.string.nc_common_error_sorry)
                         null
                     }
 
                     videoFile?.also {
                         pendingCameraUri = FileProvider.getUriForFile(context, context.packageName, it)
                         takeVideoIntent.putExtra(MediaStore.EXTRA_OUTPUT, pendingCameraUri)
+                        takeVideoIntent.addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
                         startPickCameraIntentForResult.launch(takeVideoIntent)
                     }
                 }
@@ -3994,6 +4419,28 @@ class ChatActivity :
 
     fun createThread() {
         messageInputViewModel.startThreadCreation()
+    }
+
+    private fun refreshRecentThreadsWhenOnline() {
+        recentThreadsRefreshJob?.cancel()
+        recentThreadsRefreshJob = lifecycleScope.launch {
+            networkMonitor.isOnline.first { it }
+            chatViewModel.refreshRecentThreads()
+        }
+    }
+
+    private fun ThreadInfoDto.toMenuItem(): RecentThreadMenuItem? {
+        val thread = thread ?: return null
+        val preview = messagePreview()
+        return RecentThreadMenuItem(
+            threadId = thread.id.toLong(),
+            title = thread.title,
+            subtitle = if (preview.author.isEmpty() || preview.text.isEmpty()) {
+                preview.text
+            } else {
+                "${preview.author}: ${preview.text}"
+            }
+        )
     }
 
     private fun isChatThread(): Boolean = conversationThreadId != null && conversationThreadId!! > 0
@@ -4105,6 +4552,8 @@ class ChatActivity :
     }
 
     companion object {
+        private const val SNACKBAR_SHORT_MILLIS = 1500
+        private const val SNACKBAR_LONG_MILLIS = 2750
         val TAG = ChatActivity::class.java.simpleName
 
         /**
@@ -4116,6 +4565,19 @@ class ChatActivity :
                 putExtra(KEY_ROOM_TOKEN, roomToken)
                 putExtra(KEY_INTERNAL_USER_ID, userId)
             }
+
+        /**
+         * Opens the chat at the message with [messageId] on top of the calling screen, so going back returns to it.
+         */
+        fun createGoToMessageIntent(context: Context, userId: Long, roomToken: String, messageId: Long): Intent =
+            createIntent(context, userId, roomToken).apply {
+                putExtra(BundleKeys.KEY_MESSAGE_ID, messageId)
+                putExtra(KEY_BACK_RETURNS_TO_CALLER, true)
+            }
+
+        private const val KEY_BACK_RETURNS_TO_CALLER = "KEY_BACK_RETURNS_TO_CALLER"
+
+        private const val MAX_RECENT_THREADS_IN_MENU = 5
         private const val CONTENT_TYPE_CALL_STARTED: Byte = 1
         private const val CONTENT_TYPE_SYSTEM_MESSAGE: Byte = 2
         private const val CONTENT_TYPE_UNREAD_NOTICE_MESSAGE: Byte = 3
@@ -4134,6 +4596,14 @@ class ChatActivity :
         private const val REQUEST_READ_CONTACT_PERMISSION = 234
         private const val REQUEST_CAMERA_PERMISSION = 223
         private const val FILE_DATE_PATTERN = "yyyy-MM-dd HH-mm-ss"
+        private const val KEY_SHARED_TEXT_TAKEN = "sharedTextTaken"
+        private const val KEY_PRIVATE_REPLY = "KEY_PRIVATE_REPLY"
+        private const val KEY_PRIVATE_REPLY_MESSAGE_ID = "messageId"
+        private const val KEY_PRIVATE_REPLY_AUTHOR = "author"
+        private const val KEY_PRIVATE_REPLY_TEXT = "text"
+        private const val KEY_PRIVATE_REPLY_TOKEN = "token"
+        private const val KEY_PRIVATE_REPLY_CONVERSATION_NAME = "conversationName"
+        private const val KEY_SHARED_FILES_TAKEN = "sharedFilesTaken"
         private const val VIDEO_SUFFIX = ".mp4"
         private const val PICTURE_SUFFIX = ".jpg"
         private const val HTTP_BAD_REQUEST = 400
@@ -4151,7 +4621,6 @@ class ChatActivity :
         private const val FIVE_MINUTES_IN_SECONDS: Long = 300
         private const val ROOM_TYPE_ONE_TO_ONE = "1"
         private const val ACTOR_TYPE = "users"
-        const val CONVERSATION_INTERNAL_ID = "CONVERSATION_INTERNAL_ID"
         const val NO_OFFLINE_MESSAGES_FOUND = "NO_OFFLINE_MESSAGES_FOUND"
         private const val NO_MORE_RESULTS_TOAST_THROTTLE_MS: Long = 2000
         const val OUT_OF_OFFICE_ALPHA = 76

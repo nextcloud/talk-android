@@ -9,15 +9,25 @@ package com.nextcloud.talk.shareditems.repositories
 
 import com.nextcloud.talk.shareditems.model.SharedItemType
 import com.nextcloud.talk.shareditems.model.SharedItems
-import io.reactivex.Observable
 
 interface SharedItemsRepository {
 
-    fun media(parameters: Parameters, type: SharedItemType): Observable<SharedItems>?
+    /**
+     * Throws a [retrofit2.HttpException] if the server responds with an error.
+     */
+    suspend fun media(parameters: Parameters, type: SharedItemType, lastKnownMessageId: Int? = null): SharedItems
 
-    fun media(parameters: Parameters, type: SharedItemType, lastKnownMessageId: Int?): Observable<SharedItems>?
+    /**
+     * Throws a [retrofit2.HttpException] if the server responds with an error.
+     */
+    suspend fun availableTypes(parameters: Parameters): Set<SharedItemType>
 
-    fun availableTypes(parameters: Parameters): Observable<Set<SharedItemType>>
+    /**
+     * Unpins the message with the id [messageId] for everyone in the conversation.
+     *
+     * Throws a [retrofit2.HttpException] if the server responds with an error.
+     */
+    suspend fun unpinMessage(parameters: Parameters, messageId: String)
 
     /**
      * [userName] is the login name of the account, which authenticates the requests together with [userToken].

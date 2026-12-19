@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,7 +69,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,12 +89,21 @@ fun ChatToolbar(state: ChatToolbarState, callbacks: ChatToolbarCallbacks, modifi
     Box(modifier = modifier) {
         TopAppBar(
             navigationIcon = {
-                IconButton(onClick = callbacks.onNavigateUp) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
+                if (state.selectedCount > 0) {
+                    IconButton(onClick = callbacks.onSelectionClose) {
+                        Icon(painterResource(R.drawable.ic_baseline_close_24), stringResource(R.string.close_icon))
+                    }
+                } else {
+                    // in the search, back leaves the search instead of the chat
+                    IconButton(onClick = if (state.isSearchMode) callbacks.onSearchClose else callbacks.onNavigateUp) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
+                    }
                 }
             },
             title = {
-                if (state.isSearchMode) {
+                if (state.selectedCount > 0) {
+                    Text(stringResource(R.string.nc_chat_selected_count, state.selectedCount))
+                } else if (state.isSearchMode) {
                     SearchField(state = state, callbacks = callbacks)
                 } else {
                     ConversationHeader(state = state, onClick = callbacks.onTitleClick.takeIf { state.titleClickable })
@@ -126,7 +135,19 @@ fun ChatToolbar(state: ChatToolbarState, callbacks: ChatToolbarCallbacks, modifi
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ToolbarActions(state: ChatToolbarState, callbacks: ChatToolbarCallbacks) {
-    if (state.isSearchMode) {
+    if (state.selectedCount > 0) {
+        if (state.canForwardSelection) {
+            IconButton(onClick = callbacks.onSelectionForward) {
+                Icon(painterResource(R.drawable.forward_24), stringResource(R.string.nc_forward_message))
+            }
+        }
+        IconButton(onClick = callbacks.onSelectionCopy) {
+            Icon(painterResource(R.drawable.ic_content_copy), stringResource(R.string.nc_copy_message))
+        }
+        if (state.canDeleteSelection) {
+            SelectionDeleteAction(selectedCount = state.selectedCount, onDelete = callbacks.onSelectionDelete)
+        }
+    } else if (state.isSearchMode) {
         IconButton(onClick = callbacks.onSearchPrevious) {
             Icon(
                 painterResource(R.drawable.ic_keyboard_arrow_up),
@@ -151,7 +172,16 @@ private fun ToolbarActions(state: ChatToolbarState, callbacks: ChatToolbarCallba
                 }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.notifications_default)) },
+                        text = {
+                            Column {
+                                Text(stringResource(R.string.notifications_default))
+                                Text(
+                                    stringResource(R.string.notifications_default_description),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
                         onClick = {
                             callbacks.onThreadNotificationLevelChange(0)
                             expanded = false
@@ -221,7 +251,7 @@ private fun ToolbarActions(state: ChatToolbarState, callbacks: ChatToolbarCallba
             )
         }
         if (state.overflowItems.isNotEmpty()) {
-            OverflowMenuButton(items = state.overflowItems)
+            OverflowMenuButton(state = state, callbacks = callbacks)
         }
     }
 }
@@ -263,17 +293,24 @@ private fun CallButton(iconRes: Int, contentDescription: String, onClick: () -> 
 }
 
 @Composable
-private fun OverflowMenuButton(items: List<MenuItemData>) {
+private fun OverflowMenuButton(state: ChatToolbarState, callbacks: ChatToolbarCallbacks) {
     var expanded by remember { mutableStateOf(false) }
+    // the recent threads as they were when the menu opened, so the menu doesn't change while it is shown
+    var threadsAtOpen by remember { mutableStateOf<List<RecentThreadMenuItem>>(emptyList()) }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(
+            onClick = {
+                threadsAtOpen = state.recentThreads
+                expanded = true
+            }
+        ) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.ic_more_vert_24px),
                 contentDescription = stringResource(R.string.nc_common_more)
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            items.forEach { item ->
+            state.overflowItems.forEach { item ->
                 DropdownMenuItem(
                     text = { Text(item.title) },
                     onClick = {
@@ -282,6 +319,19 @@ private fun OverflowMenuButton(items: List<MenuItemData>) {
                     },
                     leadingIcon = item.icon?.let { iconRes ->
                         { Icon(painterResource(iconRes), contentDescription = null) }
+                    }
+                )
+            }
+            if (state.showRecentThreads) {
+                RecentThreadsMenuSection(
+                    threads = threadsAtOpen,
+                    onThreadClick = { threadId ->
+                        callbacks.onRecentThreadClick(threadId)
+                        expanded = false
+                    },
+                    onShowAll = {
+                        callbacks.onShowAllThreads()
+                        expanded = false
                     }
                 )
             }
@@ -422,8 +472,13 @@ private fun ConversationAvatar(
     }
 }
 
+/** The dot of a user [status] such as "online" or "dnd", drawn on [backgroundColor]. Nothing for "offline". */
 @Composable
-private fun UserStatusBadge(status: String, modifier: Modifier = Modifier) {
+internal fun UserStatusBadge(
+    status: String,
+    modifier: Modifier = Modifier,
+    backgroundColor: Color = MaterialTheme.colorScheme.surface
+) {
     val iconRes = when (status) {
         "online" -> R.drawable.online_status
         "away" -> R.drawable.ic_user_status_away
@@ -436,7 +491,7 @@ private fun UserStatusBadge(status: String, modifier: Modifier = Modifier) {
             painter = painterResource(iconRes),
             contentDescription = null,
             modifier = modifier.clip(CircleShape),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.surface, BlendMode.DstOver)
+            colorFilter = ColorFilter.tint(backgroundColor, BlendMode.DstOver)
         )
     }
 }
@@ -448,6 +503,8 @@ private fun SearchField(state: ChatToolbarState, callbacks: ChatToolbarCallbacks
         focusRequester.requestFocus()
     }
 
+    // the hint and the text share one style, so the cursor lines up with the hint
+    val textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     BasicTextField(
         value = state.searchQuery,
         onValueChange = callbacks.onSearchQueryChange,
@@ -455,22 +512,21 @@ private fun SearchField(state: ChatToolbarState, callbacks: ChatToolbarCallbacks
             .fillMaxWidth()
             .focusRequester(focusRequester),
         singleLine = true,
-        textStyle = TextStyle(
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp
-        ),
+        textStyle = textStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { callbacks.onSearchSubmit() }),
         decorationBox = { innerTextField ->
-            if (state.searchQuery.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.message_search_hint),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    fontSize = 16.sp
-                )
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (state.searchQuery.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.message_search_hint),
+                        style = textStyle,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    )
+                }
+                innerTextField()
             }
-            innerTextField()
         }
     )
 }
@@ -498,6 +554,11 @@ private fun NormalModePreview() {
                         MenuItemData(title = "Conversation info", onClick = {}),
                         MenuItemData(title = "Shared items", onClick = {})
                     ),
+                    recentThreads = listOf(
+                        RecentThreadMenuItem(threadId = 1, title = "Release planning", subtitle = "Mia: Sounds good"),
+                        RecentThreadMenuItem(threadId = 2, title = "Bug triage", subtitle = "Leo: Fixed it")
+                    ),
+                    showRecentThreads = true,
                     titleClickable = true
                 ),
                 callbacks = ChatToolbarCallbacks()

@@ -301,7 +301,7 @@ class DateTimeCompose(val bundle: Bundle, val chatViewModel: ChatViewModel, val 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun ExpandedDateTimePickers() {
-        val todayMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val todayMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val currentYear = LocalDate.now().year
         val selectableDates = object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= todayMillis
@@ -451,7 +451,7 @@ fun TimeOptionPreview() {
 fun ExpandedDateTimePickersPreview() {
     val context = LocalContext.current
     val colorScheme = ComposePreviewUtils.getInstance(context).viewThemeUtils.getColorScheme(context)
-    val todayMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val todayMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     val currentYear = LocalDate.now().year
     val selectableDates = object : SelectableDates {
         override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= todayMillis

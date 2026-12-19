@@ -13,7 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -66,6 +64,7 @@ import com.nextcloud.talk.chat.data.model.decodeBlurhashPlaceholder
 import com.nextcloud.talk.chat.ui.model.ChatMessageUi
 import com.nextcloud.talk.chat.ui.model.MessageStatusIcon
 import com.nextcloud.talk.chat.ui.model.MessageTypeContent
+import com.nextcloud.talk.chat.viewmodels.isSelectable
 import com.nextcloud.talk.contacts.load
 import com.nextcloud.talk.ui.theme.mimetypeIconTint
 import com.nextcloud.talk.utils.DrawableUtils
@@ -114,6 +113,7 @@ private val gridPlayIconSize = 20.dp
 @Composable
 fun MediaGroupMessage(
     messages: List<ChatMessageUi>,
+    isChecked: Boolean = false,
     context: ChatMessageContext = ChatMessageContext(),
     callbacks: ChatMessageCallbacks = ChatMessageCallbacks()
 ) {
@@ -127,8 +127,14 @@ fun MediaGroupMessage(
     // Same corner-shape function MediaMessage uses for a single image, so the grid's own outer
     // corner nests inside the bubble's corner the same way a single image's does, instead of a
     // fixed, position-unaware radius.
-    val groupShape = remember(representative.incoming, representative.isGrouped, representative.isGroupedWithNext) {
-        shape(representative.incoming, representative.isGrouped, representative.isGroupedWithNext)
+    val rounding = LocalUngroupedFraction.current()
+    val groupShape = remember(
+        representative.incoming,
+        representative.isGrouped,
+        representative.isGroupedWithNext,
+        rounding
+    ) {
+        shape(representative.incoming, representative.isGrouped, representative.isGroupedWithNext, rounding)
     }
 
     CompositionLocalProvider(
@@ -141,18 +147,19 @@ fun MediaGroupMessage(
     ) {
         SwipeToReplyContainer(
             replyable = representative.replyable && context.hasChatPermission,
-            onSwipeReply = { callbacks.onSwipeReply?.invoke(representative.id) }
+            onSwipeReply = { callbacks.onSwipeReply?.invoke(representative.id) },
+            swipeEnabled = !context.selectionActive
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
-                        indication = ripple(),
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = { callbacks.onLongClick?.invoke(representative.id) },
-                        onDoubleClick = { callbacks.onLongClick?.invoke(representative.id) },
-                        onLongClick = { callbacks.onLongClick?.invoke(representative.id) }
-                    )
+            val onSelectionToggle = callbacks.onSelectionToggle
+            MessageRowFrame(
+                selection = MessageRowSelection(
+                    active = context.selectionActive,
+                    checked = isChecked,
+                    selectable = onSelectionToggle != null && representative.isSelectable(),
+                    onToggle = { onSelectionToggle?.invoke(representative.id) }
+                ),
+                onTap = { callbacks.onLongClick?.invoke(representative.id) },
+                onOpenMenu = { callbacks.onLongClick?.invoke(representative.id) }
             ) {
                 Box(modifier = Modifier.padding(horizontal = 12.dp)) {
                     MessageScaffold(
@@ -484,24 +491,32 @@ private fun SyncedMediaTileContent(
     }
 
     if (showPlayButton) {
-        Box(
-            modifier = Modifier
-                .size(gridPlayButtonSize)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = PLAY_BUTTON_ALPHA)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_baseline_play_arrow_voice_message_24),
-                contentDescription = stringResource(R.string.media_message_content_play),
-                modifier = Modifier.size(gridPlayIconSize),
-                tint = Color.White
-            )
-        }
+        GridPlayBadge()
     }
 
     if (chatViewDownloadingFileState.contains(fileParameters.id)) {
         CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+    }
+}
+
+/**
+ * The play button on a video in a grid of media previews.
+ */
+@Composable
+fun GridPlayBadge(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(gridPlayButtonSize)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = PLAY_BUTTON_ALPHA)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_baseline_play_arrow_voice_message_24),
+            contentDescription = stringResource(R.string.media_message_content_play),
+            modifier = Modifier.size(gridPlayIconSize),
+            tint = Color.White
+        )
     }
 }
 

@@ -14,6 +14,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/grey950"
+    tools:ignore="Overdraw"
     android:fitsSystemWindows="true">
 
     <LinearLayout

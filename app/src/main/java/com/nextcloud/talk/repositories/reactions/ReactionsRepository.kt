@@ -22,6 +22,11 @@ interface ReactionsRepository {
         emoji: String
     ): ReactionAddedModel
 
+    /**
+     * Everyone who reacted to the message at [url], with every emoji, in one request.
+     */
+    suspend fun getReactionVoters(credentials: String?, url: String): List<ReactionVoter>
+
     @Suppress("LongParameterList")
     suspend fun deleteReaction(
         credentials: String?,

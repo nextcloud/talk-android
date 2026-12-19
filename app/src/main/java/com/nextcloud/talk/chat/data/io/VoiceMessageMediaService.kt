@@ -8,8 +8,8 @@
 package com.nextcloud.talk.chat.data.io
 
 import android.app.PendingIntent
-import android.content.Intent
 import androidx.annotation.OptIn
+import androidx.core.app.TaskStackBuilder
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -41,7 +41,7 @@ import com.nextcloud.talk.chat.audio.VoiceMessageWaveformLoader
 import com.nextcloud.talk.chat.audio.chatAudioKind
 import com.nextcloud.talk.chat.audio.chatAudioRepeatModeOf
 import com.nextcloud.talk.chat.audio.chatAudioThreadId
-import com.nextcloud.talk.chat.audio.openMessageIntent
+import com.nextcloud.talk.chat.audio.openMessageBackStack
 import com.nextcloud.talk.chat.audio.toChatAudioError
 import com.nextcloud.talk.chat.audio.toPlayerRepeatMode
 import com.nextcloud.talk.data.network.NetworkMonitor
@@ -81,6 +81,7 @@ class VoiceMessageMediaService : MediaSessionService() {
     lateinit var appPreferences: AppPreferences
 
     private var mediaSession: MediaSession? = null
+    private var playbackAudioFocus: PlaybackAudioFocus? = null
     private val serviceScope = MainScope()
     private var retryJob: Job? = null
     private var automaticRetries = 0
@@ -96,10 +97,11 @@ class VoiceMessageMediaService : MediaSessionService() {
 
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources.cacheDataSourceFactory))
-            .setAudioAttributes(audioAttributesFor(ChatAudioKind.VOICE_MESSAGE), true)
+            .setAudioAttributes(audioAttributesFor(ChatAudioKind.VOICE_MESSAGE), false)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        playbackAudioFocus = PlaybackAudioFocus(this, player)
         player.addListener(PlayerListener(player))
         player.addAnalyticsListener(LoadListener())
         serviceScope.launch {
@@ -115,12 +117,17 @@ class VoiceMessageMediaService : MediaSessionService() {
                 setSmallIcon(R.drawable.ic_notification)
             }
         )
+        // By default Media3 keeps the service in the foreground for 10 minutes after a pause or the end of the
+        // message, and the notification of a foreground service cannot be swiped away.
+        setForegroundServiceTimeoutMs(FOREGROUND_TIMEOUT_AFTER_PAUSE_MS)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
         serviceScope.cancel()
+        playbackAudioFocus?.release()
+        playbackAudioFocus = null
         mediaSession?.let { session ->
             rememberPosition(session.player)
             session.player.release()
@@ -166,7 +173,17 @@ class VoiceMessageMediaService : MediaSessionService() {
         }
         if (key != null && mediaItem != null) {
             val kind = mediaItem.chatAudioKind()
-            player.setAudioAttributes(audioAttributesFor(kind), true)
+            // A voice message holds a transient focus (PlaybackAudioFocus), so that the music of another app comes
+            // back after it. The focus of an audio file is the permanent one of the player. The focus that is no
+            // longer needed is given back before the other one is taken, so that the player does not see the
+            // transient focus of the app as a loss of its own focus and stays paused.
+            if (kind == ChatAudioKind.VOICE_MESSAGE) {
+                player.setAudioAttributes(audioAttributesFor(kind), false)
+                playbackAudioFocus?.applies = true
+            } else {
+                playbackAudioFocus?.applies = false
+                player.setAudioAttributes(audioAttributesFor(kind), true)
+            }
             applyPlaybackModes(player, kind, isNewQueue)
             store.forgetPosition(key)
             // A prebuffered item starts while the player stays ready, so its duration is only known here.
@@ -193,14 +210,13 @@ class VoiceMessageMediaService : MediaSessionService() {
     }
 
     private fun sessionActivityFor(key: ChatAudioKey, threadId: Long?): PendingIntent {
-        val intent = key.openMessageIntent(this, threadId).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        return PendingIntent.getActivity(
-            this,
-            SESSION_ACTIVITY_REQUEST_CODE,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val backStack = TaskStackBuilder.create(this)
+        key.openMessageBackStack(this, threadId).forEach { backStack.addNextIntent(it) }
+        return checkNotNull(
+            backStack.getPendingIntent(
+                SESSION_ACTIVITY_REQUEST_CODE,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
         )
     }
 
@@ -323,6 +339,8 @@ class VoiceMessageMediaService : MediaSessionService() {
     }
 
     companion object {
+        private const val FOREGROUND_TIMEOUT_AFTER_PAUSE_MS = 0L
+
         private const val SESSION_ACTIVITY_REQUEST_CODE = 4711
         private const val MAX_AUTOMATIC_RETRIES = 3
         private const val RETRY_DELAY_MS = 1000L

@@ -18,6 +18,7 @@ import com.nextcloud.talk.R
 import com.nextcloud.talk.api.NcApi
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.data.network.ChatNetworkDataSource
+import com.nextcloud.talk.conversationcreation.CreateConversationParams
 import com.nextcloud.talk.conversationinfo.ConversationInfoUiEvent
 import com.nextcloud.talk.conversationinfo.ConversationInfoUiState
 import com.nextcloud.talk.conversationinfo.CreateRoomRequestDto
@@ -27,6 +28,7 @@ import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.domain.converters.DomainEnumNotificationLevelConverter
+import com.nextcloud.talk.models.json.converters.EnumActorTypeConverter
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
@@ -61,6 +63,7 @@ import io.reactivex.Observer
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -69,6 +72,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.net.HttpURLConnection
 import java.text.DateFormat
 import java.time.Instant
 import java.time.ZoneOffset
@@ -196,6 +201,9 @@ class ConversationInfoViewModel @Inject constructor(
                 val conversationModel = chatNetworkDataSource.getRoom(user, token)
                 _uiState.update { it.copy(conversation = conversationModel) }
                 getCapabilities(user, token, conversationModel)
+                if (conversationModel.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL) {
+                    getProfileData(user, conversationModel.name)
+                }
             } catch (e: Exception) {
                 logger.e(TAG, "Error when fetching room", e)
                 _uiState.update { it.copy(isLoading = false) }
@@ -263,28 +271,24 @@ class ConversationInfoViewModel @Inject constructor(
         }
         return participants
     }
+
+    @Suppress("Detekt.TooGenericExceptionCaught")
     private fun getCapabilities(user: User, token: String, conversationModel: ConversationModel) {
         if (conversationModel.remoteServer.isNullOrEmpty()) {
             handleCapabilitiesSuccess(user.capabilities!!.spreedCapability!!, conversationModel)
         } else {
-            chatNetworkDataSource.getCapabilities(user, token)
-                .subscribeOn(Schedulers.io())
-                ?.observeOn(AndroidSchedulers.mainThread())
-                ?.subscribe(object : Observer<SpreedCapabilityDto> {
-                    override fun onSubscribe(d: Disposable) {
-                        LifeCycleObserver.disposableSet.add(d)
-                    }
-                    override fun onNext(spreedCapabilities: SpreedCapabilityDto) {
-                        handleCapabilitiesSuccess(spreedCapabilities, conversationModel)
-                    }
-                    override fun onError(e: Throwable) {
-                        Log.e(TAG, "Error when fetching spreed capabilities", e)
-                        _uiState.update { it.copy(isLoading = false) }
-                    }
-                    override fun onComplete() {
-                        // unused atm
-                    }
-                })
+            viewModelScope.launch {
+                val spreedCapabilities = try {
+                    chatNetworkDataSource.getCapabilities(user, token)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error when fetching spreed capabilities", e)
+                    _uiState.update { it.copy(isLoading = false) }
+                    return@launch
+                }
+                handleCapabilitiesSuccess(spreedCapabilities, conversationModel)
+            }
         }
     }
 
@@ -305,25 +309,6 @@ class ConversationInfoViewModel @Inject constructor(
         val isSystem = conversationModel.type == ConversationEnums.ConversationType.ROOM_SYSTEM
         val canModerate = ConversationUtils.canModerate(conversationModel, spreedCapabilities)
         val isModerator = ConversationUtils.isParticipantOwnerOrModerator(conversationModel)
-
-        val avatarUrl: String? = when (conversationModel.type) {
-            ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL ->
-                if (conversationModel.name.isNotEmpty()) {
-                    ApiUtils.getUrlForAvatar(user.baseUrl, conversationModel.name, true)
-                } else {
-                    null
-                }
-            ConversationEnums.ConversationType.ROOM_GROUP_CALL,
-            ConversationEnums.ConversationType.ROOM_PUBLIC_CALL ->
-                ApiUtils.getUrlForConversationAvatarWithVersion(
-                    version = 1,
-                    baseUrl = user.baseUrl,
-                    token = token,
-                    isDark = false,
-                    avatarVersion = conversationModel.avatarVersion.takeIf { it.isNotEmpty() }
-                )
-            else -> null
-        }
 
         val notifLevel = conversationModel.notificationLevel
         val notificationLevelStr = when {
@@ -411,6 +396,25 @@ class ConversationInfoViewModel @Inject constructor(
             canModerate &&
             !isClassified
 
+        val showSipToggle = showWebinarSettings && conversationModel.canEnableSIP
+        val showSipWithoutPinToggle =
+            showSipToggle && hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.SIP_SUPPORT_NOPIN)
+        val showSipDialInInfo = !isClassified &&
+            hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.SIP_SUPPORT)
+        val showListable = isWebinarRoom &&
+            canModerate &&
+            !isClassified &&
+            hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.LISTABLE_ROOMS)
+        val showMentionPermissions = isWebinarRoom &&
+            canModerate &&
+            !isClassified &&
+            hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.MENTION_PERMISSIONS)
+        val mentionAllAllowed =
+            conversationModel.mentionPermissions == CreateConversationParams.MENTION_PERMISSIONS_EVERYONE
+        confirmedSetting[SIP] = conversationModel.sipEnabled
+        confirmedSetting[LISTABLE] = conversationModel.listable
+        confirmedSetting[MENTION_PERMISSIONS] = mentionAllAllowed
+
         val showImportantConversation =
             hasSpreedFeatureCapability(spreedCapabilities, SpreedFeatures.IMPORTANT_CONVERSATIONS)
         val importantConversation = conversationModel.hasImportant
@@ -463,7 +467,7 @@ class ConversationInfoViewModel @Inject constructor(
                 capabilitiesVersion = state.capabilitiesVersion + 1,
                 displayName = conversationModel.displayName,
                 description = conversationModel.description,
-                avatarUrl = avatarUrl,
+                conversationUser = user,
                 conversationType = conversationModel.type,
                 serverBaseUrl = user.baseUrl ?: "",
                 credentials = credentials,
@@ -480,6 +484,15 @@ class ConversationInfoViewModel @Inject constructor(
                 showWebinarSettings = showWebinarSettings,
                 lobbyTimerLabel = lobbyTimerLabel,
                 showLobbyTimer = isLobbyEnabled,
+                sipState = conversationModel.sipEnabled,
+                showSipToggle = showSipToggle,
+                showSipWithoutPinToggle = showSipWithoutPinToggle,
+                showSipDialInInfo = showSipDialInInfo,
+                attendeePin = conversationModel.attendeePin.orEmpty(),
+                listableScope = conversationModel.listable,
+                showListable = showListable,
+                mentionAllAllowed = mentionAllAllowed,
+                showMentionPermissions = showMentionPermissions,
                 guestsAllowed = guestsAllowed,
                 showGuestAccess = showGuestAccess,
                 hasPassword = hasPassword,
@@ -513,6 +526,123 @@ class ConversationInfoViewModel @Inject constructor(
         if (showParticipants) {
             loadParticipants(user, token)
         }
+        if (showSipDialInInfo && conversationModel.sipEnabled != CreateConversationParams.SIP_DISABLED) {
+            loadSipDialInInfo(user, token)
+        }
+    }
+
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private fun loadSipDialInInfo(user: User, token: String) {
+        viewModelScope.launch {
+            try {
+                val apiVersion = ApiUtils.getSignalingApiVersion(user, intArrayOf(ApiUtils.API_V3, 2, 1))
+                val url = ApiUtils.getUrlForSignalingSettings(apiVersion, user.baseUrl, token)
+                val info = conversationsRepository.getSipDialInInfo(user, url).orEmpty()
+                _uiState.update { it.copy(sipDialInInfo = info) }
+            } catch (e: Exception) {
+                logger.e(TAG, "Failed to load the SIP dial-in info", e)
+            }
+        }
+    }
+
+    fun setSipState(user: User, token: String, state: Int) {
+        val url = ApiUtils.getUrlForRoomSip(conversationApiVersion(user), user.baseUrl, token)
+        changeRoomSetting(
+            setting = SIP,
+            newValue = state,
+            displayed = _uiState.value.sipState,
+            show = { ui, value -> ui.copy(sipState = value) },
+            failureMessage = R.string.nc_sip_state_failed,
+            request = { conversationsRepository.setSipState(user, url, state) },
+            onAccepted = {
+                if (state != CreateConversationParams.SIP_DISABLED && _uiState.value.attendeePin.isEmpty()) {
+                    loadAttendeePin(user, token)
+                }
+            }
+        )
+        if (state != CreateConversationParams.SIP_DISABLED && _uiState.value.sipDialInInfo.isEmpty()) {
+            loadSipDialInInfo(user, token)
+        }
+    }
+
+    /**
+     * The server only hands out the attendee's PIN while SIP is enabled, so a conversation that had
+     * SIP off when the screen was built has none yet: fetch the room again to pick it up.
+     */
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private suspend fun loadAttendeePin(user: User, token: String) {
+        try {
+            val pin = chatNetworkDataSource.getRoom(user, token).attendeePin.orEmpty()
+            _uiState.update { it.copy(attendeePin = pin) }
+        } catch (e: Exception) {
+            logger.e(TAG, "Failed to load the attendee PIN", e)
+        }
+    }
+
+    fun setListableScope(user: User, token: String, scope: Int) {
+        val url = ApiUtils.getUrlForOpeningConversations(conversationApiVersion(user), user.baseUrl, token)
+        changeRoomSetting(
+            setting = LISTABLE,
+            newValue = scope,
+            displayed = _uiState.value.listableScope,
+            show = { ui, value -> ui.copy(listableScope = value) },
+            failureMessage = R.string.nc_listable_scope_failed,
+            request = { conversationsRepository.setListableScope(user, url, scope) }
+        )
+    }
+
+    fun toggleMentionPermissions(user: User, token: String) {
+        val allowAll = !_uiState.value.mentionAllAllowed
+        val url = ApiUtils.getUrlForMentionPermissions(conversationApiVersion(user), user.baseUrl, token)
+        val permissions = if (allowAll) {
+            CreateConversationParams.MENTION_PERMISSIONS_EVERYONE
+        } else {
+            CreateConversationParams.MENTION_PERMISSIONS_MODERATORS
+        }
+        changeRoomSetting(
+            setting = MENTION_PERMISSIONS,
+            newValue = allowAll,
+            displayed = _uiState.value.mentionAllAllowed,
+            show = { ui, value -> ui.copy(mentionAllAllowed = value) },
+            failureMessage = R.string.nc_mention_permissions_failed,
+            request = { conversationsRepository.setMentionPermissions(user, url, permissions) }
+        )
+    }
+
+    private fun conversationApiVersion(user: User) =
+        ApiUtils.getConversationApiVersion(user, intArrayOf(ApiUtils.API_V4, ApiUtils.API_V1))
+
+    /**
+     * Shows [newValue] for [setting] at once and sends it to the server, going back to the value the
+     * server last confirmed when the request fails or is refused. [onAccepted] runs once the server
+     * has accepted the change.
+     */
+    @Suppress("Detekt.LongParameterList")
+    private inline fun <reified T : Any> changeRoomSetting(
+        setting: String,
+        newValue: T,
+        displayed: T,
+        crossinline show: (ConversationInfoUiState, T) -> ConversationInfoUiState,
+        @StringRes failureMessage: Int,
+        noinline request: suspend () -> GenericOverall,
+        noinline onAccepted: suspend () -> Unit = {}
+    ) {
+        val confirmedValue = confirmedValueOf(setting, displayed)
+        val change = startSettingChange(setting)
+        viewModelScope.launch {
+            val outcome = optimisticAction(
+                apply = {
+                    _uiState.update { show(it, newValue) }
+                    undoIfNewest(setting, change) { show(it, confirmedValueOf(setting, confirmedValue)) }
+                },
+                isConfirmed = GenericOverall::isAccepted,
+                request = request
+            )
+            reportSettingOutcome(outcome, setting, change, newValue, setting, failureMessage)
+            if (outcome.getOrNull()?.isAccepted() == true) {
+                onAccepted()
+            }
+        }
     }
 
     @Suppress("Detekt.TooGenericExceptionCaught")
@@ -529,16 +659,54 @@ class ConversationInfoViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Bans the participant, then removes them from the conversation and reloads the participants. The removal
+     * waits for the ban to be stored, so that it does not race with the server's own removal of the banned
+     * participant.
+     */
     @Suppress("Detekt.TooGenericExceptionCaught")
-    fun banActor(user: User, token: String, actorType: String, actorId: String, internalNote: String) {
-        val url = ApiUtils.getUrlForBans(user.baseUrl!!, token)
+    fun banParticipant(user: User, token: String, participant: ParticipantDto, internalNote: String) {
+        val credentials = user.getCredentials()
+        val actorType = EnumActorTypeConverter().convertToString(participant.actorType!!)
         viewModelScope.launch {
             try {
-                conversationsRepository.banActor(user.getCredentials(), url, actorType, actorId, internalNote)
-                _uiEvent.emit(ConversationInfoUiEvent.RefreshParticipants)
+                conversationsRepository.banActor(
+                    credentials,
+                    ApiUtils.getUrlForBans(user.baseUrl!!, token),
+                    actorType,
+                    participant.actorId!!,
+                    internalNote
+                )
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 _uiEvent.emit(ConversationInfoUiEvent.ShowSnackbarText("Error banning actor"))
                 Log.e(TAG, "Error banning a participant", exception)
+                return@launch
+            }
+            participant.attendeeId?.let { removeBannedAttendee(credentials, user, token, it) }
+            loadParticipants(user, token)
+        }
+    }
+
+    /**
+     * Servers that remove the banned participant themselves answer the removal with 404, which is not an error
+     * then. Bans need API v4, so the attendees endpoint is always there.
+     */
+    @Suppress("Detekt.TooGenericExceptionCaught")
+    private suspend fun removeBannedAttendee(credentials: String, user: User, token: String, attendeeId: Long) {
+        try {
+            conversationsRepository.removeAttendeeFromConversation(
+                credentials,
+                ApiUtils.getUrlForAttendees(ApiUtils.API_V4, user.baseUrl!!, token),
+                attendeeId
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            if ((exception as? HttpException)?.code() != HttpURLConnection.HTTP_NOT_FOUND) {
+                Log.e(TAG, "Error removing the banned participant", exception)
+                _uiEvent.emit(ConversationInfoUiEvent.ShowSnackbar(R.string.nc_common_error_sorry))
             }
         }
     }
@@ -579,7 +747,7 @@ class ConversationInfoViewModel @Inject constructor(
         val localTime = ZonedDateTime.ofInstant(Instant.now().plusSeconds(secondsToAdd), ZoneOffset.ofTotalSeconds(0))
         val localTimeString =
             localTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
-        val concat2 = if (profile.address != null) " : " else ""
+        val concat2 = if (profile.address != null) " · " else ""
         val localTimeLocation = "$localTimeString$concat2${profile.address ?: ""}"
         _uiState.update {
             it.copy(
@@ -1086,7 +1254,7 @@ class ConversationInfoViewModel @Inject constructor(
         outcome: Result<GenericOverall>,
         setting: String,
         change: Long,
-        newValue: Boolean,
+        newValue: Any,
         description: String,
         @StringRes failureMessage: Int = R.string.nc_common_error_sorry
     ) {
@@ -1127,6 +1295,9 @@ class ConversationInfoViewModel @Inject constructor(
         private const val NOTIFICATION_LEVEL = "notification level"
         private const val MESSAGE_EXPIRATION = "message expiration"
         private const val LOCKED = "locked"
+        private const val SIP = "SIP"
+        private const val LISTABLE = "listable"
+        private const val MENTION_PERMISSIONS = "mention permissions"
         private const val GROUP_CONVERSATION_TYPE = "2"
         private const val MAX_ROOM_NAME_LENGTH = 255
         private const val NOTIFICATION_LEVEL_ALWAYS: Int = 1

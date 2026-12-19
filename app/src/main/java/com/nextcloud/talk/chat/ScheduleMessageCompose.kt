@@ -300,7 +300,7 @@ class ScheduleMessageCompose(
             modifier = Modifier.verticalScroll(scrollState)
         ) {
             if (!isCollapsed.value) {
-                val todayMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                val todayMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
                 val currentYear = LocalDate.now().year
                 val selectableDates = object : SelectableDates {
                     override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= todayMillis

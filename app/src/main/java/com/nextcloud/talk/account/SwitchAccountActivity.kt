@@ -42,6 +42,9 @@ import javax.inject.Inject
  */
 @AutoInjector(NextcloudTalkApplication::class)
 class SwitchAccountActivity : BaseActivity() {
+
+    override val showsStatusBanner: Boolean
+        get() = false
     private lateinit var binding: ActivitySwitchAccountBinding
 
     @Inject
@@ -81,6 +84,7 @@ class SwitchAccountActivity : BaseActivity() {
         supportActionBar?.setDisplayShowHomeEnabled(true)
         supportActionBar?.setIcon(resources!!.getColor(R.color.transparent, null).toDrawable())
         supportActionBar?.title = resources!!.getString(R.string.nc_select_an_account)
+        viewThemeUtils.material.themeToolbar(binding.toolbar)
     }
 
     private fun switchToAccount(user: User) {
@@ -88,8 +92,8 @@ class SwitchAccountActivity : BaseActivity() {
             if (userManager.setUserAsActive(user)) {
                 DirectShareHelper.removeAllShareTargetShortcuts(this@SwitchAccountActivity)
                 cookieManager.cookieStore.removeAll()
-                val intent = ConversationsListActivity.createAccountSwitchIntent(this@SwitchAccountActivity, user.id!!)
-                startActivity(intent)
+                val context = this@SwitchAccountActivity
+                startActivity(ConversationsListActivity.createInPlaceAccountSwitchIntent(context, user.id!!))
                 finish()
             }
         }

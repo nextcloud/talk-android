@@ -38,7 +38,6 @@ import coil.result
 import coil.transform.CircleCropTransformation
 import coil.transform.RoundedCornersTransformation
 import com.nextcloud.talk.R
-import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.conversations.ConversationDto
@@ -128,22 +127,6 @@ fun ImageView.loadUserAvatar(
     return loadAvatarInternal(user, imageRequestUri, ignoreCache, null)
 }
 
-fun ImageView.loadFederatedUserAvatar(message: ChatMessage): io.reactivex.disposables.Disposable {
-    val cloudId = message.actorId!!
-    val darkTheme = if (DisplayUtils.isDarkModeOn(context)) 1 else 0
-    val ignoreCache = false
-    val requestBigSize = true
-    return loadFederatedUserAvatar(
-        message.activeUser!!,
-        message.activeUser!!.baseUrl!!,
-        message.token!!,
-        cloudId,
-        darkTheme,
-        requestBigSize,
-        ignoreCache
-    )
-}
-
 @Suppress("LongParameterList")
 fun ImageView.loadFederatedUserAvatar(
     user: User,
@@ -213,11 +196,6 @@ private fun ImageView.loadAvatarInternal(
 @Deprecated("Use function loadAvatar", level = DeprecationLevel.WARNING)
 fun ImageView.loadAvatarWithUrl(user: User? = null, url: String): io.reactivex.disposables.Disposable =
     loadAvatarInternal(user, url, false, null)
-
-fun ImageView.loadPhoneAvatar(viewThemeUtils: ViewThemeUtils): io.reactivex.disposables.Disposable {
-    val drawable = viewThemeUtils.talk.themePlaceholderAvatar(this, R.drawable.ic_phone_small)
-    return loadUserAvatar(drawable)
-}
 
 fun ImageView.loadThumbnail(url: String, user: User): io.reactivex.disposables.Disposable {
     val requestBuilder = ImageRequest.Builder(context)
@@ -311,11 +289,6 @@ fun ImageView.loadNoteToSelfAvatar() {
 
 fun ImageView.loadDefaultGroupCallAvatar(viewThemeUtils: ViewThemeUtils): io.reactivex.disposables.Disposable {
     val data: Any = viewThemeUtils.talk.themePlaceholderAvatar(this, R.drawable.ic_avatar_group_small) as Any
-    return loadUserAvatar(data)
-}
-
-fun ImageView.loadTeamAvatar(viewThemeUtils: ViewThemeUtils): io.reactivex.disposables.Disposable {
-    val data: Any = viewThemeUtils.talk.themePlaceholderAvatar(this, R.drawable.ic_avatar_team_small) as Any
     return loadUserAvatar(data)
 }
 

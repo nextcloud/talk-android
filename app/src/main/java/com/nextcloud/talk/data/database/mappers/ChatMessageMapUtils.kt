@@ -49,7 +49,10 @@ fun ChatMessageDto.asEntity(accountId: Long) =
         pinnedActorDisplayName = metaData?.pinnedActorDisplayName,
         pinnedAt = metaData?.pinnedAt,
         pinnedUntil = metaData?.pinnedUntil,
-        sendAt = sendAt
+        sendAt = sendAt,
+        replyToMessageId = metaData?.replyToMessageId,
+        replyToConversationToken = metaData?.replyToConversationToken,
+        replyToConversationName = metaData?.replyToConversationName
     )
 
 fun ChatMessageEntity.toDomainModel() =
@@ -89,7 +92,10 @@ fun ChatMessageEntity.toDomainModel() =
         pinnedActorDisplayName = pinnedActorDisplayName,
         pinnedAt = pinnedAt,
         pinnedUntil = pinnedUntil,
-        sendAt = sendAt
+        sendAt = sendAt,
+        replyToMessageId = replyToMessageId,
+        replyToConversationToken = replyToConversationToken,
+        replyToConversationName = replyToConversationName
     )
 
 fun ChatMessageDto.toDomainModel() =
@@ -126,5 +132,8 @@ fun ChatMessageDto.toDomainModel() =
         pinnedActorDisplayName = metaData?.pinnedActorDisplayName,
         pinnedAt = metaData?.pinnedAt,
         pinnedUntil = metaData?.pinnedUntil,
-        sendAt = sendAt
+        sendAt = sendAt,
+        replyToMessageId = metaData?.replyToMessageId,
+        replyToConversationToken = metaData?.replyToConversationToken,
+        replyToConversationName = metaData?.replyToConversationName
     )
