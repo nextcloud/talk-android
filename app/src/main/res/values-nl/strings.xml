@@ -89,7 +89,7 @@
     <string name="languages_error_title">Ophalen mislukt</string>
     <string name="later_today">Later vandaag</string>
     <string name="leave_call">Oproep verlaten</string>
-    <string name="left_conversation">Je verliet gesprek %1$s</string>
+    <string name="left_conversation">Je hebt gesprek %1$s verlaten</string>
     <string name="load_more_results">Meer resultaten laden</string>
     <string name="location_permission_denied">Locatierecht geweigerd</string>
     <string name="location_services_disabled">Locatieservices uitgeschakeld</string>
@@ -173,7 +173,7 @@
     <string name="nc_call_ongoing_notification_return_action">Terug naar oproep</string>
     <string name="nc_call_ongoing_notification_screen_sharing">Je deelt je scherm</string>
     <string name="nc_call_participant_bar_scroll_to_start">Naar eerste deelnemer scrollen</string>
-    <string name="nc_call_raised_hand">%1$s stak een hand op</string>
+    <string name="nc_call_raised_hand">%1$s heeft een hand opgestoken</string>
     <string name="nc_call_reconnecting">Opnieuw verbinden …</string>
     <string name="nc_call_ringing">BELLEN</string>
     <string name="nc_call_self_video_enlarge">Eigen video vergroten</string>
@@ -430,7 +430,7 @@
     <string name="nc_message_sent">Bericht verzonden</string>
     <string name="nc_microphone_enabled_audio_recording">Microfoon is ingeschakeld en audio wordt opgenomen</string>
     <string name="nc_microphone_permission_hint">Verleen het recht \"Microfoon\" om spraakoproepen te voeren.</string>
-    <string name="nc_missed_call">Je miste een oproep van %s</string>
+    <string name="nc_missed_call">Je hebt een oproep van %s gemist</string>
     <string name="nc_moderator">Moderator</string>
     <string name="nc_new_conversation">Nieuw gesprek</string>
     <string name="nc_new_conversation_visibility">Zichtbaarheid</string>
@@ -524,7 +524,7 @@
     <string name="nc_retry">Opnieuw proberen</string>
     <string name="nc_room_retention">De ruimte is behouden</string>
     <string name="nc_save_message">Opslaan</string>
-    <string name="nc_save_participant_changes_text">Je wijzigde de geselecteerde deelnemers.</string>
+    <string name="nc_save_participant_changes_text">Je hebt de geselecteerde deelnemers gewijzigd.</string>
     <string name="nc_save_participant_changes_title">Wijzigingen opslaan?</string>
     <string name="nc_save_success">Succesvol opgeslagen</string>
     <string name="nc_schedule_message">Bericht plannen</string>
@@ -558,14 +558,14 @@
     <string name="nc_send_voice_recording">Spraakopname verzenden</string>
     <string name="nc_sensitive_conversation">Gevoelig gesprek</string>
     <string name="nc_sensitive_conversation_hint">Berichtvoorvertoning wordt uitgeschakeld in de gesprekslijst en meldingen</string>
-    <string name="nc_sent_a_gif" formatted="true">%1$s verzond een GIF.</string>
-    <string name="nc_sent_a_gif_you">Je verzond een GIF.</string>
-    <string name="nc_sent_a_video" formatted="true">%1$s verzond een video.</string>
-    <string name="nc_sent_a_video_you">Je verzond een video.</string>
-    <string name="nc_sent_an_audio" formatted="true">%1$s verzond een audiobestand.</string>
-    <string name="nc_sent_an_audio_you">Je verzond een geluidsbestand.</string>
-    <string name="nc_sent_an_image" formatted="true">%1$s verzond een afbeelding.</string>
-    <string name="nc_sent_an_image_you">Je verzond een afbeelding.</string>
+    <string name="nc_sent_a_gif" formatted="true">%1$s heeft een GIF verzonden.</string>
+    <string name="nc_sent_a_gif_you">Je hebt een GIF verzonden.</string>
+    <string name="nc_sent_a_video" formatted="true">%1$s heeft een video verzonden.</string>
+    <string name="nc_sent_a_video_you">Je hebt een video verzonden.</string>
+    <string name="nc_sent_an_audio" formatted="true">%1$s heeft een audiobestand verzonden.</string>
+    <string name="nc_sent_an_audio_you">Je hebt een geluidsbestand verzonden.</string>
+    <string name="nc_sent_an_image" formatted="true">%1$s heeft een afbeelding verzonden.</string>
+    <string name="nc_sent_an_image_you">Je hebt een afbeelding verzonden.</string>
     <string name="nc_server_connect">Serververbinding testen</string>
     <string name="nc_server_db_upgrade_needed">Werk je %1$s-database bij</string>
     <string name="nc_server_failed_to_import_account">Kon het geselecteerde account niet importeren</string>

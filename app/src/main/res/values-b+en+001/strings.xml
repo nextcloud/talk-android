@@ -96,6 +96,7 @@
     <string name="lower_hand">Lower hand</string>
     <string name="media_message_content_description">File preview</string>
     <string name="media_message_content_play">Play media file</string>
+    <string name="meetings">Meetings</string>
     <string name="mention_open_chat_with">Open chat with %1$s</string>
     <string name="mentioned">Mentioned</string>
     <string name="menu_item_sort_by_date_newest_first">Newest first</string>

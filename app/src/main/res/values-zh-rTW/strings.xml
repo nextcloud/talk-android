@@ -78,6 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">未授予「來電顯示於鎖定畫面」的權限。請授予此權限，以便來電資訊能顯示在鎖定畫面上！</string>
     <string name="full_screen_intent_permission_title">在鎖定畫面上顯示來電</string>
     <string name="gplay_available_no">Google Play 服務無法使用。不支援通知功能</string>
+    <string name="group_group_first">群組優先</string>
+    <string name="group_none">不分組</string>
+    <string name="group_private_first">私人優先</string>
     <string name="hint_edited_message">（已編輯）</string>
     <string name="internal_note">內部筆記</string>
     <string name="invisible">隱藏</string>
@@ -713,6 +716,7 @@
     <string name="nc_zoom_out">縮小</string>
     <string name="next_week">下週</string>
     <string name="no_conversations_archived">無封存的對話</string>
+    <string name="no_meetings">您沒有排定的會議</string>
     <string name="no_offline_messages_saved">未儲存離線訊息</string>
     <string name="no_phone_book_integration_due_to_permissions">因為缺少權限而無法整合電話號碼</string>
     <string name="no_scheduled_messages_offline">無法連線至伺服器。無法載入安排好的訊息</string>
@@ -766,7 +770,10 @@
     <string name="reaction_add_failed">無法新增反應</string>
     <string name="reaction_delete_failed">無法移除反應</string>
     <string name="reaction_forbidden">您無法在此對話中新增或移除反應</string>
+    <string name="reactions_load_failed">無法載入反應</string>
+    <string name="reactions_remove">移除反應</string>
     <string name="reactions_tab_all">全部</string>
+    <string name="reactions_tap_to_remove">輕點以移除</string>
     <string name="reactions_you">您</string>
     <string name="read_storage_no_permission">沒有權限就無法從儲存空間分享檔案</string>
     <string name="recent_threads">最近的討論串</string>
@@ -822,6 +829,7 @@
     <string name="show_banned_participants">顯示已封鎖的參與者</string>
     <string name="silent_message_hint">靜音訊息</string>
     <string name="sort_alphabetically">字母</string>
+    <string name="sort_by_activity">按活動分類</string>
     <string name="sort_conversations">排序對話</string>
     <string name="starred">收藏</string>
     <string name="startCallForbidden">您不被允許開始通話</string>
@@ -913,6 +921,9 @@
     </plurals>
     <plurals name="polls_amount_voters">
         <item quantity="other">%d 票</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="other">%1$s、%2$d 做出了反應</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="other">%d 個對話有未讀訊息</item>
