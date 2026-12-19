@@ -2769,8 +2769,11 @@ class ChatViewModel @AssistedInject constructor(
      * uploads the user cancelled are left alone.
      */
     private fun reconnectToRunningUploads() {
+        // unit tests build a view model before the application exists; in the app the application
+        // is always set before any chat screen can appear, so only the tests skip the reconnect
+        val application = NextcloudTalkApplication.sharedApplication ?: return
         val internalConversationId = "${currentUser.id}@$chatRoomToken"
-        val runningUploads = WorkManager.getInstance(NextcloudTalkApplication.sharedApplication!!)
+        val runningUploads = WorkManager.getInstance(application)
             .getWorkInfosForUniqueWorkLiveData(UploadAndShareFilesWorker.uploadQueueName(internalConversationId))
             .asFlow()
         combine(runningUploads, chatRepository.getUploadPlaceholders(internalConversationId)) { infos, placeholders ->
