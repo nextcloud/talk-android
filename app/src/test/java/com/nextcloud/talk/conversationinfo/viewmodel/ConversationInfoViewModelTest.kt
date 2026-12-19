@@ -15,6 +15,7 @@ import com.nextcloud.talk.conversationinfo.ConversationInfoUiEvent
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.logger.Logger
 import com.nextcloud.talk.models.domain.ConversationModel
+import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.conversations.ConversationDto
@@ -478,5 +479,21 @@ class ConversationInfoViewModelTest {
         val result = ConversationInfoViewModel.createConversationNameByParticipants(original, all)
 
         assertEquals(expectedName, result)
+    }
+
+    @Test
+    fun `extendedConversationRequest extends the one-to-one conversation with the added participants`() {
+        val added = listOf(
+            AutocompleteUserDto("carol", "Carol", "users"),
+            AutocompleteUserDto("design", "Design", "groups")
+        )
+
+        val request = ConversationInfoViewModel.extendedConversationRequest(listOf("Alice", "Bob"), added, "abc123")
+
+        assertEquals("extended_conversation", request.objectType)
+        assertEquals("abc123", request.objectId)
+        assertEquals(listOf("carol"), request.participants?.users)
+        assertEquals(listOf("design"), request.participants?.groups)
+        assertEquals("Alice, Bob, Carol, Design", request.roomName)
     }
 }

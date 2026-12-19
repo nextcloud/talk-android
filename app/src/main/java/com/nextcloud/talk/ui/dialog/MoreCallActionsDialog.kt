@@ -85,12 +85,23 @@ class MoreCallActionsDialog(private val callActivity: CallActivity) : BottomShee
             binding.raiseHand.visibility = View.GONE
         }
 
+        binding.addParticipants.visibility = if (callActivity.uiState.isAllowedToAddParticipants) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+
         if (!ImageSegmenterHelper.isAvailable()) {
             binding.backgroundBlur.visibility = View.GONE
         }
     }
 
     private fun initClickListeners() {
+        binding.addParticipants.setOnClickListener {
+            callActivity.selectParticipantsForGroupConversation()
+            dismiss()
+        }
+
         binding.recordCall.setOnClickListener {
             callActivity.callRecordingViewModel?.clickRecordButton()
         }

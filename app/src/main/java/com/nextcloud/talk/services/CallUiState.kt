@@ -15,10 +15,12 @@ import com.nextcloud.talk.activities.CallStatus
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.conversations.ConversationDto
+import com.nextcloud.talk.models.json.conversations.ConversationEnums
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.ConversationUtils
 import com.nextcloud.talk.utils.ParticipantPermissions
 import com.nextcloud.talk.utils.SpreedFeatures
+import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_SILENT_FOR
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_VOICE_ONLY
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CALL_WITHOUT_NOTIFICATION
 import com.nextcloud.talk.utils.bundle.BundleKeys.KEY_CONVERSATION_NAME
@@ -78,6 +80,7 @@ data class CallUiState(
     val roomJoinRefreshes: Int = 0,
     val isVoiceOnlyCall: Boolean = false,
     val isCallWithoutNotification: Boolean = false,
+    val callSilentFor: List<String> = emptyList(),
     val canPublishAudioStream: Boolean = false,
     val canPublishVideoStream: Boolean = false,
     val isModerator: Boolean = false,
@@ -139,6 +142,15 @@ data class CallUiState(
                 ) ||
                 isBreakoutRoom
         }
+
+    /** Whether the one-to-one call can be moved into a new group conversation with more participants. */
+    val isAllowedToAddParticipants: Boolean
+        get() =
+            currentConversation?.type == ConversationEnums.ConversationType.ROOM_TYPE_ONE_TO_ONE_CALL &&
+                CapabilitiesUtil.hasSpreedFeatureCapability(
+                    conversationUser?.capabilities?.spreedCapability,
+                    SpreedFeatures.CONVERSATION_CREATION_ALL
+                )
 
     val canPublishScreenFromConversation: Boolean
         get() {
@@ -237,6 +249,7 @@ data class CallUiState(
                 conversationUser = user,
                 isVoiceOnlyCall = extras.getBoolean(KEY_CALL_VOICE_ONLY, false),
                 isCallWithoutNotification = extras.getBoolean(KEY_CALL_WITHOUT_NOTIFICATION, false),
+                callSilentFor = extras.getStringArrayList(KEY_CALL_SILENT_FOR).orEmpty(),
                 canPublishAudioStream = extras.getBoolean(KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_AUDIO),
                 canPublishVideoStream = extras.getBoolean(KEY_PARTICIPANT_PERMISSION_CAN_PUBLISH_VIDEO),
                 isModerator = extras.getBoolean(KEY_IS_MODERATOR, false),
