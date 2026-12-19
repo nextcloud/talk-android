@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Incoming call screen over lock screen is not granted. Please grant this so incoming calls appear on the lock screen!</string>
     <string name="full_screen_intent_permission_title">Show incoming call over lock screen</string>
     <string name="gplay_available_no">Google Play services are not available.Notifications are not supported</string>
+    <string name="group_none">No grouping</string>
     <string name="hint_edited_message">(edited)</string>
     <string name="internal_note">Internal note</string>
     <string name="invisible">Invisible</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Lower hand</string>
     <string name="media_message_content_description">File preview</string>
     <string name="media_message_content_play">Play media file</string>
+    <string name="meetings">Meetings</string>
     <string name="mention_open_chat_with">Open chat with %1$s</string>
     <string name="mentioned">Mentioned</string>
     <string name="menu_item_sort_by_date_newest_first">Newest first</string>
@@ -223,6 +225,9 @@
     <string name="nc_contact_chat_start_message">You have no conversation with %1$s yet. Starting one adds it to the conversation list of both of you.</string>
     <string name="nc_contact_chat_start_title">Start conversation?</string>
     <string name="nc_contacts_done">Done</string>
+    <string name="nc_contacts_section_emails">Email addresses</string>
+    <string name="nc_contacts_section_groups">Groups</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Some participants could not be added</string>
     <string name="nc_conversation_created_invalid_participants_named">These participants could not be added: %1$s</string>
     <string name="nc_conversation_created_public">Guests can join this conversation with its link. Share it now or later from the conversation settings.</string>
@@ -301,6 +306,7 @@
     <string name="nc_dialog_save_to_storage_no">No</string>
     <string name="nc_dialog_save_to_storage_title">Save to storage?</string>
     <string name="nc_dialog_save_to_storage_yes">Yes</string>
+    <string name="nc_discard">Discard</string>
     <string name="nc_display_name_not_fetched">Display name couldn\'t be fetched, aborting</string>
     <string name="nc_display_name_not_stored">Could not store display name, aborting</string>
     <string name="nc_draft_prefix">Draft: %1$s</string>
@@ -371,6 +377,7 @@
     <string name="nc_license_summary">GNU General Public Licence, Version 3</string>
     <string name="nc_license_title">Licence</string>
     <string name="nc_limit_hit">%s characters limit has been hit</string>
+    <string name="nc_listable_scope_failed">Could not change who can find the conversation</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">This meeting is scheduled for %1$s</string>
     <string name="nc_lobby_start_soon">The meeting will start soon</string>
@@ -407,6 +414,9 @@
     <string name="nc_media_quality_original_hint">Sending original quality uses more mobile data.</string>
     <string name="nc_media_quality_reduced">Reduced quality</string>
     <string name="nc_meeting_ended">Meeting ended</string>
+    <string name="nc_mention_all_allowed">Allow participants to mention @all</string>
+    <string name="nc_mention_everyone">Everyone</string>
+    <string name="nc_mention_permissions_failed">Could not change who can mention @all</string>
     <string name="nc_message_failed">Failed to send message</string>
     <string name="nc_message_failed_to_send">Failed to send message:</string>
     <string name="nc_message_not_added_to_notes">Could not add the message to notes</string>
@@ -499,6 +509,7 @@
     <string name="nc_remove_from_favorites">Remove from favourites</string>
     <string name="nc_remove_group_and_members">Remove group and members</string>
     <string name="nc_remove_participant">Remove participant</string>
+    <string name="nc_remove_participant_named">Remove %1$s</string>
     <string name="nc_remove_password">Remove Password</string>
     <string name="nc_remove_team_and_members">Remove team and members</string>
     <string name="nc_rename">Rename conversation</string>
@@ -511,6 +522,8 @@
     <string name="nc_retry">Retry</string>
     <string name="nc_room_retention">Room is retained successfully</string>
     <string name="nc_save_message">Save</string>
+    <string name="nc_save_participant_changes_text">You changed the selected participants.</string>
+    <string name="nc_save_participant_changes_title">Save changes?</string>
     <string name="nc_save_success">Saved successfully</string>
     <string name="nc_schedule_message">Schedule message</string>
     <string name="nc_schedule_message_title">Schedule message</string>
@@ -655,8 +668,14 @@
     <string name="nc_shortcut_created">Shortcut created</string>
     <string name="nc_show_ecosystem_description">Nextcloud app suggestions in account chooser dialog</string>
     <string name="nc_show_ecosystem_title">Show app switcher</string>
+    <string name="nc_show_keyboard">Show keyboard</string>
     <string name="nc_show_notification_warning_description">When notifications are not set up correctly, show a regular warning</string>
     <string name="nc_show_notification_warning_title">Show regular notification warning</string>
+    <string name="nc_sip_dial_in">SIP dial-in</string>
+    <string name="nc_sip_dial_in_without_pin">Allow dial-in without a PIN</string>
+    <string name="nc_sip_meeting_id">Meeting ID</string>
+    <string name="nc_sip_state_failed">Could not change SIP dial-in</string>
+    <string name="nc_sip_your_pin">Your PIN</string>
     <string name="nc_sort_by">Sort by</string>
     <string name="nc_start_group_chat">Start group chat</string>
     <string name="nc_start_screen_sharing">Share screen</string>
@@ -684,6 +703,7 @@
     <string name="nc_voice_message">Voice message</string>
     <string name="nc_voice_message_hold_to_record_info">Hold to record, release to send.</string>
     <string name="nc_voice_message_missing_audio_permission">Permission for audio recording is required</string>
+    <string name="nc_voice_message_record_again">Record again</string>
     <string name="nc_voice_message_recording_interrupted">Recording stopped</string>
     <string name="nc_voice_message_slide_to_cancel">« Slide to cancel</string>
     <string name="nc_voice_message_stop_recording">Stop recording</string>
@@ -747,7 +767,11 @@
     <string name="reaction_add_failed">Could not add the reaction</string>
     <string name="reaction_delete_failed">Could not remove the reaction</string>
     <string name="reaction_forbidden">You are not allowed to add or remove reactions in this conversation</string>
+    <string name="reactions_load_failed">Could not load reactions</string>
+    <string name="reactions_remove">Remove reaction</string>
     <string name="reactions_tab_all">All</string>
+    <string name="reactions_tap_to_remove">Tap to remove</string>
+    <string name="reactions_you">You</string>
     <string name="read_storage_no_permission">Sharing files from storage is not possible without permissions</string>
     <string name="recent_threads">Recent threads</string>
     <string name="record_active_info">The call is being recorded</string>
@@ -798,8 +822,11 @@
     <string name="shared_items_poll">Poll</string>
     <string name="shared_items_recording">Call recording</string>
     <string name="shared_items_voice">Voice</string>
+    <string name="show_all_threads">Show all threads</string>
     <string name="show_banned_participants">Show banned participants</string>
     <string name="silent_message_hint">Silent message</string>
+    <string name="sort_alphabetically">Alphabetically</string>
+    <string name="sort_conversations">Sort conversations</string>
     <string name="starred">Favourite</string>
     <string name="startCallForbidden">You are not allowed to start a call</string>
     <string name="start_thread">Create a thread</string>
@@ -870,6 +897,10 @@
     <string name="voice_room">Voice room</string>
     <string name="voice_room_preset">Directly join the call, ideal for catch-ups or spontaneous meetings</string>
     <string name="whats_your_status">What is your status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Add %d participant</item>
+        <item quantity="other">Add %d participants</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d new message</item>
         <item quantity="other">%d new messages</item>
@@ -893,6 +924,10 @@
     <plurals name="polls_amount_voters">
         <item quantity="one">%d vote</item>
         <item quantity="other">%d votes</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d conversation with unread messages</item>

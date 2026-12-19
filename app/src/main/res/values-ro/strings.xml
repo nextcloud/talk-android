@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Afișarea apelurilor primite peste ecranul de blocare nu este permisă. Acordă această permisiune pentru ca apelurile primite să apară pe ecranul de blocare!</string>
     <string name="full_screen_intent_permission_title">Afișează apelurile primite peste ecranul de blocare</string>
     <string name="gplay_available_no">Serviciile Google Play nu sunt disponibile. Notificările nu sunt acceptate</string>
+    <string name="group_none">Fără grupare</string>
     <string name="hint_edited_message">(editat)</string>
     <string name="internal_note">Notă internă</string>
     <string name="invisible">Invizibil</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Coboară mâna</string>
     <string name="media_message_content_description">Previzualizare fișier</string>
     <string name="media_message_content_play">Redă fișierul media</string>
+    <string name="meetings">Întâlniri</string>
     <string name="mention_open_chat_with">Deschide chatul cu %1$s</string>
     <string name="mentioned">Menționat</string>
     <string name="menu_item_sort_by_date_newest_first">Cel mai nou mai întâi</string>
@@ -213,6 +215,9 @@
     <string name="nc_connecting_call">Se conectează…</string>
     <string name="nc_contact_chat_start">Plecare</string>
     <string name="nc_contacts_done">Gata</string>
+    <string name="nc_contacts_section_emails">Adrese de e-mail</string>
+    <string name="nc_contacts_section_groups">Grupuri</string>
+    <string name="nc_contacts_section_teams">Echipe</string>
     <string name="nc_conversation_created_invalid_participants">Unii participanți nu au putut fi adăugați</string>
     <string name="nc_conversation_created_invalid_participants_named">Acești participanți nu au putut fi adăugați: %1$s</string>
     <string name="nc_conversation_created_public">Invitații se pot alătura acestei conversații prin linkul ei. Partajează-l acum sau mai târziu din setările conversației.</string>
@@ -288,6 +293,7 @@
     <string name="nc_dialog_save_to_storage_no">Nu</string>
     <string name="nc_dialog_save_to_storage_title">Salvezi în spațiul de stocare?</string>
     <string name="nc_dialog_save_to_storage_yes">Da</string>
+    <string name="nc_discard">Renunță</string>
     <string name="nc_display_name_not_fetched">Numele afișat nu a putut fi preluat, se abandonează</string>
     <string name="nc_display_name_not_stored">Numele afișat nu a putut fi salvat, se abandonează</string>
     <string name="nc_draft_prefix">Schiță: %1$s</string>
@@ -390,6 +396,7 @@
     <string name="nc_media_quality_original_hint">Trimiterea la calitatea originală folosește mai multe date mobile.</string>
     <string name="nc_media_quality_reduced">Calitate redusă</string>
     <string name="nc_meeting_ended">Întâlnirea s-a încheiat</string>
+    <string name="nc_mention_all_allowed">Permite participanților să menționeze @all</string>
     <string name="nc_mention_everyone">Toată lumea</string>
     <string name="nc_message_failed">Mesajul nu a putut fi trimis</string>
     <string name="nc_message_failed_to_send">Mesajul nu a putut fi trimis:</string>
@@ -483,6 +490,7 @@
     <string name="nc_remove_from_favorites">Elimină din favorite</string>
     <string name="nc_remove_group_and_members">Elimină grupul și membrii</string>
     <string name="nc_remove_participant">Elimină participantul</string>
+    <string name="nc_remove_participant_named">Elimină %1$s</string>
     <string name="nc_remove_password">Elimină parola</string>
     <string name="nc_remove_team_and_members">Elimină echipa și membrii</string>
     <string name="nc_rename">Redenumește conversația</string>
@@ -634,6 +642,8 @@
     <string name="nc_show_ecosystem_title">Afișează comutatorul de aplicații</string>
     <string name="nc_show_notification_warning_description">Afișează un avertisment periodic când notificările nu sunt configurate corect</string>
     <string name="nc_show_notification_warning_title">Afișează avertismentul periodic despre notificări</string>
+    <string name="nc_sip_meeting_id">ID întâlnire</string>
+    <string name="nc_sip_your_pin">PIN-ul tău</string>
     <string name="nc_sort_by">Sortare după</string>
     <string name="nc_start_group_chat">Începe un chat de grup</string>
     <string name="nc_start_screen_sharing">Partajează ecranul</string>
@@ -722,6 +732,7 @@
     <string name="reaction_delete_failed">Reacția nu a putut fi eliminată</string>
     <string name="reaction_forbidden">Nu ai permisiunea de a adăuga sau elimina reacții în această conversație</string>
     <string name="reactions_tab_all">Toate</string>
+    <string name="reactions_you">Tu</string>
     <string name="read_storage_no_permission">Partajarea fișierelor din spațiul de stocare nu este posibilă fără permisiuni</string>
     <string name="recent_threads">Fire de discuție recente</string>
     <string name="record_active_info">Apelul este înregistrat</string>
@@ -774,6 +785,8 @@
     <string name="shared_items_voice">Voce</string>
     <string name="show_banned_participants">Afișează participanții cu acces interzis</string>
     <string name="silent_message_hint">Mesaj fără notificare</string>
+    <string name="sort_alphabetically">Alfabetic</string>
+    <string name="sort_conversations">Sortează conversațiile</string>
     <string name="starred">Favorite</string>
     <string name="startCallForbidden">Nu ai permisiunea de a porni un apel</string>
     <string name="start_thread">Creează un fir de discuție</string>

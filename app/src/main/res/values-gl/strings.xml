@@ -84,6 +84,7 @@
     <string name="lock_conversation">Bloquear a conversa</string>
     <string name="lock_symbol">Símbolo de bloqueo</string>
     <string name="lower_hand">Baixar a man</string>
+    <string name="meetings">Xuntanzas</string>
     <string name="mentioned">Mencionado</string>
     <string name="menu_item_sort_by_date_newest_first">Primeiro o máis recente</string>
     <string name="menu_item_sort_by_date_oldest_first">Primeiro o máis antigo</string>
@@ -166,6 +167,9 @@
     <string name="nc_connecting_call">Conectando…</string>
     <string name="nc_contact_chat_start">Iniciar</string>
     <string name="nc_contacts_done">Feito</string>
+    <string name="nc_contacts_section_emails">Enderezos de correo</string>
+    <string name="nc_contacts_section_groups">Grupos</string>
+    <string name="nc_contacts_section_teams">Equipos</string>
     <string name="nc_conversation_description">Descrición da conversa</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Ir ao ficheiro</string>
     <string name="nc_conversation_menu_conversation_info">Información da conversa</string>
@@ -221,6 +225,7 @@
     <string name="nc_dialog_save_to_storage_no">Non</string>
     <string name="nc_dialog_save_to_storage_title">Quere gardalo no almacenamento?</string>
     <string name="nc_dialog_save_to_storage_yes">Si</string>
+    <string name="nc_discard">Desbotar</string>
     <string name="nc_display_name_not_fetched">Non foi posíbel recuperar o nome para amosar, interrompendo</string>
     <string name="nc_display_name_not_stored">Non foi posíbel almacenar o nome para amosar, interrompendo</string>
     <string name="nc_edit_icon">Editar</string>
@@ -301,6 +306,7 @@
     <string name="nc_mark_as_read">Marcar como lido</string>
     <string name="nc_mark_as_unread">Marcar como sen ler</string>
     <string name="nc_meeting_ended">Rematou a xuntanza</string>
+    <string name="nc_mention_all_allowed">Permitir que os participantes mencionen a @todos</string>
     <string name="nc_mention_everyone">Todos</string>
     <string name="nc_message_failed">Produciuse un fallo ao enviar a mensaxe</string>
     <string name="nc_message_failed_to_send">Produciuse un fallo ao enviar a mensaxe:</string>
@@ -378,6 +384,7 @@
     <string name="nc_remove_from_favorites">Retirar de favoritos</string>
     <string name="nc_remove_group_and_members">Retirar grupo e membros</string>
     <string name="nc_remove_participant">Retirar participante</string>
+    <string name="nc_remove_participant_named">Retirar %1$s</string>
     <string name="nc_remove_password">Retirar o contrasinal</string>
     <string name="nc_remove_team_and_members">Retirar equipo e membros</string>
     <string name="nc_rename">Cambiar o nome da conversa</string>
@@ -514,6 +521,9 @@
     <string name="nc_show_ecosystem_title">Amosar o conmutador de aplicacións</string>
     <string name="nc_show_notification_warning_description">Cando as notificacións non estean configuradas correctamente, amosa unha advertencia periódica</string>
     <string name="nc_show_notification_warning_title">Amosar a advertencia de notificación periódica</string>
+    <string name="nc_sip_dial_in">Marcación SIP</string>
+    <string name="nc_sip_meeting_id">ID da xuntanza</string>
+    <string name="nc_sip_your_pin">O seu PIN</string>
     <string name="nc_sort_by">Ordenar por</string>
     <string name="nc_start_group_chat">Iniciar unha parola en grupo</string>
     <string name="nc_start_screen_sharing">Compartir a pantalla</string>
@@ -596,6 +606,7 @@
     <string name="raise_hand">Erguer a man</string>
     <string name="reaction_forbidden">Non está permitido engadir nin eliminar reaccións nesta conversa</string>
     <string name="reactions_tab_all">Todo</string>
+    <string name="reactions_you">Vde.</string>
     <string name="read_storage_no_permission">Non é posíbel compartir ficheiros desde o almacenamento sen permisos</string>
     <string name="recent_threads">Fíos recentes</string>
     <string name="record_active_info">Estase a gravar a chamada</string>
@@ -647,6 +658,8 @@
     <string name="shared_items_recording">Gravación da chamada</string>
     <string name="shared_items_voice">Voz</string>
     <string name="show_banned_participants">Amosar os participantes expulsados</string>
+    <string name="sort_alphabetically">Alfabeticamente</string>
+    <string name="sort_conversations">Ordenar as conversacións</string>
     <string name="starred">Favorito</string>
     <string name="startCallForbidden">Vde. non ten permiso para iniciar unha chamada</string>
     <string name="start_thread">Crear un fío</string>

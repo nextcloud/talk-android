@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">未授予「來電顯示於鎖定畫面」的權限。請授予此權限，以便來電資訊能顯示在鎖定畫面上！</string>
     <string name="full_screen_intent_permission_title">在鎖定畫面上顯示來電</string>
     <string name="gplay_available_no">Google Play 服務不可用。不支援通知功能。</string>
+    <string name="group_none">不分組</string>
     <string name="hint_edited_message">（已編輯）</string>
     <string name="internal_note">內部備註</string>
     <string name="invisible">隱藏</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">放下手</string>
     <string name="media_message_content_description">檔案預覽</string>
     <string name="media_message_content_play">播放媒體檔案</string>
+    <string name="meetings">會議</string>
     <string name="mention_open_chat_with">使用 %1$s 開啟聊天</string>
     <string name="mentioned">已提及</string>
     <string name="menu_item_sort_by_date_newest_first">最新先</string>
@@ -223,6 +225,9 @@
     <string name="nc_contact_chat_start_message">你尚未與 %1$s 建立對話。開始對話後，對話將加入你們雙方的對話清單。</string>
     <string name="nc_contact_chat_start_title">開始對話？</string>
     <string name="nc_contacts_done">完成</string>
+    <string name="nc_contacts_section_emails">電郵地址</string>
+    <string name="nc_contacts_section_groups">群組</string>
+    <string name="nc_contacts_section_teams">團隊</string>
     <string name="nc_conversation_created_invalid_participants">部分參與者無法加入</string>
     <string name="nc_conversation_created_invalid_participants_named">這些參與者無法加入：%1$s</string>
     <string name="nc_conversation_created_public">訪客可透過此對話的連結加入。你可立即分享，或稍後從對話設定中分享。</string>
@@ -301,6 +306,7 @@
     <string name="nc_dialog_save_to_storage_no">否</string>
     <string name="nc_dialog_save_to_storage_title">保存到儲存裝置中？</string>
     <string name="nc_dialog_save_to_storage_yes">是</string>
+    <string name="nc_discard">取消</string>
     <string name="nc_display_name_not_fetched">無法取得顯示名稱，將停止操作。</string>
     <string name="nc_display_name_not_stored">無法儲存顯示名稱，操作中斷。</string>
     <string name="nc_draft_prefix">草稿：%1$s</string>
@@ -371,6 +377,7 @@
     <string name="nc_license_summary">GNU General Public License， 第3版</string>
     <string name="nc_license_title">授權</string>
     <string name="nc_limit_hit">已達到%s個字符的限制</string>
+    <string name="nc_listable_scope_failed">無法變更可搜尋到此對話的對象</string>
     <string name="nc_lobby">等候室</string>
     <string name="nc_lobby_start_date">此次會議預定開始時間為 %1$s</string>
     <string name="nc_lobby_start_soon">會議即將開始</string>
@@ -407,7 +414,9 @@
     <string name="nc_media_quality_original_hint">傳送原始畫質會使用較多流動數據。</string>
     <string name="nc_media_quality_reduced">較低畫質</string>
     <string name="nc_meeting_ended">會議已結束</string>
+    <string name="nc_mention_all_allowed">允許參與者提及 @all</string>
     <string name="nc_mention_everyone">所有人</string>
+    <string name="nc_mention_permissions_failed">無法變更可提及 @all 的對象</string>
     <string name="nc_message_failed">傳送訊息失敗</string>
     <string name="nc_message_failed_to_send">傳送訊息失敗︰</string>
     <string name="nc_message_not_added_to_notes">無法將訊息新增至筆記</string>
@@ -500,6 +509,7 @@
     <string name="nc_remove_from_favorites">取消我的最愛</string>
     <string name="nc_remove_group_and_members">移除群組及組員</string>
     <string name="nc_remove_participant">移除參與者</string>
+    <string name="nc_remove_participant_named">移除 %1$s</string>
     <string name="nc_remove_password">移除密碼</string>
     <string name="nc_remove_team_and_members">移除團隊和成員</string>
     <string name="nc_rename">重新命名對話</string>
@@ -512,6 +522,8 @@
     <string name="nc_retry">重試</string>
     <string name="nc_room_retention">聊天室已成功保留</string>
     <string name="nc_save_message">保存</string>
+    <string name="nc_save_participant_changes_text">您已更新所選的參與者。</string>
+    <string name="nc_save_participant_changes_title">保存更新?</string>
     <string name="nc_save_success">保存成功</string>
     <string name="nc_schedule_message">預先安排訊息</string>
     <string name="nc_schedule_message_title">預先安排訊息</string>
@@ -656,8 +668,14 @@
     <string name="nc_shortcut_created">已建立捷徑</string>
     <string name="nc_show_ecosystem_description">在帳戶選擇對話框中顯示 Nextcloud 應用程式建議</string>
     <string name="nc_show_ecosystem_title">顯示應用程式切換器</string>
+    <string name="nc_show_keyboard">顯示鍵盤</string>
     <string name="nc_show_notification_warning_description">當通知未正確設置時，顯示常規警告。</string>
     <string name="nc_show_notification_warning_title">顯示常規警告。</string>
+    <string name="nc_sip_dial_in">SIP 撥入</string>
+    <string name="nc_sip_dial_in_without_pin">允許在沒有密碼的情況下撥入</string>
+    <string name="nc_sip_meeting_id">會議 ID</string>
+    <string name="nc_sip_state_failed">無法變更 SIP 撥入</string>
+    <string name="nc_sip_your_pin">你的 PIN</string>
     <string name="nc_sort_by">排序方式</string>
     <string name="nc_start_group_chat">開始群組聊天</string>
     <string name="nc_start_screen_sharing">分享螢幕</string>
@@ -685,6 +703,7 @@
     <string name="nc_voice_message">音頻留言</string>
     <string name="nc_voice_message_hold_to_record_info">按住錄音，鬆開傳送。</string>
     <string name="nc_voice_message_missing_audio_permission">需要錄音許可</string>
+    <string name="nc_voice_message_record_again">重新錄製</string>
     <string name="nc_voice_message_recording_interrupted">錄製已停止</string>
     <string name="nc_voice_message_slide_to_cancel">« 滑動取消</string>
     <string name="nc_voice_message_stop_recording">停止錄音</string>
@@ -748,7 +767,11 @@
     <string name="reaction_add_failed">無法添加反應</string>
     <string name="reaction_delete_failed">無法移除反應</string>
     <string name="reaction_forbidden">您無權在此對話中新增或刪除表情符號。</string>
+    <string name="reactions_load_failed">無法載入反應</string>
+    <string name="reactions_remove">移除反應</string>
     <string name="reactions_tab_all">全部</string>
+    <string name="reactions_tap_to_remove">輕觸以移除</string>
+    <string name="reactions_you">您</string>
     <string name="read_storage_no_permission">沒有權限就無法從存儲分享檔案</string>
     <string name="recent_threads">最近的討論串</string>
     <string name="record_active_info">通話正在錄音中</string>
@@ -799,8 +822,11 @@
     <string name="shared_items_poll">民意調查</string>
     <string name="shared_items_recording">通話錄音</string>
     <string name="shared_items_voice">音頻</string>
+    <string name="show_all_threads">顯示所有討論串</string>
     <string name="show_banned_participants">顯示被封禁的參與者</string>
     <string name="silent_message_hint">靜音訊息</string>
+    <string name="sort_alphabetically">按字母順序</string>
+    <string name="sort_conversations">排序對話</string>
     <string name="starred">我的最愛</string>
     <string name="startCallForbidden">你無權開始通話</string>
     <string name="start_thread">創建討論串</string>
@@ -871,6 +897,9 @@
     <string name="voice_room">語音聊天室</string>
     <string name="voice_room_preset">直接加入通話，非常適合閒聊或臨時開會。</string>
     <string name="whats_your_status">您目前的狀態是什麼呢？</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="other">添加 %d 個參與者</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="other">%d 則新訊息</item>
     </plurals>
@@ -888,6 +917,9 @@
     </plurals>
     <plurals name="polls_amount_voters">
         <item quantity="other">%d 選票</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="other">%1$s、%2$d 反應</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="other">%d 個對話有未讀訊息</item>

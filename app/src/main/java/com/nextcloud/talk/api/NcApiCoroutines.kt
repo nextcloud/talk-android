@@ -30,6 +30,7 @@ import com.nextcloud.talk.models.json.invitation.InvitationOverall
 import com.nextcloud.talk.models.json.mention.MentionOverall
 import com.nextcloud.talk.models.json.opengraph.OpenGraphOverall
 import com.nextcloud.talk.models.json.participants.AddParticipantOverall
+import com.nextcloud.talk.models.json.participants.ParticipantsOverall
 import com.nextcloud.talk.models.json.participants.TalkBanDto
 import com.nextcloud.talk.models.json.participants.TalkBanOverall
 import com.nextcloud.talk.models.json.passwordResult.PasswordResultOverall
@@ -213,7 +214,8 @@ interface NcApiCoroutines {
         @Field("replyTo") replyTo: Int,
         @Field("silent") sendWithoutNotification: Boolean,
         @Field("referenceId") referenceId: String,
-        @Field("threadTitle") threadTitle: String?
+        @Field("threadTitle") threadTitle: String?,
+        @Field("replyToToken") replyToToken: String? = null
     ): ChatOverallSingleMessage
 
     @FormUrlEncoded
@@ -239,6 +241,13 @@ interface NcApiCoroutines {
         @Field("actorId") actorId: String,
         @Field("internalNote") internalNote: String
     ): TalkBanDto
+
+    @DELETE
+    suspend fun removeAttendeeFromConversation(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Query("attendeeId") attendeeId: Long
+    ): GenericOverall
 
     @GET
     suspend fun listBans(@Header("Authorization") authorization: String, @Url url: String): TalkBanOverall
@@ -327,6 +336,22 @@ interface NcApiCoroutines {
         @Field("level") level: Int
     ): GenericOverall
 
+    @GET
+    suspend fun getPeersForCall(
+        @Header("Authorization") authorization: String,
+        @Url url: String
+    ): Response<ParticipantsOverall>
+
+    /**
+     * Whether the call still rings for the user. The answer is in the status code only: 200 still ringing,
+     * 201 missed, 403 not logged in, 404 joined on another device or conversation gone.
+     */
+    @GET
+    suspend fun getCallNotificationState(
+        @Header("Authorization") authorization: String,
+        @Url url: String
+    ): Response<Unit>
+
     @POST
     suspend fun setReadStatusPrivacy(
         @Header("Authorization") authorization: String,
@@ -347,6 +372,22 @@ interface NcApiCoroutines {
     @FormUrlEncoded
     @PUT
     suspend fun setConversationReadOnly(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Field("state") state: Int
+    ): GenericOverall
+
+    @FormUrlEncoded
+    @PUT
+    suspend fun setMentionPermissions(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Field("mentionPermissions") mentionPermissions: Int
+    ): GenericOverall
+
+    @FormUrlEncoded
+    @PUT
+    suspend fun setSipState(
         @Header("Authorization") authorization: String,
         @Url url: String,
         @Field("state") state: Int
@@ -669,6 +710,14 @@ interface NcApiCoroutines {
 
     @GET
     suspend fun getUserProfile(@Header("Authorization") authorization: String, @Url url: String): UserProfileOverall
+
+    @FormUrlEncoded
+    @POST
+    suspend fun setUserConfig(
+        @Header("Authorization") authorization: String,
+        @Url url: String,
+        @Field("configValue") value: String
+    ): GenericOverall
 
     @FormUrlEncoded
     @PUT

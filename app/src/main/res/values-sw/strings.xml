@@ -83,6 +83,7 @@
     <string name="lock_conversation">Funga mazungumzo</string>
     <string name="lock_symbol">Funga ishara</string>
     <string name="lower_hand">Mkono wa chini</string>
+    <string name="meetings">Mikutano</string>
     <string name="mentioned">Imetajwa</string>
     <string name="menu_item_sort_by_date_newest_first">Mpya kwanza</string>
     <string name="menu_item_sort_by_date_oldest_first">Ya zamani kwanza</string>
@@ -165,6 +166,8 @@
     <string name="nc_connecting_call">Inaunganisha...</string>
     <string name="nc_contact_chat_start">Anza</string>
     <string name="nc_contacts_done">Imefanyika</string>
+    <string name="nc_contacts_section_groups">Makundi</string>
+    <string name="nc_contacts_section_teams">Timu</string>
     <string name="nc_conversation_description">Maelezo ya mazungumzo</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Nenda kwenye faili</string>
     <string name="nc_conversation_menu_conversation_info">Taarifa za mazungumzo</string>
@@ -217,6 +220,7 @@
     <string name="nc_dialog_save_to_storage_no">Hapana</string>
     <string name="nc_dialog_save_to_storage_title">Ungependa kuhifadhi kwenye hifadhi?</string>
     <string name="nc_dialog_save_to_storage_yes">Ndiyo</string>
+    <string name="nc_discard">Tupilia </string>
     <string name="nc_display_name_not_fetched">Jina la onyesho halikuweza kuletwa, inaahirisha</string>
     <string name="nc_display_name_not_stored">Haikuweza kuhifadhi jina la onyesho, inakatisha</string>
     <string name="nc_edit_icon">Hariri</string>
@@ -297,6 +301,7 @@
     <string name="nc_mark_as_read">Weka alama kama iliyosomwa</string>
     <string name="nc_mark_as_unread">Weka alama kama haijasomwa</string>
     <string name="nc_meeting_ended">Mkutano umeisha</string>
+    <string name="nc_mention_all_allowed">Ruhusu washiriki kutaja @wote</string>
     <string name="nc_mention_everyone">Kila mmoja</string>
     <string name="nc_message_failed_to_send">Imeshindwa kutuma ujumbe</string>
     <string name="nc_message_quote_cancel_reply">Ghairi jibu</string>
@@ -370,6 +375,7 @@
     <string name="nc_remove_from_favorites">Ondoa kutoka katika pendwa</string>
     <string name="nc_remove_group_and_members">Ndoa kundi na wanachama</string>
     <string name="nc_remove_participant">Ondoa washiriki</string>
+    <string name="nc_remove_participant_named">Ondoa %1$s</string>
     <string name="nc_remove_password">Ondoa nenosiri</string>
     <string name="nc_remove_team_and_members">Ondoa timu na wanachama</string>
     <string name="nc_rename">Badilisha jina la mazungumzo</string>
@@ -502,6 +508,9 @@
     <string name="nc_show_ecosystem_title">Onesha kibadilisha programu</string>
     <string name="nc_show_notification_warning_description">Wakati arifa hazijawekwa vizuri, onyesha onyo la kawaida</string>
     <string name="nc_show_notification_warning_title">Onyesha onyo la arifa za kawaida</string>
+    <string name="nc_sip_dial_in">Piga simu kwa SIP</string>
+    <string name="nc_sip_meeting_id">Kitambulisho cha Mkutano</string>
+    <string name="nc_sip_your_pin">PIN yako</string>
     <string name="nc_sort_by">Panga kwa </string>
     <string name="nc_start_group_chat">Anza gumzo la kundi</string>
     <string name="nc_start_screen_sharing">Shirikisha screen</string>
@@ -583,6 +592,7 @@
     <string name="raise_hand">Inua mkono</string>
     <string name="reaction_forbidden">Huruhusiwi kuongeza au kuondoa maoni katika mazungumzo haya</string>
     <string name="reactions_tab_all">Zote</string>
+    <string name="reactions_you">Wewe</string>
     <string name="read_storage_no_permission">Kushiriki faili kutoka kwa hifadhi hakuwezekani bila ruhusa</string>
     <string name="recent_threads">Mijadala ya hivi karibuni</string>
     <string name="record_active_info">Simu inarekodiwa</string>
@@ -634,6 +644,7 @@
     <string name="shared_items_recording">Kurekodi simu</string>
     <string name="shared_items_voice">Sauti</string>
     <string name="show_banned_participants">Onesha washiriki waliozuiliwa</string>
+    <string name="sort_alphabetically">Kialfabeti</string>
     <string name="starred">Kipendwa</string>
     <string name="startCallForbidden">Huruhusiwi kuanzisha simu</string>
     <string name="start_thread">Unda mjadala</string>

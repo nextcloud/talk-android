@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">L\'écran d\'appel entrant sur écran de verrouillage n\'est pas autorisé. Merci d\'autoriser cela pour que les appels entrants apparaissent sur l\'écran de verrouillage.</string>
     <string name="full_screen_intent_permission_title">Montrer les appels entrants sur l\'écran de verrouillage</string>
     <string name="gplay_available_no">Les services Google Play ne sont pas disponibles. Les notifications ne sont pas prises en charge</string>
+    <string name="group_none">Aucun regroupement</string>
     <string name="hint_edited_message">(modifié)</string>
     <string name="internal_note">Note interne</string>
     <string name="invisible">Invisible</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Baisser la main</string>
     <string name="media_message_content_description">Prévisualisation du fichier</string>
     <string name="media_message_content_play">Lire le fichier multimédia</string>
+    <string name="meetings">Réunions</string>
     <string name="mention_open_chat_with">Ouvrir la conversation avec %1$s</string>
     <string name="mentioned">Mentionné</string>
     <string name="menu_item_sort_by_date_newest_first">Les plus récents d\'abord</string>
@@ -214,6 +216,9 @@
     <string name="nc_contact_chat_start_message">Vous n\'avez pas de conversation avec %1$s pour le moment. En commencer une l\'ajoute à vos listes de conversations respectives.</string>
     <string name="nc_contact_chat_start_title">Commencer une conversation ?</string>
     <string name="nc_contacts_done">Terminé</string>
+    <string name="nc_contacts_section_emails">Adresses e-mail</string>
+    <string name="nc_contacts_section_groups">Groupes</string>
+    <string name="nc_contacts_section_teams">Équipes</string>
     <string name="nc_conversation_created_invalid_participants">Certains participants n\'ont pas pu être ajoutés</string>
     <string name="nc_conversation_created_invalid_participants_named">Ces participants n\'ont pas pu être ajoutés : %1$s</string>
     <string name="nc_conversation_created_public">Les invités peuvent rejoindre cette conversation grâce à son lien. Partagez-le maintenant ou plus tard depuis les paramètres de la conversation.</string>
@@ -292,6 +297,7 @@
     <string name="nc_dialog_save_to_storage_no">Non</string>
     <string name="nc_dialog_save_to_storage_title">Sauvegarder ?</string>
     <string name="nc_dialog_save_to_storage_yes">Oui</string>
+    <string name="nc_discard">Ignorer</string>
     <string name="nc_display_name_not_fetched">Le nom d’affichage n’a pas pu être récupéré, annulation</string>
     <string name="nc_display_name_not_stored">Impossible d\'enregistrer le nom d\'affichage, abandon</string>
     <string name="nc_draft_prefix">Brouillon : %1$s</string>
@@ -397,6 +403,7 @@
     <string name="nc_media_quality_original_hint">L\'envoi en qualité originale utilise davantage de données mobiles.</string>
     <string name="nc_media_quality_reduced">Qualité réduite</string>
     <string name="nc_meeting_ended">Réunion terminée</string>
+    <string name="nc_mention_all_allowed">Permettre aux participants de mentionner @all</string>
     <string name="nc_mention_everyone">Tout le monde</string>
     <string name="nc_message_failed">Impossible d\'envoyer le message</string>
     <string name="nc_message_failed_to_send">Échec d\'envoi du message :</string>
@@ -490,6 +497,7 @@
     <string name="nc_remove_from_favorites">Retirer des favoris</string>
     <string name="nc_remove_group_and_members">Supprimer un groupe et ses membres</string>
     <string name="nc_remove_participant">Retirer le participant</string>
+    <string name="nc_remove_participant_named">Supprimer %1$s</string>
     <string name="nc_remove_password">Supprimer le Mot de passe</string>
     <string name="nc_remove_team_and_members">Supprimer l\'équipe et ses membres</string>
     <string name="nc_rename">Renommer la conversation</string>
@@ -502,6 +510,7 @@
     <string name="nc_retry">Réessayer</string>
     <string name="nc_room_retention">Salle réservée avec succès</string>
     <string name="nc_save_message">Enregistrer</string>
+    <string name="nc_save_participant_changes_title">Enregistrer les modifications ?</string>
     <string name="nc_save_success">Enregistré avec succès</string>
     <string name="nc_schedule_message">Programmer le message</string>
     <string name="nc_schedule_message_title">Programmer le message</string>
@@ -648,6 +657,9 @@
     <string name="nc_show_ecosystem_title">Afficher le sélecteur d\'applications</string>
     <string name="nc_show_notification_warning_description">Quand les notifications ne sont pas correctement configurées, afficher un avertissement régulier</string>
     <string name="nc_show_notification_warning_title">Afficher un avertissement régulier à propos des notifications</string>
+    <string name="nc_sip_dial_in">SIP connexion </string>
+    <string name="nc_sip_meeting_id">ID de réunion</string>
+    <string name="nc_sip_your_pin">Votre PIN</string>
     <string name="nc_sort_by">Trier par</string>
     <string name="nc_start_group_chat">Démarrer une discussion de groupe</string>
     <string name="nc_start_screen_sharing">Partager l’écran</string>
@@ -739,6 +751,7 @@
     <string name="reaction_delete_failed">Impossible de supprimer la réaction</string>
     <string name="reaction_forbidden">Vous n\'êtes pas autorisé à ajouter ou à supprimer des réactions dans cette conversation</string>
     <string name="reactions_tab_all">Tout</string>
+    <string name="reactions_you">Vous</string>
     <string name="read_storage_no_permission">le partage de fichier n\'est pas possible sans les permissions</string>
     <string name="recent_threads">Conversations récentes</string>
     <string name="record_active_info">L\'appel est enregistré</string>
@@ -791,6 +804,8 @@
     <string name="shared_items_voice">Voix</string>
     <string name="show_banned_participants">Afficher les participants bannis</string>
     <string name="silent_message_hint">Message muet</string>
+    <string name="sort_alphabetically">Ordre alphabétique</string>
+    <string name="sort_conversations">Trier les conversations</string>
     <string name="starred">Favori</string>
     <string name="startCallForbidden">Vous n\'êtes pas autorisé à lancer un appel</string>
     <string name="start_thread">Créer une conversation</string>

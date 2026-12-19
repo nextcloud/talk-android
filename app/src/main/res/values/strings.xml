@@ -57,7 +57,6 @@ How to translate with transifex:
 
     <!-- Bottom Navigation -->
     <string name="nc_settings">Settings</string>
-    <string name="add_participants">Add</string>
 
     <!-- Server selection -->
     <string name="nc_server_connect">Test server connection</string>
@@ -372,6 +371,17 @@ How to translate with transifex:
     <!-- Contacts -->
     <string name="nc_add_participants">Add participants</string>
     <string name="nc_contacts_done">Done</string>
+    <string name="nc_contacts_section_groups">Groups</string>
+    <string name="nc_contacts_section_teams">Teams</string>
+    <string name="nc_contacts_section_emails">Email addresses</string>
+    <string name="nc_remove_participant_named">Remove %1$s</string>
+    <string name="nc_save_participant_changes_title">Save changes?</string>
+    <string name="nc_save_participant_changes_text">You changed the selected participants.</string>
+    <string name="nc_discard">Discard</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Add %d participant</item>
+        <item quantity="other">Add %d participants</item>
+    </plurals>
     <string name="user_avatar">User avatar</string>
     <string name="back_button">Back button</string>
     <!-- Permissions -->
@@ -618,6 +628,12 @@ How to translate with transifex:
     <string name="nc_file_browser_back">Back</string>
     <string name="nc_last_modified">%1$s | Last modified: %2$s</string>
     <string name="nc_sort_by">Sort by</string>
+    <string name="sort_conversations">Sort conversations</string>
+    <string name="sort_by_activity">By activity</string>
+    <string name="sort_alphabetically">Alphabetically</string>
+    <string name="group_none">No grouping</string>
+    <string name="group_private_first">Private first</string>
+    <string name="group_group_first">Group first</string>
     <string name="nc_file_browser_sort_by_key" translatable="false">file_browser_sort_by</string>
     <string name="nc_file_browser_sort_by_default" translatable="false">sort_a_to_z</string>
     <string name="menu_item_sort_by_name_a_z">A - Z</string>
@@ -689,6 +705,7 @@ How to translate with transifex:
     <string name="thread_title">Thread title</string>
     <string name="thread_cancel">Cancel thread creation</string>
     <string name="recent_threads">Recent threads</string>
+    <string name="show_all_threads">Show all threads</string>
     <string name="thread_reply">Reply</string>
     <plurals name="thread_replies">
         <item quantity="one">%d reply</item>
@@ -847,7 +864,6 @@ How to translate with transifex:
     <string name="tooManyUnreadMessages" translatable="false">999+</string>
 
     <string name="failed_to_save">Failed to save %1$s</string>
-    <string name="selected_list_item">Selected</string>
     <string name="nc_dialog_invalid_password">Invalid password</string>
     <string name="nc_dialog_reauth_or_delete">Do you want to reauthorize or delete this account?</string>
     <string name="nc_deleted_user">User %1$s was removed</string>
@@ -914,6 +930,7 @@ How to translate with transifex:
     <string name="message_search_previous_result">Previous search result</string>
     <string name="message_search_next_result">Next search result</string>
     <string name="message_search_no_more_results">No more messages found</string>
+    <string name="message_search_no_results">No messages found</string>
     <string name="chat_messages_load_gap">Some messages could not be loaded</string>
     <string name="search_icon">Search Icon</string>
 
@@ -941,6 +958,14 @@ How to translate with transifex:
     <string name="polls_multiple_answers">Multiple answers</string>
 
     <string name="reactions_tab_all">All</string>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <string name="reactions_you">You</string>
+    <string name="reactions_tap_to_remove">Tap to remove</string>
+    <string name="reactions_remove">Remove reaction</string>
+    <string name="reactions_load_failed">Could not load reactions</string>
     <string name="send_without_notification">Send without notification</string>
     <string name="call_without_notification">Call without notification</string>
     <string name="set_avatar_from_camera">Set avatar from camera</string>
@@ -1012,6 +1037,7 @@ How to translate with transifex:
     <string name="danger_zone">Danger zone</string>
     <string name="nc_filter">Filter conversations</string>
     <string name="mentioned">Mentioned</string>
+    <string name="meetings">Meetings</string>
     <string name="mention_open_chat_with">Open chat with %1$s</string>
     <string name="unread">Unread</string>
     <string name="nc_settings_http_value" translatable="false">3128</string>
@@ -1085,6 +1111,14 @@ How to translate with transifex:
     <string name="nc_chat_no_messages">No messages yet. Be the first to say hello!</string>
     <string name="previously_set">Previously set</string>
     <string name="conversation_read_only_failed">Failed to set conversation Read-only</string>
+    <string name="nc_sip_dial_in">SIP dial-in</string>
+    <string name="nc_sip_dial_in_without_pin">Allow dial-in without a PIN</string>
+    <string name="nc_sip_meeting_id">Meeting ID</string>
+    <string name="nc_sip_your_pin">Your PIN</string>
+    <string name="nc_sip_state_failed">Could not change SIP dial-in</string>
+    <string name="nc_listable_scope_failed">Could not change who can find the conversation</string>
+    <string name="nc_mention_all_allowed">Allow participants to mention @all</string>
+    <string name="nc_mention_permissions_failed">Could not change who can mention @all</string>
     <string name="automatic_status_set">Your status was set automatically</string>
 
     <string name="user_absence">%1$s is out of office and might not respond</string>
@@ -1093,6 +1127,7 @@ How to translate with transifex:
     <string name="user_absence_replacement">Replacement: </string>
     <string name="resend_message">Resend</string>
     <string name="no_conversations_archived">No archived conversations</string>
+    <string name="no_meetings">You have no meetings scheduled</string>
     <string name="archived_conversation">Archived %1$s</string>
     <string name="unarchived_conversation">Unarchived %1$s</string>
     <string name="open_notes">Open Notes</string>
@@ -1116,6 +1151,7 @@ How to translate with transifex:
     <string name="pinned_go_to_message">Go to message</string>
     <string name="pinned_dismiss">Dismiss</string>
     <string name="pinned_message_options">Message options</string>
+    <string name="message_context_menu_title">Message actions</string>
 
     <string name="nc_send_later">Send later</string>
     <string name="nc_schedule_message">Schedule message</string>

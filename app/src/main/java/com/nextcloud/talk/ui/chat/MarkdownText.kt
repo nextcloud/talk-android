@@ -15,7 +15,7 @@ import android.graphics.drawable.Drawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
-import android.text.TextUtils
+import android.text.Layout
 import android.text.method.LinkMovementMethod
 import android.text.style.BackgroundColorSpan
 import android.text.style.ClickableSpan
@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.view.doOnNextLayout
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.transform.CircleCropTransformation
@@ -63,6 +64,8 @@ import com.nextcloud.talk.utils.message.MessageUtils
 import io.noties.markwon.core.spans.LinkSpan
 import org.greenrobot.eventbus.EventBus
 import java.lang.ref.WeakReference
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val TEXT_SIZE_SP = 16f
@@ -148,7 +151,6 @@ fun MarkdownText(
                     textView.setTextColor(textColorArgb)
                     textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp)
                     textView.maxLines = maxLines
-                    textView.ellipsize = if (maxLines != Int.MAX_VALUE) TextUtils.TruncateAt.END else null
                     textView.setLineSpacing(
                         0f,
                         textView.textSize * LINE_HEIGHT_MULTIPLIER / textView.paint.fontSpacing
@@ -207,6 +209,9 @@ fun MarkdownText(
                     applySearchHighlight(ssb, highlightSearchTerm, searchHighlightColorArgb)
                     markwon.setParsedMarkdown(textView, ssb)
                     textView.setLinkTextColor(linkColorArgb)
+                    if (maxLines != Int.MAX_VALUE) {
+                        textView.doOnNextLayout { (it as TextView).ellipsizeAfter(maxLines) }
+                    }
                     val needsMovementMethod = (hasClickableChips || hasLinks) && maxLines == Int.MAX_VALUE
                     if (needsMovementMethod) {
                         textView.movementMethod = LinkMovementMethod.getInstance()
@@ -219,6 +224,23 @@ fun MarkdownText(
             )
         }
     }
+}
+
+/** Cuts the text after [maxLines] lines and ends it with [TEXT_ELLIPSIS], also where it is cut at a line break. */
+private fun TextView.ellipsizeAfter(maxLines: Int) {
+    val layout = layout ?: return
+    if (layout.lineCount <= maxLines) return
+    val lastLine = maxLines - 1
+    val ellipsisWidth = paint.measureText(TEXT_ELLIPSIS)
+    val x = if (layout.getParagraphDirection(lastLine) == Layout.DIR_RIGHT_TO_LEFT) {
+        max(layout.getLineLeft(lastLine), ellipsisWidth)
+    } else {
+        min(layout.getLineRight(lastLine), layout.width - ellipsisWidth)
+    }
+    val lineStart = layout.getLineStart(lastLine)
+    var end = min(layout.getOffsetForHorizontal(lastLine, x), layout.getLineEnd(lastLine))
+    while (end > lineStart && text[end - 1].isWhitespace()) end--
+    setText(SpannableStringBuilder(text, 0, end).append(TEXT_ELLIPSIS), TextView.BufferType.SPANNABLE)
 }
 
 private fun applySearchHighlight(spannable: SpannableStringBuilder, searchTerm: String?, highlightColor: Int) {

@@ -7,22 +7,14 @@
 package com.nextcloud.talk.models.json.hovercard
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class HoverCardActionDto(
-    @JsonField(name = ["title"])
-    var title: String?,
-    @JsonField(name = ["icon"])
-    var icon: String?,
-    @JsonField(name = ["hyperlink"])
-    var hyperlink: String?,
-    @JsonField(name = ["appId"])
-    var appId: String?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null, null, null)
-}
+    var title: String? = null,
+    var icon: String? = null,
+    var hyperlink: String? = null,
+    var appId: String? = null
+) : Parcelable

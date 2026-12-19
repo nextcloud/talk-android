@@ -52,6 +52,7 @@ import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.ChatActivity
 import com.nextcloud.talk.components.ColoredStatusBar
 import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS
+import com.nextcloud.talk.contacts.CompanionClass.Companion.KEY_SELECTED_PARTICIPANTS
 import com.nextcloud.talk.contacts.ContactsActivity
 import com.nextcloud.talk.conversationinfo.model.ParticipantModel
 import com.nextcloud.talk.conversationinfo.ui.ConversationInfoScreen
@@ -72,7 +73,6 @@ import com.nextcloud.talk.jobs.DeleteConversationWorker
 import com.nextcloud.talk.jobs.LeaveConversationWorker
 import com.nextcloud.talk.models.json.autocomplete.AutocompleteUserDto
 import com.nextcloud.talk.models.json.conversations.ConversationEnums
-import com.nextcloud.talk.models.json.converters.EnumActorTypeConverter
 import com.nextcloud.talk.models.json.generic.GenericOverall
 import com.nextcloud.talk.models.json.participants.ParticipantDto
 import com.nextcloud.talk.models.json.participants.ParticipantDto.ActorType.CIRCLES
@@ -145,7 +145,7 @@ class ConversationInfoActivity : BaseActivity() {
     ) { result ->
         executeIfResultOk(result) { intent ->
             val selectedAutocompleteUsers =
-                intent?.getParcelableArrayListExtraProvider<AutocompleteUserDto>("selectedParticipants")
+                intent?.getParcelableArrayListExtraProvider<AutocompleteUserDto>(KEY_SELECTED_PARTICIPANTS)
                     ?: emptyList()
             if (startGroupChat) {
                 viewModel.createRoomFromOneToOne(
@@ -233,8 +233,6 @@ class ConversationInfoActivity : BaseActivity() {
                                 )
                             )
                         }
-                        ConversationInfoUiEvent.RefreshParticipants ->
-                            viewModel.loadParticipants(conversationUser, conversationToken)
                     }
                 }
             }
@@ -347,6 +345,9 @@ class ConversationInfoActivity : BaseActivity() {
             },
             onLobbyClick = { viewModel.toggleLobby(conversationUser, conversationToken) },
             onLobbyTimerClick = onLobbyTimerRequest,
+            onSipStateChange = { viewModel.setSipState(conversationUser, conversationToken, it) },
+            onListableScopeChange = { viewModel.setListableScope(conversationUser, conversationToken, it) },
+            onMentionPermissionsClick = { viewModel.toggleMentionPermissions(conversationUser, conversationToken) },
             onAllowGuestsClick = {
                 val state = viewModel.uiState.value
                 val allow = !state.guestsAllowed
@@ -514,7 +515,7 @@ class ConversationInfoActivity : BaseActivity() {
             Intent(this, ContactsActivity::class.java).apply {
                 putExtra(BundleKeys.KEY_INTERNAL_USER_ID, conversationUser.id)
                 putExtra(BundleKeys.KEY_ADD_PARTICIPANTS, true)
-                putParcelableArrayListExtra("selectedParticipants", existingParticipants)
+                putParcelableArrayListExtra(KEY_SELECTED_PARTICIPANTS, existingParticipants)
                 putExtra(KEY_HIDE_ALREADY_EXISTING_PARTICIPANTS, true)
                 putExtra(BundleKeys.KEY_TOKEN, conversationToken)
                 putExtra(BundleKeys.KEY_ONLY_LOCAL_PARTICIPANTS, viewModel.uiState.value.isClassified)
@@ -775,10 +776,6 @@ class ConversationInfoActivity : BaseActivity() {
         }
     }
 
-    private fun banActor(actorType: String, actorId: String, internalNote: String) {
-        viewModel.banActor(conversationUser, conversationToken, actorType, actorId, internalNote)
-    }
-
     private fun handleParticipantClick(model: ParticipantModel) {
         viewModel.setParticipantForOps(model)
     }
@@ -859,7 +856,6 @@ class ConversationInfoActivity : BaseActivity() {
     }
 
     private fun handleBan(participant: ParticipantDto) {
-        val apiVersion = ApiUtils.getConversationApiVersion(conversationUser, intArrayOf(ApiUtils.API_V4, 1))
         val dialogBinding = DialogBanParticipantBinding.inflate(layoutInflater)
         val dialog = MaterialAlertDialogBuilder(this).setView(dialogBinding.root).create()
         dialogBinding.avatarImage.loadUserAvatar(
@@ -870,12 +866,12 @@ class ConversationInfoActivity : BaseActivity() {
         )
         dialogBinding.displayNameText.text = participant.actorId
         dialogBinding.buttonBan.setOnClickListener {
-            banActor(
-                EnumActorTypeConverter().convertToString(participant.actorType!!),
-                participant.actorId!!,
+            viewModel.banParticipant(
+                conversationUser,
+                conversationToken,
+                participant,
                 dialogBinding.banParticipantEdit.text.toString()
             )
-            removeAttendeeFromConversation(apiVersion, participant)
             dialog.dismiss()
         }
         dialogBinding.buttonClose.setOnClickListener { dialog.dismiss() }

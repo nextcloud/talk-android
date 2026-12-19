@@ -92,6 +92,7 @@
     <string name="lower_hand">Opuścić rękę</string>
     <string name="media_message_content_description">Podgląd pliku</string>
     <string name="media_message_content_play">Odtwórz plik multimedialny</string>
+    <string name="meetings">Spotkania</string>
     <string name="mention_open_chat_with">Otwórz czat z %1$s</string>
     <string name="mentioned">Wspomniany</string>
     <string name="menu_item_sort_by_date_newest_first">Od najnowszych</string>
@@ -179,6 +180,9 @@
     <string name="nc_connecting_call">Łączę…</string>
     <string name="nc_contact_chat_start">Start</string>
     <string name="nc_contacts_done">Gotowe</string>
+    <string name="nc_contacts_section_emails">Adresy e-mail</string>
+    <string name="nc_contacts_section_groups">Grupy</string>
+    <string name="nc_contacts_section_teams">Zespoły</string>
     <string name="nc_conversation_description">Opis rozmowy</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Przejdź do pliku</string>
     <string name="nc_conversation_menu_conversation_info">Informacje o rozmowie</string>
@@ -235,6 +239,7 @@
     <string name="nc_dialog_save_to_storage_no">Nie</string>
     <string name="nc_dialog_save_to_storage_title">Zapisać w pamięci?</string>
     <string name="nc_dialog_save_to_storage_yes">Tak</string>
+    <string name="nc_discard">Odrzuć</string>
     <string name="nc_display_name_not_fetched">Nie udało się pobrać nazwy, przerwano żądanie</string>
     <string name="nc_display_name_not_stored">Nie można zapisać wyświetlanej nazwy, przerwano żądanie</string>
     <string name="nc_draft_prefix">Szkic: %1$s</string>
@@ -316,6 +321,7 @@
     <string name="nc_mark_as_read">Oznacz jako przeczytane</string>
     <string name="nc_mark_as_unread">Oznacz jako nieprzeczytane</string>
     <string name="nc_meeting_ended">Spotkanie zakończone</string>
+    <string name="nc_mention_all_allowed">Zezwalaj uczestnikom na wspominanie @all</string>
     <string name="nc_mention_everyone">Wszyscy</string>
     <string name="nc_message_failed">Nie udało się wysłać wiadomości</string>
     <string name="nc_message_failed_to_send">Nie udało się wysłać wiadomości:</string>
@@ -393,6 +399,7 @@
     <string name="nc_remove_from_favorites">Usuń z ulubionych</string>
     <string name="nc_remove_group_and_members">Usuń grupę i członków</string>
     <string name="nc_remove_participant">Usuń uczestnika</string>
+    <string name="nc_remove_participant_named">Usuń %1$s</string>
     <string name="nc_remove_password">Usuń hasło</string>
     <string name="nc_remove_team_and_members">Usuń zespół i członków</string>
     <string name="nc_rename">Zmień nazwę rozmowy</string>
@@ -536,6 +543,8 @@
     <string name="nc_show_ecosystem_title">Pokaż przełącznik aplikacji</string>
     <string name="nc_show_notification_warning_description">Gdy powiadomienia nie są poprawnie skonfigurowane, wyświetlaj regularne ostrzeżenie</string>
     <string name="nc_show_notification_warning_title">Pokaż regularne ostrzeżenie o powiadomieniu</string>
+    <string name="nc_sip_dial_in">Połączenie telefoniczne SIP</string>
+    <string name="nc_sip_your_pin">Twój kod PIN</string>
     <string name="nc_sort_by">Sortuj według</string>
     <string name="nc_start_group_chat">Rozpocznij czat grupowy</string>
     <string name="nc_start_screen_sharing">Współdziel ekran</string>
@@ -619,6 +628,7 @@
     <string name="raise_hand">Podnieść rękę</string>
     <string name="reaction_forbidden">Nie masz uprawnień do dodawania ani usuwania reakcji w tej rozmowie</string>
     <string name="reactions_tab_all">Wszystkie</string>
+    <string name="reactions_you">Ty</string>
     <string name="read_storage_no_permission">Udostępnianie plików z magazynu nie jest możliwe bez uprawnień</string>
     <string name="recent_threads">Ostatnie wątki</string>
     <string name="record_active_info">Rozmowa jest nagrywana</string>
@@ -671,6 +681,8 @@
     <string name="shared_items_voice">Połączenie głosowe</string>
     <string name="show_banned_participants">Pokaż zablokowanych uczestników</string>
     <string name="silent_message_hint">Cicha wiadomość</string>
+    <string name="sort_alphabetically">Alfabetycznie</string>
+    <string name="sort_conversations">Sortuj rozmowy</string>
     <string name="starred">Ulubione</string>
     <string name="startCallForbidden">Nie możesz rozpocząć połączenia</string>
     <string name="start_thread">Utwórz wątek</string>

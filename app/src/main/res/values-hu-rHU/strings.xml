@@ -92,6 +92,7 @@
     <string name="lower_hand">Kéz letétele</string>
     <string name="media_message_content_description">Fájl előnézete</string>
     <string name="media_message_content_play">Médiafájl lejátszása</string>
+    <string name="meetings">Találkozók</string>
     <string name="mention_open_chat_with">Csevegés megnyitása ezzel: %1$s</string>
     <string name="mentioned">Említett</string>
     <string name="menu_item_sort_by_date_newest_first">Legújabb elöl</string>
@@ -182,6 +183,9 @@
     <string name="nc_connecting_call">Csatlakozás…</string>
     <string name="nc_contact_chat_start">Kezdés</string>
     <string name="nc_contacts_done">Kész</string>
+    <string name="nc_contacts_section_emails">E-mail-címek</string>
+    <string name="nc_contacts_section_groups">Csoportok</string>
+    <string name="nc_contacts_section_teams">Csapatok</string>
     <string name="nc_conversation_description">Beszélgetés leírása</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Ugrás a fájlhoz</string>
     <string name="nc_conversation_menu_conversation_info">Beszélgetés információk</string>
@@ -239,6 +243,7 @@
     <string name="nc_dialog_save_to_storage_no">Nem</string>
     <string name="nc_dialog_save_to_storage_title">Menti a tárolóba?</string>
     <string name="nc_dialog_save_to_storage_yes">Igen</string>
+    <string name="nc_discard">Elvetés</string>
     <string name="nc_display_name_not_fetched">A megjelenítendő név nem kérhető le, megszakítás</string>
     <string name="nc_display_name_not_stored">A megjelenítendő név nem tárolható, megszakítás</string>
     <string name="nc_draft_prefix">Vázlat: %1$s</string>
@@ -321,6 +326,7 @@
     <string name="nc_mark_as_read">Megjelölés olvasottként</string>
     <string name="nc_mark_as_unread">Megjelölés olvasatlanként</string>
     <string name="nc_meeting_ended">A találkozó véget ért</string>
+    <string name="nc_mention_all_allowed">Engedélyezés, hogy a résztvevők megemlíthessék ezt: @all</string>
     <string name="nc_mention_everyone">Mindenki</string>
     <string name="nc_message_failed">Nem sikerült elküldeni az üzenetet</string>
     <string name="nc_message_failed_to_send">Nem sikerült elküldeni az üzenetet:</string>
@@ -401,6 +407,7 @@
     <string name="nc_remove_from_favorites">Eltávolítás a kedvencekből</string>
     <string name="nc_remove_group_and_members">Csoport és tagok eltávolítása</string>
     <string name="nc_remove_participant">Résztvevő eltávolítása</string>
+    <string name="nc_remove_participant_named">%1$s eltávolítása</string>
     <string name="nc_remove_password">Jelszó eltávolítása</string>
     <string name="nc_remove_team_and_members">Csapat és tagok eltávolítása</string>
     <string name="nc_rename">Beszélgetés átnevezése</string>
@@ -544,6 +551,7 @@
     <string name="nc_show_ecosystem_title">Alkalmazásváltó megjelenítése</string>
     <string name="nc_show_notification_warning_description">Szokásos figyelmeztetés megjelenítése, ha az értesítések nincsenek helyesen beállítva</string>
     <string name="nc_show_notification_warning_title">Szokásos értesítési figyelmeztetés megjelenítése</string>
+    <string name="nc_sip_your_pin">Az Ön PIN-kódja</string>
     <string name="nc_sort_by">Rendezés elve</string>
     <string name="nc_start_group_chat">Csoportos csevegés indítása</string>
     <string name="nc_start_screen_sharing">Képernyő megosztása</string>
@@ -627,6 +635,7 @@
     <string name="raise_hand">Kéz felemelése</string>
     <string name="reaction_forbidden">Nem adhat hozzá vagy távolíthat el reakciókat a beszélgetésből</string>
     <string name="reactions_tab_all">Összes</string>
+    <string name="reactions_you">Ön</string>
     <string name="read_storage_no_permission">A fájlok megosztása a tárhelyről engedély nélkül nem lehetséges</string>
     <string name="recent_threads">Legutóbbi szálak</string>
     <string name="record_active_info">A hívásról felvétel készül</string>
@@ -679,6 +688,8 @@
     <string name="shared_items_voice">Hang</string>
     <string name="show_banned_participants">Kitiltott résztvevők megjelenítése</string>
     <string name="silent_message_hint">Csendes üzenet</string>
+    <string name="sort_alphabetically">Betűrendben</string>
+    <string name="sort_conversations">Beszélgetések rendezése</string>
     <string name="starred">Kedvenc</string>
     <string name="startCallForbidden">Nincs jogosultsága hívást indítani</string>
     <string name="start_thread">Szál létrehozása</string>

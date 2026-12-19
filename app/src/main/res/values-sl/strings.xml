@@ -55,6 +55,7 @@
     <string name="lock_conversation">Zakleni pogovor</string>
     <string name="lock_symbol">Simbol zaklepa</string>
     <string name="lower_hand">Spusti roko</string>
+    <string name="meetings">Srečanja</string>
     <string name="menu_item_sort_by_date_newest_first">najprej najnovejše</string>
     <string name="menu_item_sort_by_date_oldest_first">najprej najstarejše</string>
     <string name="menu_item_sort_by_name_a_z">po abecedi naraščajoče A–Ž</string>
@@ -130,6 +131,8 @@
     <string name="nc_connecting_call">Poteka vzpostavljanje povezave …</string>
     <string name="nc_contact_chat_start">Začetek</string>
     <string name="nc_contacts_done">Začni pogovor</string>
+    <string name="nc_contacts_section_groups">Skupine</string>
+    <string name="nc_contacts_section_teams">Ekipe</string>
     <string name="nc_conversation_description">Opis pogovora</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Odpri mesto datoteke</string>
     <string name="nc_conversation_menu_conversation_info">Podrobnosti pogovora</string>
@@ -174,6 +177,7 @@
     <string name="nc_dialog_reauth_or_delete">Ali želite ponovno overiti ali odstraniti račun?</string>
     <string name="nc_dialog_save_to_storage_no">Ne</string>
     <string name="nc_dialog_save_to_storage_yes">Da</string>
+    <string name="nc_discard">Opusti</string>
     <string name="nc_display_name_not_fetched">Prikaznega imena ni mogoče pridobiti; opravilo je prekinjeno.</string>
     <string name="nc_display_name_not_stored">Prikaznega imena ni mogoče shraniti; opravilo je prekinjeno.</string>
     <string name="nc_edit_icon">Uredi</string>
@@ -298,6 +302,7 @@
     <string name="nc_remove_from_favorites">Odstrani iz priljubljenih</string>
     <string name="nc_remove_group_and_members">Odstrani skupino in člane</string>
     <string name="nc_remove_participant">Odstrani udeležence</string>
+    <string name="nc_remove_participant_named">Odstrani %1$s</string>
     <string name="nc_remove_team_and_members">Odstrani skupino in člane</string>
     <string name="nc_rename">Preimenuj pogovor</string>
     <string name="nc_rename_confirm">Preimenuj</string>
@@ -446,6 +451,7 @@
     <string name="polls_end_poll_confirm">Ali res želite končati anketo? Dejanja ni mogoče povrniti.</string>
     <string name="polls_max_votes_reached">Ni mogoče izbrati več možnosti te ankete.</string>
     <string name="polls_multiple_answers">Več odgovorov</string>
+    <string name="polls_option_hint">Možnost %1$d</string>
     <string name="polls_options">Možnosti</string>
     <string name="polls_private_poll">Zasebna anketa</string>
     <string name="polls_question">Vprašanje</string>
@@ -457,6 +463,7 @@
     <string name="previously_set">Predhodno nastavljeno</string>
     <string name="raise_hand">Dvigni roko</string>
     <string name="reactions_tab_all">Vse</string>
+    <string name="reactions_you">Jaz</string>
     <string name="read_storage_no_permission">Skupna raba datotek iz pomnilnika ni mogoča brez dovoljenj</string>
     <string name="record_active_info">Klic se snema.</string>
     <string name="record_cancel_start">Prekliči začenjanje snemanja</string>
@@ -499,6 +506,7 @@
     <string name="shared_items_poll">Anketa</string>
     <string name="shared_items_recording">Posnetek klica</string>
     <string name="shared_items_voice">Glasovna pošta</string>
+    <string name="sort_alphabetically">Abecedno</string>
     <string name="starred">Priljubljeno</string>
     <string name="startCallForbidden">Ni ustreznih dovoljenj za začetek klica</string>
     <string name="status_message">Sporočilo stanja</string>

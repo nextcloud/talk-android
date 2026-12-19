@@ -69,7 +69,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,7 +94,8 @@ fun ChatToolbar(state: ChatToolbarState, callbacks: ChatToolbarCallbacks, modifi
                         Icon(painterResource(R.drawable.ic_baseline_close_24), stringResource(R.string.close_icon))
                     }
                 } else {
-                    IconButton(onClick = callbacks.onNavigateUp) {
+                    // in the search, back leaves the search instead of the chat
+                    IconButton(onClick = if (state.isSearchMode) callbacks.onSearchClose else callbacks.onNavigateUp) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
                     }
                 }
@@ -251,7 +251,7 @@ private fun ToolbarActions(state: ChatToolbarState, callbacks: ChatToolbarCallba
             )
         }
         if (state.overflowItems.isNotEmpty()) {
-            OverflowMenuButton(items = state.overflowItems)
+            OverflowMenuButton(state = state, callbacks = callbacks)
         }
     }
 }
@@ -293,17 +293,24 @@ private fun CallButton(iconRes: Int, contentDescription: String, onClick: () -> 
 }
 
 @Composable
-private fun OverflowMenuButton(items: List<MenuItemData>) {
+private fun OverflowMenuButton(state: ChatToolbarState, callbacks: ChatToolbarCallbacks) {
     var expanded by remember { mutableStateOf(false) }
+    // the recent threads as they were when the menu opened, so the menu doesn't change while it is shown
+    var threadsAtOpen by remember { mutableStateOf<List<RecentThreadMenuItem>>(emptyList()) }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(
+            onClick = {
+                threadsAtOpen = state.recentThreads
+                expanded = true
+            }
+        ) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.ic_more_vert_24px),
                 contentDescription = stringResource(R.string.nc_common_more)
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            items.forEach { item ->
+            state.overflowItems.forEach { item ->
                 DropdownMenuItem(
                     text = { Text(item.title) },
                     onClick = {
@@ -312,6 +319,19 @@ private fun OverflowMenuButton(items: List<MenuItemData>) {
                     },
                     leadingIcon = item.icon?.let { iconRes ->
                         { Icon(painterResource(iconRes), contentDescription = null) }
+                    }
+                )
+            }
+            if (state.showRecentThreads) {
+                RecentThreadsMenuSection(
+                    threads = threadsAtOpen,
+                    onThreadClick = { threadId ->
+                        callbacks.onRecentThreadClick(threadId)
+                        expanded = false
+                    },
+                    onShowAll = {
+                        callbacks.onShowAllThreads()
+                        expanded = false
                     }
                 )
             }
@@ -483,6 +503,8 @@ private fun SearchField(state: ChatToolbarState, callbacks: ChatToolbarCallbacks
         focusRequester.requestFocus()
     }
 
+    // the hint and the text share one style, so the cursor lines up with the hint
+    val textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     BasicTextField(
         value = state.searchQuery,
         onValueChange = callbacks.onSearchQueryChange,
@@ -490,22 +512,21 @@ private fun SearchField(state: ChatToolbarState, callbacks: ChatToolbarCallbacks
             .fillMaxWidth()
             .focusRequester(focusRequester),
         singleLine = true,
-        textStyle = TextStyle(
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp
-        ),
+        textStyle = textStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { callbacks.onSearchSubmit() }),
         decorationBox = { innerTextField ->
-            if (state.searchQuery.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.message_search_hint),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    fontSize = 16.sp
-                )
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (state.searchQuery.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.message_search_hint),
+                        style = textStyle,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    )
+                }
+                innerTextField()
             }
-            innerTextField()
         }
     )
 }
@@ -533,6 +554,11 @@ private fun NormalModePreview() {
                         MenuItemData(title = "Conversation info", onClick = {}),
                         MenuItemData(title = "Shared items", onClick = {})
                     ),
+                    recentThreads = listOf(
+                        RecentThreadMenuItem(threadId = 1, title = "Release planning", subtitle = "Mia: Sounds good"),
+                        RecentThreadMenuItem(threadId = 2, title = "Bug triage", subtitle = "Leo: Fixed it")
+                    ),
+                    showRecentThreads = true,
                     titleClickable = true
                 ),
                 callbacks = ChatToolbarCallbacks()

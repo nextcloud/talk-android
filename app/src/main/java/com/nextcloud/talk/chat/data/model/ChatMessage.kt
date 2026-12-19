@@ -124,9 +124,19 @@ data class ChatMessage(
 
     var sendAt: Int? = null,
 
+    var replyToMessageId: Long? = null,
+
+    var replyToConversationToken: String? = null,
+
+    var replyToConversationName: String? = null,
+
     var isUnread: Boolean = false
 
 ) {
+
+    /** Whether this is the quote of a private reply, which only exists to be shown as the quote of the reply. */
+    val isPrivateReplyQuote: Boolean
+        get() = !replyToConversationToken.isNullOrEmpty()
 
     val fileParameters by lazy { FileParameters(messageParameters) }
     val geoLocationParameters by lazy { GeoLocationParameters(messageParameters) }

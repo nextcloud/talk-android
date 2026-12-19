@@ -83,6 +83,7 @@
     <string name="lock_conversation">Заблокувати розмову</string>
     <string name="lock_symbol">Символ блокування</string>
     <string name="lower_hand">Опустити руку</string>
+    <string name="meetings">Зустрічі</string>
     <string name="mentioned">Згадані</string>
     <string name="menu_item_sort_by_date_newest_first">Новіші спочатку</string>
     <string name="menu_item_sort_by_date_oldest_first">Старіші спочатку</string>
@@ -164,6 +165,8 @@
     <string name="nc_connecting_call">Підключення ...</string>
     <string name="nc_contact_chat_start">Початок</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_groups">Групи</string>
+    <string name="nc_contacts_section_teams">Команди</string>
     <string name="nc_conversation_description">Опис розмови</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Перейти до файлу</string>
     <string name="nc_conversation_menu_conversation_info">Інформація про розмову</string>
@@ -217,6 +220,7 @@
     <string name="nc_dialog_save_to_storage_no">Ні</string>
     <string name="nc_dialog_save_to_storage_title">Зберегти в сховище?</string>
     <string name="nc_dialog_save_to_storage_yes">Так</string>
+    <string name="nc_discard">Відхилити</string>
     <string name="nc_display_name_not_fetched">Ім\'я для показу не вдалося розпізнати. Скасування</string>
     <string name="nc_display_name_not_stored">Неможливо отримати ім\'я для показу. Скасування</string>
     <string name="nc_edit_icon">Редагувати</string>
@@ -295,6 +299,7 @@
     <string name="nc_mark_as_read">Позначити прочитаним</string>
     <string name="nc_mark_as_unread">Позначити не прочитаним</string>
     <string name="nc_meeting_ended">Зустріч закінчилася</string>
+    <string name="nc_mention_all_allowed">Дозволити учасникам згадувати @all</string>
     <string name="nc_mention_everyone">Всі</string>
     <string name="nc_message_failed">Не вдалося надіслати повідомлення.</string>
     <string name="nc_message_failed_to_send">Не вдалося надіслати повідомлення:</string>
@@ -368,6 +373,7 @@
     <string name="nc_remove_from_favorites">Прибрати зірочку</string>
     <string name="nc_remove_group_and_members">Вилучити групи та учасників</string>
     <string name="nc_remove_participant">Вилучити учасника</string>
+    <string name="nc_remove_participant_named">Вилучити %1$s</string>
     <string name="nc_remove_password">Видалити пароль</string>
     <string name="nc_remove_team_and_members">Видалити команду та учасників</string>
     <string name="nc_rename">Перейменувати розмову</string>
@@ -495,6 +501,9 @@
     <string name="nc_show_ecosystem_title">Показувати перемикач застосунків</string>
     <string name="nc_show_notification_warning_description">Якщо сповіщення налаштовані неправильно, показувати звичайне попередження</string>
     <string name="nc_show_notification_warning_title">Показувати регулярні сповіщення про попередження</string>
+    <string name="nc_sip_dial_in">SIP-з\'єднання</string>
+    <string name="nc_sip_meeting_id">Ідентифікатор зустрічі</string>
+    <string name="nc_sip_your_pin">Ваш пін-код.</string>
     <string name="nc_sort_by">Впорядкувати за</string>
     <string name="nc_start_group_chat">Почніть груповий чат</string>
     <string name="nc_start_screen_sharing">Екран спільного доступу</string>
@@ -563,6 +572,7 @@
     <string name="qr_code_error">QR-код не вдалося зчитати</string>
     <string name="raise_hand">Підняти руку</string>
     <string name="reactions_tab_all">Всі</string>
+    <string name="reactions_you">Ви</string>
     <string name="read_storage_no_permission">Загальний доступ до файлів зі сховища неможливий без дозволів</string>
     <string name="recent_threads">Останні теми</string>
     <string name="record_active_info">Дзвінок записується</string>
@@ -614,6 +624,7 @@
     <string name="shared_items_recording">Запис розмови</string>
     <string name="shared_items_voice">Голос</string>
     <string name="show_banned_participants">Показати заборонених учасників</string>
+    <string name="sort_alphabetically">Назва</string>
     <string name="starred">Із зірочкою</string>
     <string name="startCallForbidden">Ви не маєте права починати розмову</string>
     <string name="start_thread">Створіть тему</string>

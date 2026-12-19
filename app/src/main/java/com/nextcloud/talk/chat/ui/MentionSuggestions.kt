@@ -340,7 +340,7 @@ private fun EveryoneMentionAvatar(
 }
 
 @Composable
-private fun PlaceholderAvatar(@DrawableRes iconRes: Int, modifier: Modifier = Modifier) {
+internal fun PlaceholderAvatar(@DrawableRes iconRes: Int, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(CircleShape)

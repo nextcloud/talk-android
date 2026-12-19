@@ -15,11 +15,13 @@ import com.nextcloud.talk.data.database.dao.ChatBlocksDao
 import com.nextcloud.talk.data.database.dao.ChatMessagesDao
 import com.nextcloud.talk.data.database.dao.ConversationsDao
 import com.nextcloud.talk.data.database.model.ChatBlockEntity
+import com.nextcloud.talk.data.database.model.ChatMessageEntity
 import com.nextcloud.talk.data.network.NetworkMonitor
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesDto
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
 import com.nextcloud.talk.models.json.chat.ChatMessageDto
+import com.nextcloud.talk.models.json.chat.ChatMessageMetaDataDto
 import com.nextcloud.talk.models.json.chat.ChatOCS
 import com.nextcloud.talk.models.json.chat.ChatOverall
 import com.nextcloud.talk.utils.CapabilitiesUtil
@@ -538,6 +540,133 @@ class ChatMessageSyncerTest {
         }
 
     @Test
+    fun `incoming thread messages are reported`() =
+        runTest {
+            val events = CountingEvents()
+            val threadReply = message(43).apply {
+                hasThread = true
+                threadId = 40
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(message(42), threadReply),
+                emitOnIncoming = true,
+                events = events
+            )
+
+            assertEquals(1, events.incomingThreadMessages)
+            assertEquals(listOf(43L), events.lastThreadMessages.map { it.id })
+        }
+
+    @Test
+    fun `the quote of a private reply is stored in the conversation of the reply`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                referenceId = "source-reference"
+                metaData = ChatMessageMetaDataDto(
+                    replyToMessageId = 7,
+                    replyToConversationToken = SOURCE_ROOM_TOKEN,
+                    replyToConversationName = "Project"
+                )
+            }
+            val reply = message(43).apply { parentMessage = quote }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            val stored = argumentCaptor<ChatMessageEntity>()
+            verify(chatDao).upsertChatMessageKeepingThreadData(stored.capture())
+            assertEquals("$INTERNAL_CONVERSATION_ID@42", stored.firstValue.internalId)
+            assertEquals(INTERNAL_CONVERSATION_ID, stored.firstValue.internalConversationId)
+            assertEquals(ROOM_TOKEN, stored.firstValue.token)
+            assertNull(stored.firstValue.referenceId)
+            assertEquals(SOURCE_ROOM_TOKEN, stored.firstValue.replyToConversationToken)
+            assertEquals("Project", stored.firstValue.replyToConversationName)
+            assertEquals(7L, stored.firstValue.replyToMessageId)
+        }
+
+    @Test
+    fun `the quote of a private reply expires with the reply, not with the quoted message`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                expirationTimestamp = 1000
+                metaData = ChatMessageMetaDataDto(replyToConversationToken = SOURCE_ROOM_TOKEN)
+            }
+            val reply = message(43).apply {
+                parentMessage = quote
+                expirationTimestamp = 0
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            val stored = argumentCaptor<ChatMessageEntity>()
+            verify(chatDao).upsertChatMessageKeepingThreadData(stored.capture())
+            assertEquals(0, stored.firstValue.expirationTimestamp)
+        }
+
+    @Test
+    fun `an incomplete quote of a private reply is skipped without aborting the sync`() =
+        runTest {
+            val quote = message(42).apply {
+                token = SOURCE_ROOM_TOKEN
+                actorId = null
+                metaData = ChatMessageMetaDataDto(replyToConversationToken = SOURCE_ROOM_TOKEN)
+            }
+            val reply = message(43).apply { parentMessage = quote }
+
+            val persisted = syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            assertEquals(listOf(43L), persisted.map { it.id })
+            verify(chatDao, never()).upsertChatMessageKeepingThreadData(any())
+        }
+
+    @Test
+    fun `the parent of a reply in the same conversation is not stored with the reply`() =
+        runTest {
+            val reply = message(43).apply { parentMessage = message(42) }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(target(), listOf(reply))
+
+            verify(chatDao, never()).upsertChatMessageKeepingThreadData(any())
+        }
+
+    @Test
+    fun `incoming messages outside of threads are not reported as thread messages`() =
+        runTest {
+            val events = CountingEvents()
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(message(42), message(43)),
+                emitOnIncoming = true,
+                events = events
+            )
+
+            assertEquals(0, events.incomingThreadMessages)
+        }
+
+    @Test
+    fun `older thread messages are not reported as incoming`() =
+        runTest {
+            val events = CountingEvents()
+            val threadReply = message(43).apply {
+                hasThread = true
+                threadId = 40
+            }
+
+            syncer.persistChatMessagesAndHandleSystemMessages(
+                target(),
+                listOf(threadReply),
+                emitOnIncoming = false,
+                events = events
+            )
+
+            assertEquals(0, events.incomingThreadMessages)
+        }
+
+    @Test
     fun `pullAndPersistMessages treats not modified as no new messages`() =
         runTest {
             val rawResponse = okhttp3.Response.Builder()
@@ -1017,6 +1146,16 @@ class ChatMessageSyncerTest {
         )
     }
 
+    private class CountingEvents : ChatMessageSyncer.Events {
+        var incomingThreadMessages = 0
+        var lastThreadMessages: List<ChatMessageDto> = emptyList()
+
+        override suspend fun onIncomingThreadMessages(messages: List<ChatMessageDto>) {
+            incomingThreadMessages++
+            lastThreadMessages = messages
+        }
+    }
+
     private fun target(user: User = user(), threadId: Long? = null): ChatMessageSyncer.SyncTarget =
         ChatMessageSyncer.SyncTarget(
             user = user,
@@ -1068,6 +1207,7 @@ class ChatMessageSyncerTest {
     companion object {
         private const val ACCOUNT_ID = 1L
         private const val ROOM_TOKEN = "room1"
+        private const val SOURCE_ROOM_TOKEN = "room2"
         private const val INTERNAL_CONVERSATION_ID = "$ACCOUNT_ID@$ROOM_TOKEN"
         private const val CREDENTIALS = "credentials"
         private const val CHAT_URL = "https://server.example.com/ocs/v2.php/apps/spreed/api/v1/chat/$ROOM_TOKEN"

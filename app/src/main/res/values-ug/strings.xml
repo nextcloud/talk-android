@@ -83,6 +83,7 @@
     <string name="lock_conversation">سۆھبەتنى قۇلۇپلاڭ</string>
     <string name="lock_symbol">قۇلۇپ بەلگىسى</string>
     <string name="lower_hand">تۆۋەن قول</string>
+    <string name="meetings">يىغىنلار</string>
     <string name="mentioned">تىلغا ئېلىنغان</string>
     <string name="menu_item_sort_by_date_newest_first">ئەڭ يېڭى</string>
     <string name="menu_item_sort_by_date_oldest_first">ئەڭ كونا</string>
@@ -165,6 +166,8 @@
     <string name="nc_connecting_call">ئۇلىنىش…</string>
     <string name="nc_contact_chat_start">باشلاش</string>
     <string name="nc_contacts_done">تامام</string>
+    <string name="nc_contacts_section_groups">گۇرۇپپىلار</string>
+    <string name="nc_contacts_section_teams">كوماندىلار</string>
     <string name="nc_conversation_description">سۆھبەت چۈشەندۈرۈشى</string>
     <string name="nc_conversation_menu_conversation_go_to_file">ھۆججەتكە بېرىڭ</string>
     <string name="nc_conversation_menu_conversation_info">سۆھبەت ئۇچۇرى</string>
@@ -218,6 +221,7 @@
     <string name="nc_dialog_save_to_storage_no">ياق</string>
     <string name="nc_dialog_save_to_storage_title">ساقلاشقا ساقلامسىز؟</string>
     <string name="nc_dialog_save_to_storage_yes">ھەئە</string>
+    <string name="nc_discard">تاشلىۋېتىش</string>
     <string name="nc_display_name_not_fetched">كۆرسىتىش نامىنى تاپقىلى بولمايدۇ ، ئەمەلدىن قالدۇرىدۇ</string>
     <string name="nc_display_name_not_stored">كۆرسىتىش نامىنى ساقلىيالمىدى ، ئەمەلدىن قالدۇرۇلدى</string>
     <string name="nc_edit_icon">تەھرىر</string>
@@ -297,6 +301,7 @@
     <string name="nc_mark_as_read">ئوقۇغاندەك بەلگە قويۇڭ</string>
     <string name="nc_mark_as_unread">ئوقۇلمىغان دەپ بەلگە قويۇڭ</string>
     <string name="nc_meeting_ended">يىغىن ئاخىرلاشتى</string>
+    <string name="nc_mention_all_allowed">قاتناشقۇچىلارنىڭ @all نى تىلغا ئېلىشىغا يول قويۇڭ</string>
     <string name="nc_mention_everyone">ھەممەيلەن</string>
     <string name="nc_message_failed_to_send">ئۇچۇر ئەۋەتمىدى:</string>
     <string name="nc_message_quote_cancel_reply">جاۋابنى ئەمەلدىن قالدۇرۇڭ</string>
@@ -368,6 +373,7 @@
     <string name="nc_remove_from_favorites">ياقتۇرىدىغانلاردىن ئۆچۈرۈڭ</string>
     <string name="nc_remove_group_and_members">گۇرۇپپا ۋە ئەزالارنى چىقىرىۋېتىڭ</string>
     <string name="nc_remove_participant">قاتناشقۇچىنى ئېلىۋېتىڭ</string>
+    <string name="nc_remove_participant_named">%1$s نى چىقىرىۋېتىڭ</string>
     <string name="nc_remove_password">پارولنى ئۆچۈرۈڭ</string>
     <string name="nc_remove_team_and_members">گۇرۇپپا ۋە ئەزالارنى چىقىرىۋېتىڭ</string>
     <string name="nc_rename">سۆھبەتنىڭ نامىنى ئۆزگەرتىڭ</string>
@@ -495,6 +501,9 @@
     <string name="nc_show_ecosystem_title">ئەپ ئالماشتۇرغۇچنى كۆرسەت</string>
     <string name="nc_show_notification_warning_description">ئۇختۇرۇش توغرا تەڭشەلمىگەندە، ئادەتتىكى ئاگاھلاندۇرۇش كۆرسەت</string>
     <string name="nc_show_notification_warning_title">ئادەتتىكى ئاگاھلاندۇرۇش ئۇقتۇرۇشى كۆرسەت</string>
+    <string name="nc_sip_dial_in">SIP چاقىرىش</string>
+    <string name="nc_sip_meeting_id">يىغىن كىملىكى</string>
+    <string name="nc_sip_your_pin">PIN</string>
     <string name="nc_sort_by">تەرتىپلەش</string>
     <string name="nc_start_group_chat">گۇرۇپپا سۆھبىتىنى باشلا</string>
     <string name="nc_start_screen_sharing">ئېكراننى ھەمبەھىرلەش</string>
@@ -566,6 +575,7 @@
     <string name="qr_code_error">QR كودىنى ئوقۇغىلى بولمىدى</string>
     <string name="raise_hand">قولىنى كۆتۈرۈڭ</string>
     <string name="reactions_tab_all">ھەممىسى</string>
+    <string name="reactions_you">سەن</string>
     <string name="read_storage_no_permission">ھۆججەتلەرنى ساقلاشتىن ئورتاقلىشىش رۇخسەتسىز مۇمكىن ئەمەس</string>
     <string name="recent_threads">يېقىنقى يىپلار</string>
     <string name="record_active_info">تېلېفون خاتىرىلىنىۋاتىدۇ</string>
@@ -617,6 +627,7 @@
     <string name="shared_items_recording">چاقىرىش خاتىرىسى</string>
     <string name="shared_items_voice">ئاۋاز</string>
     <string name="show_banned_participants">چەكلەنگەن قاتناشقۇچىلارنى كۆرسىتىش</string>
+    <string name="sort_alphabetically">ئېلىپبە شەكلىدە</string>
     <string name="starred">ئامراق</string>
     <string name="startCallForbidden">سىزنىڭ تېلېفوننى باشلىشىڭىزغا رۇخسەت قىلىنمايدۇ</string>
     <string name="start_thread">بىر يىپ قۇر</string>

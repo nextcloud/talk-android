@@ -44,6 +44,9 @@ interface ChatMessageRepository : LifecycleAwareManager {
 
     val incomingMessageFlow: Flow<Unit>
 
+    /** Emits the newly received messages that belong to a thread, including thread replies and new threads. */
+    val incomingThreadMessageFlow: Flow<List<ChatMessageDto>>
+
     val isLoadingFlow: Flow<Boolean>
 
     // /**
@@ -117,6 +120,11 @@ interface ChatMessageRepository : LifecycleAwareManager {
      */
     fun getMessage(messageId: Long, bundle: Bundle): Flow<ChatMessage>
 
+    /**
+     * Emits the locally stored message and again on every change of it, e.g. of its reactions.
+     */
+    fun observeMessage(messageId: Long): Flow<ChatMessage>
+
     @Deprecated("getMessage(messageId: Long, bundle: Bundle)")
     suspend fun getParentMessageById(messageId: Long): Flow<ChatMessage>
 
@@ -160,12 +168,17 @@ interface ChatMessageRepository : LifecycleAwareManager {
      */
     suspend fun failPendingMessagesWithoutSendWork(createdBefore: Long): Int
 
+    /** The stored message of this conversation with the id [messageId], or null if it is not stored. */
+    suspend fun getStoredMessage(messageId: Long): ChatMessage?
+
+    @Suppress("LongParameterList")
     suspend fun addTemporaryMessage(
         message: CharSequence,
         displayName: String,
         replyTo: Int,
         sendWithoutNotification: Boolean,
-        referenceId: String
+        referenceId: String,
+        replyToToken: String? = null
     ): Flow<Result<ChatMessage?>>
 
     @Suppress("LongParameterList")

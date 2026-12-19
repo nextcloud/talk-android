@@ -8,18 +8,17 @@
 package com.nextcloud.talk.models.json.chatprobeattachmentfolder
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import com.nextcloud.talk.utils.serialization.LenientStringMapSerializer
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class ChatProbeAttachmentDataDto(
-    @JsonField(name = ["folder"])
     var folder: String? = null,
-    @JsonField(name = ["renames"])
-    var renames: LinkedHashMap<String, String>? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null)
-}
+    // one single entry map per file, from the desired to the final name
+    var renames: List<
+        @Serializable(with = LenientStringMapSerializer::class)
+        Map<String, String>
+        >? = null
+) : Parcelable

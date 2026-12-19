@@ -8,23 +8,24 @@
 package com.nextcloud.talk.models.json.profile
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
+@Serializable
 data class ProfileDto(
-    @JsonField(name = ["userId"]) var userId: String? = null,
-    @JsonField(name = ["address"]) var address: String? = null,
-    @JsonField(name = ["biography"]) var biography: Int? = null,
-    @JsonField(name = ["displayname"]) var displayName: Int? = null,
-    @JsonField(name = ["headline"]) var headline: String? = null,
-    // @JsonField(name = ["isUserAvatarVisible"]) var isUserAvatarVisible: Boolean = false,
-    @JsonField(name = ["organisation"]) var company: String? = null,
-    @JsonField(name = ["pronouns"]) var pronouns: String? = null,
-    @JsonField(name = ["role"]) var role: String? = null,
-    @JsonField(name = ["actions"]) var actions: List<CoreProfileActionDto>? = null,
-    @JsonField(name = ["timezone"]) var timezone: String? = null,
-    @JsonField(name = ["timezoneOffset"]) var timezoneOffset: Int? = null
+    var userId: String? = null,
+    var address: String? = null,
+    var biography: String? = null,
+    @SerialName("displayname")
+    var displayName: String? = null,
+    var headline: String? = null,
+    @SerialName("organisation")
+    var company: String? = null,
+    var pronouns: String? = null,
+    var role: String? = null,
+    var actions: List<CoreProfileActionDto>? = null,
+    var timezone: String? = null,
+    var timezoneOffset: Int? = null
 ) : Parcelable

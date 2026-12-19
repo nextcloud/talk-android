@@ -78,6 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Skærmen for indgående opkald over låseskærmen er ikke tilladt. Giv tilladelse, så indgående opkald vises på låseskærmen!</string>
     <string name="full_screen_intent_permission_title">Vis indgående opkald over låseskærmen</string>
     <string name="gplay_available_no">Google Play-tjenester er ikke tilgængelige. Notifikationer understøttes ikke</string>
+    <string name="group_group_first">Grupper først</string>
+    <string name="group_none">Ingen gruppering</string>
+    <string name="group_private_first">Private først</string>
     <string name="hint_edited_message">(redigeret)</string>
     <string name="internal_note">Intern note</string>
     <string name="invisible">Usynlig</string>
@@ -95,6 +98,7 @@
     <string name="lower_hand">Tag hånden ned</string>
     <string name="media_message_content_description">Forhåndsvisning af fil</string>
     <string name="media_message_content_play">Afspil mediefil</string>
+    <string name="meetings">Møder</string>
     <string name="mention_open_chat_with">Åbn chat med %1$s</string>
     <string name="mentioned">Omtalt</string>
     <string name="menu_item_sort_by_date_newest_first">Nyeste først</string>
@@ -148,6 +152,7 @@
     <string name="nc_audio_retry">Prøv at afspille igen</string>
     <string name="nc_audio_seek">Afspilningsposition</string>
     <string name="nc_biometric_unlock">Lås %1$s op</string>
+    <string name="nc_bluetooth_permission_hint">Giv tilladelsen \"Enheder i nærheden\" for at aktivere Bluetooth-højttalere.</string>
     <string name="nc_call_button_content_description_answer_video_call">Svar som videoopkald</string>
     <string name="nc_call_button_content_description_answer_voice_only">Svar kun som stemmeopkald</string>
     <string name="nc_call_button_content_description_audio_output">Skift lydudgang</string>
@@ -222,6 +227,9 @@
     <string name="nc_contact_chat_start_message">Du har endnu ingen samtale med %1$s. Hvis du starter en, bliver den føjet til samtalelisten hos jer begge.</string>
     <string name="nc_contact_chat_start_title">Vil du starte samtalen?</string>
     <string name="nc_contacts_done">Færdig</string>
+    <string name="nc_contacts_section_emails">E-mailadresser</string>
+    <string name="nc_contacts_section_groups">Grupper</string>
+    <string name="nc_contacts_section_teams">Teams</string>
     <string name="nc_conversation_created_invalid_participants">Nogle deltagere kunne ikke tilføjes</string>
     <string name="nc_conversation_created_invalid_participants_named">Disse deltagere kunne ikke tilføjes: %1$s</string>
     <string name="nc_conversation_created_public">Gæster kan deltage i samtalen via dens link. Del det nu eller senere fra samtaleindstillingerne.</string>
@@ -300,6 +308,7 @@
     <string name="nc_dialog_save_to_storage_no">Nej</string>
     <string name="nc_dialog_save_to_storage_title">Gem på lageret?</string>
     <string name="nc_dialog_save_to_storage_yes">Ja</string>
+    <string name="nc_discard">Kassér</string>
     <string name="nc_display_name_not_fetched">Visningsnavnet kunne ikke hentes. Afbryder</string>
     <string name="nc_display_name_not_stored">Visningsnavnet kunne ikke gemmes, afbryder</string>
     <string name="nc_draft_prefix">Kladde: %1$s</string>
@@ -370,6 +379,7 @@
     <string name="nc_license_summary">GNU General Public License, Version 3</string>
     <string name="nc_license_title">Licens</string>
     <string name="nc_limit_hit">Grænsen på %s tegn er nået</string>
+    <string name="nc_listable_scope_failed">Det kunne ikke ændres, hvem der kan finde samtalen</string>
     <string name="nc_lobby">Lobby</string>
     <string name="nc_lobby_start_date">Mødet er planlagt til %1$s</string>
     <string name="nc_lobby_start_soon">Mødet starter snart</string>
@@ -406,6 +416,9 @@
     <string name="nc_media_quality_original_hint">Afsendelse i original kvalitet bruger mere mobildata.</string>
     <string name="nc_media_quality_reduced">Reduceret kvalitet</string>
     <string name="nc_meeting_ended">Mødet er slut</string>
+    <string name="nc_mention_all_allowed">Lad deltagerne omtale @all</string>
+    <string name="nc_mention_everyone">Alle</string>
+    <string name="nc_mention_permissions_failed">Det kunne ikke ændres, hvem der kan omtale @all</string>
     <string name="nc_message_failed">Beskeden kunne ikke sendes</string>
     <string name="nc_message_failed_to_send">Kunne ikke sende besked:</string>
     <string name="nc_message_not_added_to_notes">Beskeden kunne ikke tilføjes til noter</string>
@@ -498,6 +511,7 @@
     <string name="nc_remove_from_favorites">Fjern fra favoritter</string>
     <string name="nc_remove_group_and_members">Fjern gruppe og medlemmer</string>
     <string name="nc_remove_participant">Fjern deltager</string>
+    <string name="nc_remove_participant_named">Fjern %1$s</string>
     <string name="nc_remove_password">Fjern adgangskode</string>
     <string name="nc_remove_team_and_members">Fjern team og medlemmer</string>
     <string name="nc_rename">Omdøb samtale</string>
@@ -510,6 +524,8 @@
     <string name="nc_retry">Prøv igen</string>
     <string name="nc_room_retention">Samtalen er bevaret</string>
     <string name="nc_save_message">Gem</string>
+    <string name="nc_save_participant_changes_text">Du har ændret de valgte deltagere.</string>
+    <string name="nc_save_participant_changes_title">Vil du gemme ændringerne?</string>
     <string name="nc_save_success">Gemt</string>
     <string name="nc_schedule_message">Planlæg besked</string>
     <string name="nc_schedule_message_title">Planlæg besked</string>
@@ -654,8 +670,14 @@
     <string name="nc_shortcut_created">Genvejen er oprettet</string>
     <string name="nc_show_ecosystem_description">Forslag til Nextcloud-apps i dialogen til valg af konto</string>
     <string name="nc_show_ecosystem_title">Vis appskifter</string>
+    <string name="nc_show_keyboard">Vis tastatur</string>
     <string name="nc_show_notification_warning_description">Vis en regelmæssig advarsel, når notifikationer ikke er opsat korrekt</string>
     <string name="nc_show_notification_warning_title">Vis regelmæssig notifikationsadvarsel</string>
+    <string name="nc_sip_dial_in">SIP-indringning</string>
+    <string name="nc_sip_dial_in_without_pin">Tillad indringning uden PIN-kode</string>
+    <string name="nc_sip_meeting_id">Møde-ID</string>
+    <string name="nc_sip_state_failed">SIP-indringning kunne ikke ændres</string>
+    <string name="nc_sip_your_pin">Din PIN</string>
     <string name="nc_sort_by">Sortér efter</string>
     <string name="nc_start_group_chat">Start gruppechat</string>
     <string name="nc_start_screen_sharing">Del skærm</string>
@@ -683,6 +705,7 @@
     <string name="nc_voice_message">Talebesked</string>
     <string name="nc_voice_message_hold_to_record_info">Hold for at optage, slip for at sende.</string>
     <string name="nc_voice_message_missing_audio_permission">Tilladelse til lydoptagelse kræves</string>
+    <string name="nc_voice_message_record_again">Optag igen</string>
     <string name="nc_voice_message_recording_interrupted">Optagelsen er stoppet</string>
     <string name="nc_voice_message_slide_to_cancel">« Stryg for at annullere</string>
     <string name="nc_voice_message_stop_recording">Stop optagelse</string>
@@ -693,6 +716,7 @@
     <string name="nc_zoom_out">Zoom ud</string>
     <string name="next_week">Næste uge</string>
     <string name="no_conversations_archived">Ingen arkiverede samtaler</string>
+    <string name="no_meetings">Du har ingen planlagte møder</string>
     <string name="no_offline_messages_saved">Ingen offlinebeskeder gemt</string>
     <string name="no_phone_book_integration_due_to_permissions">Ingen telefonnummerintegration på grund af manglende tilladelser</string>
     <string name="no_scheduled_messages_offline">Ingen forbindelse til serveren – planlagte beskeder kunne ikke indlæses</string>
@@ -746,7 +770,11 @@
     <string name="reaction_add_failed">Reaktionen kunne ikke tilføjes</string>
     <string name="reaction_delete_failed">Reaktionen kunne ikke fjernes</string>
     <string name="reaction_forbidden">Du må ikke tilføje eller fjerne reaktioner i denne samtale</string>
+    <string name="reactions_load_failed">Reaktionerne kunne ikke indlæses</string>
+    <string name="reactions_remove">Fjern reaktion</string>
     <string name="reactions_tab_all">Alle</string>
+    <string name="reactions_tap_to_remove">Tryk for at fjerne</string>
+    <string name="reactions_you">Du</string>
     <string name="read_storage_no_permission">Deling af filer fra lageret er ikke mulig uden tilladelser</string>
     <string name="recent_threads">Seneste tråde</string>
     <string name="record_active_info">Opkaldet optages</string>
@@ -797,8 +825,12 @@
     <string name="shared_items_poll">Afstemning</string>
     <string name="shared_items_recording">Opkaldsoptagelser</string>
     <string name="shared_items_voice">Talebeskeder</string>
+    <string name="show_all_threads">Vis alle tråde</string>
     <string name="show_banned_participants">Vis udelukkede deltagere</string>
     <string name="silent_message_hint">Lydløs besked</string>
+    <string name="sort_alphabetically">Alfabetisk</string>
+    <string name="sort_by_activity">Efter aktivitet</string>
+    <string name="sort_conversations">Sortér samtaler</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Du har ikke tilladelse til at starte et opkald</string>
     <string name="start_thread">Opret en tråd</string>
@@ -869,6 +901,10 @@
     <string name="voice_room">Lydrum</string>
     <string name="voice_room_preset">Deltag direkte i opkaldet – ideelt til en hurtig snak eller spontane møder</string>
     <string name="whats_your_status">Hvad er din status?</string>
+    <plurals name="nc_add_participants_count">
+        <item quantity="one">Tilføj %d deltager</item>
+        <item quantity="other">Tilføj %d deltagere</item>
+    </plurals>
     <plurals name="nc_new_messages_count">
         <item quantity="one">%d ny besked</item>
         <item quantity="other">%d nye beskeder</item>
@@ -892,6 +928,10 @@
     <plurals name="polls_amount_voters">
         <item quantity="one">%d stemme</item>
         <item quantity="other">%d stemmer</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reaktion</item>
+        <item quantity="other">%1$s, %2$d reaktioner</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d samtale med ulæste beskeder</item>

@@ -88,6 +88,7 @@
     <string name="lock_symbol">Símbolo de cadeado</string>
     <string name="lower_hand">Baixar mão</string>
     <string name="media_message_content_play">Reproduzir arquivo de mídia</string>
+    <string name="meetings">Reuniões</string>
     <string name="mention_open_chat_with">Abrir bate-papo com %1$s</string>
     <string name="mentioned">Mencionado</string>
     <string name="menu_item_sort_by_date_newest_first">Recentes primeiro</string>
@@ -174,6 +175,8 @@
     <string name="nc_connecting_call">Conectando …</string>
     <string name="nc_contact_chat_start">Início</string>
     <string name="nc_contacts_done">Concluir </string>
+    <string name="nc_contacts_section_groups">Grupos</string>
+    <string name="nc_contacts_section_teams">Grupos</string>
     <string name="nc_conversation_description">Descrição da conversa</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Ir para o arquivo</string>
     <string name="nc_conversation_menu_conversation_info">Informação da conversação</string>
@@ -228,6 +231,7 @@
     <string name="nc_dialog_save_to_storage_no">Não</string>
     <string name="nc_dialog_save_to_storage_title">Salvar no armazenamento?</string>
     <string name="nc_dialog_save_to_storage_yes">Sim</string>
+    <string name="nc_discard">Descartar</string>
     <string name="nc_display_name_not_fetched">Não foi possível obter o nome a exibir, a abortar</string>
     <string name="nc_display_name_not_stored">Não foi possível guardar o nome a exibir, a abortar</string>
     <string name="nc_draft_prefix">Rascunho: %1$s</string>
@@ -390,6 +394,7 @@
     <string name="nc_remove_from_favorites">Remover dos favoritos</string>
     <string name="nc_remove_group_and_members">Remover grupo e membros</string>
     <string name="nc_remove_participant">Remover participante</string>
+    <string name="nc_remove_participant_named">Remover %1$s </string>
     <string name="nc_remove_password">Remover Senha</string>
     <string name="nc_remove_team_and_members">Remover equipe e membros</string>
     <string name="nc_rename">Renomear conversação</string>
@@ -612,6 +617,7 @@
     <string name="raise_hand">Levantar mão</string>
     <string name="reaction_forbidden">Você não tem permissão para adicionar ou remover reações nesta conversa</string>
     <string name="reactions_tab_all">Todos</string>
+    <string name="reactions_you">Você</string>
     <string name="read_storage_no_permission">O compartilhamento de arquivos do armazenamento não é possível sem permissões</string>
     <string name="recent_threads">Fios recentes</string>
     <string name="record_active_info">A chamada está sendo gravada</string>
@@ -662,6 +668,7 @@
     <string name="shared_items_recording">Gravação de chamada</string>
     <string name="shared_items_voice">Voz</string>
     <string name="show_banned_participants">Mostrar participantes banidos</string>
+    <string name="sort_alphabetically">Alfabeticamente</string>
     <string name="starred">Favorito</string>
     <string name="startCallForbidden">Você não tem permissão para iniciar uma chamada</string>
     <string name="start_thread">Criar um fio</string>

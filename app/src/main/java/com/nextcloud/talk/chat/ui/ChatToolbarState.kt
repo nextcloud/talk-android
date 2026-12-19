@@ -33,6 +33,10 @@ data class ChatToolbarState(
     val showVideoCall: Boolean = false,
     val searchQuery: String = "",
     val overflowItems: List<MenuItemData> = emptyList(),
+    /** Whether the overflow menu has a section with the [recentThreads] and a link to all threads. */
+    val showRecentThreads: Boolean = false,
+    /** Recently active threads, shown in their own section below [overflowItems]. */
+    val recentThreads: List<RecentThreadMenuItem> = emptyList(),
     /** Non-null in thread view; the drawable resource for the current notification level. */
     val threadNotificationIcon: Int? = null,
     val showEventMenu: Boolean = false,
@@ -48,3 +52,5 @@ data class ChatToolbarState(
     /** Whether every selected message can be deleted. */
     val canDeleteSelection: Boolean = false
 )
+
+data class RecentThreadMenuItem(val threadId: Long, val title: String, val subtitle: String)

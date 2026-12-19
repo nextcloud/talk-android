@@ -83,6 +83,7 @@
     <string name="lock_conversation">Закључај разговор</string>
     <string name="lock_symbol">Симбол катанца</string>
     <string name="lower_hand">Спуштена рука</string>
+    <string name="meetings">Састанци</string>
     <string name="mentioned">Поменут</string>
     <string name="menu_item_sort_by_date_newest_first">Прво новије</string>
     <string name="menu_item_sort_by_date_oldest_first">Прво старије</string>
@@ -165,6 +166,9 @@
     <string name="nc_connecting_call">Повезивање ..</string>
     <string name="nc_contact_chat_start">Почетак</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_emails">И-мејл адресе</string>
+    <string name="nc_contacts_section_groups">Групе</string>
+    <string name="nc_contacts_section_teams">Тимови</string>
     <string name="nc_conversation_description">Опис разговора</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Иди на фајл</string>
     <string name="nc_conversation_menu_conversation_info">Информације о разговору</string>
@@ -219,6 +223,7 @@
     <string name="nc_dialog_save_to_storage_no">Не</string>
     <string name="nc_dialog_save_to_storage_title">Да сачувам на складиште?`</string>
     <string name="nc_dialog_save_to_storage_yes">Да</string>
+    <string name="nc_discard">Одбаци</string>
     <string name="nc_display_name_not_fetched">Име за приказ се не може добавити. Прекидам</string>
     <string name="nc_display_name_not_stored">Не могу да сачувам име за приказ. Прекидам</string>
     <string name="nc_edit_icon">Измени</string>
@@ -298,6 +303,7 @@
     <string name="nc_mark_as_read">Означи као прочитано</string>
     <string name="nc_mark_as_unread">Означи као непрочитано</string>
     <string name="nc_meeting_ended">Састанак је завршен</string>
+    <string name="nc_mention_all_allowed">Дозволи да учесници помену @all</string>
     <string name="nc_mention_everyone">Сви</string>
     <string name="nc_message_failed_to_send">Није успело слање поруке:</string>
     <string name="nc_message_quote_cancel_reply">Откажи одговор</string>
@@ -369,6 +375,7 @@
     <string name="nc_remove_from_favorites">Уклони из омиљених</string>
     <string name="nc_remove_group_and_members">Уклони групу и чланове</string>
     <string name="nc_remove_participant">Уклони учесника</string>
+    <string name="nc_remove_participant_named">Уклони %1$s</string>
     <string name="nc_remove_password">Уклони лозинку</string>
     <string name="nc_remove_team_and_members">Уклони тим и чланове</string>
     <string name="nc_rename">Преименуј разговор</string>
@@ -496,6 +503,9 @@
     <string name="nc_show_ecosystem_title">Прикажи мењач апликација</string>
     <string name="nc_show_notification_warning_description">Када обавештења нису исправно подешена, прикажи уобичајено упозорење</string>
     <string name="nc_show_notification_warning_title">Прикажи уобичајено упозорење о обавештењу</string>
+    <string name="nc_sip_dial_in">SIP приступ</string>
+    <string name="nc_sip_meeting_id">ID састанка</string>
+    <string name="nc_sip_your_pin">Ваш PIN</string>
     <string name="nc_sort_by">Разврстај</string>
     <string name="nc_start_group_chat">Покрени групни чет</string>
     <string name="nc_start_screen_sharing">Подели екран</string>
@@ -565,6 +575,7 @@
     <string name="qr_code_error">QR кôд није могао да се прочита</string>
     <string name="raise_hand">Подигни руку</string>
     <string name="reactions_tab_all">Све</string>
+    <string name="reactions_you">Ви</string>
     <string name="read_storage_no_permission">Дељење фајлова из складишта није могуће без дозвола</string>
     <string name="recent_threads">Скорашње нити</string>
     <string name="record_active_info">Разговор се снима</string>
@@ -616,6 +627,7 @@
     <string name="shared_items_recording">Снимање позива</string>
     <string name="shared_items_voice">Гласовна пошта</string>
     <string name="show_banned_participants">Прикажи забрањене кориснике</string>
+    <string name="sort_alphabetically">Абецедно</string>
     <string name="starred">Омиљени</string>
     <string name="startCallForbidden">Није вам дозвољене да започнете позив</string>
     <string name="start_thread">Креирај нит</string>

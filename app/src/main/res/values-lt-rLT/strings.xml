@@ -95,6 +95,7 @@
     <string name="lower_hand">Nuleisti ranką</string>
     <string name="media_message_content_description">Failo peržiūra</string>
     <string name="media_message_content_play">Paleisti medijos failą</string>
+    <string name="meetings">Susitikimai</string>
     <string name="mention_open_chat_with">Atverti pokalbį su %1$s</string>
     <string name="mentioned">Paminėta</string>
     <string name="menu_item_sort_by_date_newest_first">Naujausi pirmi</string>
@@ -189,6 +190,9 @@
     <string name="nc_connecting_call">Jungiamasi…</string>
     <string name="nc_contact_chat_start">Pradėti</string>
     <string name="nc_contacts_done">Atlikta</string>
+    <string name="nc_contacts_section_emails">El. pašto adresai</string>
+    <string name="nc_contacts_section_groups">Grupės</string>
+    <string name="nc_contacts_section_teams">Komandos</string>
     <string name="nc_conversation_description">Pokalbio aprašas</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Eiti į failą</string>
     <string name="nc_conversation_menu_conversation_info">Pokalbio informacija</string>
@@ -251,6 +255,7 @@
     <string name="nc_dialog_save_to_storage_no">Ne</string>
     <string name="nc_dialog_save_to_storage_title">Išsaugoti saugykloje?</string>
     <string name="nc_dialog_save_to_storage_yes">Taip</string>
+    <string name="nc_discard">Atmesti</string>
     <string name="nc_display_name_not_fetched">Nepavyko gauti rodomo pavadinimo, veiksmas nutraukiamas</string>
     <string name="nc_display_name_not_stored">Nepavyko išsaugoti rodomo vardo, veiksmas nutraukiamas</string>
     <string name="nc_draft_prefix">Juodraštis: %1$s</string>
@@ -350,6 +355,7 @@
     <string name="nc_media_quality_original_hint">Siunčiant originalios kokybės failus sunaudojama daugiau mobiliųjų duomenų.</string>
     <string name="nc_media_quality_reduced">Sumažinta kokybė</string>
     <string name="nc_meeting_ended">Susitikimas baigėsi</string>
+    <string name="nc_mention_all_allowed">Leisti dalyviams paminėti @all</string>
     <string name="nc_mention_everyone">Visi</string>
     <string name="nc_message_failed">Nepavyko išsiųsti pranešimo</string>
     <string name="nc_message_failed_to_send">Nepavyko išsiųsti pranešimo:</string>
@@ -432,6 +438,7 @@
     <string name="nc_remove_from_favorites">Šalinti iš mėgstamų</string>
     <string name="nc_remove_group_and_members">Šalinti grupę ir narius</string>
     <string name="nc_remove_participant">Šalinti dalyvį</string>
+    <string name="nc_remove_participant_named">Šalinti %1$s</string>
     <string name="nc_remove_password">Šalinti slaptažodį</string>
     <string name="nc_remove_team_and_members">Šalinti komandą ir narius</string>
     <string name="nc_rename">Pervadinti pokalbį</string>
@@ -580,6 +587,8 @@
     <string name="nc_show_ecosystem_title">Rodyti programėllių perjungiklį</string>
     <string name="nc_show_notification_warning_description">Jei pranešimai nėra tinkamai sukonfigūruoti, rodyti įprastą įspėjimą</string>
     <string name="nc_show_notification_warning_title">Rodyti įprastą įspėjimą</string>
+    <string name="nc_sip_meeting_id">Susitikimo ID</string>
+    <string name="nc_sip_your_pin">Jūsų PIN kodas</string>
     <string name="nc_sort_by">Rikiuoti pagal</string>
     <string name="nc_start_group_chat">Pradėti grupinį pokalbį</string>
     <string name="nc_start_screen_sharing">Bendrinti ekraną</string>
@@ -664,6 +673,7 @@
     <string name="raise_hand">Pakelti ranką</string>
     <string name="reaction_forbidden">Šiame pokalbyje jums neleidžiama pridėti ar pašalinti reakcijų</string>
     <string name="reactions_tab_all">Visos</string>
+    <string name="reactions_you">Jūs</string>
     <string name="read_storage_no_permission">Failų bendrinimas iš saugyklos neįmanomas be leidimų</string>
     <string name="recent_threads">Naujausios temos</string>
     <string name="record_active_info">Skambutis įrašomas</string>
@@ -716,6 +726,8 @@
     <string name="shared_items_voice">Balsas</string>
     <string name="show_banned_participants">Rodyti užblokuotus dalyvius</string>
     <string name="silent_message_hint">Tyli žinutė</string>
+    <string name="sort_alphabetically">Pagal abėcėlę</string>
+    <string name="sort_conversations">Rūšiuoti pokalbius</string>
     <string name="starred">Mėgstamas</string>
     <string name="startCallForbidden">Jums neleidžiama pradėti skambučio</string>
     <string name="start_thread">Sukurti temą</string>

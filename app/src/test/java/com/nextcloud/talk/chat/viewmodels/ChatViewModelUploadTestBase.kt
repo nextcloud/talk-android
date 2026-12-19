@@ -14,6 +14,7 @@ import android.net.Uri
 import android.os.Looper
 import android.provider.OpenableColumns
 import androidx.work.WorkManager
+import androidx.work.impl.WorkManagerImpl
 import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.lifecycle.viewModelScope
 import com.nextcloud.talk.application.NextcloudTalkApplication
@@ -56,6 +57,7 @@ internal const val TIMEOUT_MS = 20_000L
 internal const val POLL_MS = 50L
 internal const val MARK_WAIT_MS = 3_000L
 internal const val UPLOAD_ID = "upload"
+internal const val QUOTED_MESSAGE_ID = 7
 
 class SlowProvider : ContentProvider() {
     override fun onCreate() = true
@@ -197,11 +199,21 @@ abstract class ChatViewModelUploadTestBase {
             .apply { isAccessible = true }
             .get(this) as Map<String, UUID>
 
-    protected fun ChatViewModel.send(name: String, order: Int) {
+    protected fun ChatViewModel.uploadMetaData(order: Int): String {
+        val workId = uploadWorkIds().getValue(referenceId(order))
+        return (WorkManager.getInstance(RuntimeEnvironment.getApplication()) as WorkManagerImpl).workDatabase
+            .workSpecDao()
+            .getWorkSpec(workId.toString())!!
+            .input
+            .getString("META_DATA")!!
+    }
+
+    protected fun ChatViewModel.send(name: String, order: Int, replyToMessageId: Int? = null) {
         SlowProvider.pendingLookups.incrementAndGet()
         uploadFile(
             fileUri = "content://" + AUTHORITY + "/" + name,
             isVoiceMessage = false,
+            replyToMessageId = replyToMessageId,
             displayName = "Team",
             uploadId = UPLOAD_ID,
             order = order

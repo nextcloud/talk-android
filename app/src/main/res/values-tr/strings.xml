@@ -78,6 +78,7 @@
     <string name="full_screen_intent_permission_not_granted">Kilit ekranında gelen aramaların görüntülenmesine izin verilmiyor. Gelen aramaların görüntülenmesi için lütfen izin verin!</string>
     <string name="full_screen_intent_permission_title">Kilit ekranında gelen aramalar görüntülensin</string>
     <string name="gplay_available_no">Google Play hizmetleri kullanılamıyor. Bildirimler desteklenmiyor</string>
+    <string name="group_none">Gruplama yok</string>
     <string name="hint_edited_message">(düzenlendi)</string>
     <string name="internal_note">İç not</string>
     <string name="invisible">Görünmez</string>
@@ -95,6 +96,7 @@
     <string name="lower_hand">Eli indir</string>
     <string name="media_message_content_description">Dosya ön izlemesi</string>
     <string name="media_message_content_play">Ortam dosyası oynat</string>
+    <string name="meetings">Toplantılar</string>
     <string name="mention_open_chat_with">%1$s ile sohbeti aç</string>
     <string name="mentioned">Anılmış</string>
     <string name="menu_item_sort_by_date_newest_first">Yeniden eskiye</string>
@@ -222,6 +224,9 @@
     <string name="nc_contact_chat_start_message">Henüz %1$s ile bir görüşmeniz yok. Bir görüşme başlatmak onu ikinizin de görüşme listesine ekler.</string>
     <string name="nc_contact_chat_start_title">Görüşme başlatılsın mı?</string>
     <string name="nc_contacts_done">Tamam</string>
+    <string name="nc_contacts_section_emails">E-posta adresleri</string>
+    <string name="nc_contacts_section_groups">Gruplar</string>
+    <string name="nc_contacts_section_teams">Takımlar</string>
     <string name="nc_conversation_created_invalid_participants">Bazı katılımcılar eklenemedi</string>
     <string name="nc_conversation_created_invalid_participants_named">Şu katılımcılar eklenemedi: %1$s</string>
     <string name="nc_conversation_created_public">Konuklar bu görüşmeye bağlantısı ile katılabilir. Şimdi ya da daha sonra konuşma ayarlarından paylaşın.</string>
@@ -300,6 +305,7 @@
     <string name="nc_dialog_save_to_storage_no">Hayır</string>
     <string name="nc_dialog_save_to_storage_title">Depolama alanına kaydedilsin mi?</string>
     <string name="nc_dialog_save_to_storage_yes">Evet</string>
+    <string name="nc_discard">Yok say</string>
     <string name="nc_display_name_not_fetched">Görüntülenecek ad alınamadı, vazgeçiliyor</string>
     <string name="nc_display_name_not_stored">Görüntülenecek ad kaydedilemedi, vazgeçiliyor</string>
     <string name="nc_draft_prefix">Taslak: %1$s</string>
@@ -406,6 +412,7 @@
     <string name="nc_media_quality_original_hint">Özgün kalitede gönderim daha fazla mobil veri kullanır.</string>
     <string name="nc_media_quality_reduced">Azaltılmış kalite</string>
     <string name="nc_meeting_ended">Toplantı sona erdi</string>
+    <string name="nc_mention_all_allowed">Katılımcılar @all anmasını kullanabilsin</string>
     <string name="nc_mention_everyone">Herkes</string>
     <string name="nc_message_failed">İleti gönderilemedi</string>
     <string name="nc_message_failed_to_send">İleti gönderilemedi.</string>
@@ -499,6 +506,7 @@
     <string name="nc_remove_from_favorites">Sık kullanılanlardan kaldır</string>
     <string name="nc_remove_group_and_members">Grup ve üyelerini sil</string>
     <string name="nc_remove_participant">Katılımcıyı çıkar</string>
+    <string name="nc_remove_participant_named">%1$s sil</string>
     <string name="nc_remove_password">Parolayı kaldır</string>
     <string name="nc_remove_team_and_members">Takımı ve üyelerini kaldır</string>
     <string name="nc_rename">Görüşmeyi yeniden adlandır</string>
@@ -657,6 +665,9 @@
     <string name="nc_show_ecosystem_title">Uygulama değiştiriciyi görüntüle</string>
     <string name="nc_show_notification_warning_description">Bildirimler doğru olarak ayarlanmamışsa standart uyarı görüntülensin</string>
     <string name="nc_show_notification_warning_title">Standart uyarı bildirimi görüntülensin</string>
+    <string name="nc_sip_dial_in">SIP çevirme</string>
+    <string name="nc_sip_meeting_id">Toplantı kimliği</string>
+    <string name="nc_sip_your_pin">PIN kodunuz</string>
     <string name="nc_sort_by">Sıralama</string>
     <string name="nc_start_group_chat">Grup sohbeti başlat</string>
     <string name="nc_start_screen_sharing">Ekranı paylaş</string>
@@ -748,6 +759,7 @@
     <string name="reaction_delete_failed">Tepki kaldırılamadı</string>
     <string name="reaction_forbidden">Bu görüşmede tepki ekleme veya kaldırma izniniz yok</string>
     <string name="reactions_tab_all">Tümü</string>
+    <string name="reactions_you">Siz</string>
     <string name="read_storage_no_permission">İzin verilmeden depolamadaki dosyalar paylaşılamaz</string>
     <string name="recent_threads">Son yazışmalar</string>
     <string name="record_active_info">Arama kaydediliyor</string>
@@ -800,6 +812,8 @@
     <string name="shared_items_voice">Ses</string>
     <string name="show_banned_participants">Yasaklanmış katılımcıları görüntüle</string>
     <string name="silent_message_hint">Sessiz ileti</string>
+    <string name="sort_alphabetically">Alfabetik</string>
+    <string name="sort_conversations">Görüşmeleri sırala</string>
     <string name="starred">Sık kullanılanlara ekle</string>
     <string name="startCallForbidden">Bir arama başlatma izniniz yok</string>
     <string name="start_thread">Bir yazışma oluştur</string>

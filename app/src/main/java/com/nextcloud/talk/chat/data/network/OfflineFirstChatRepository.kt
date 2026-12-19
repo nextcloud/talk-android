@@ -151,6 +151,11 @@ class OfflineFirstChatRepository @Inject constructor(
 
     private val _incomingMessageFlow: MutableSharedFlow<Unit> = MutableSharedFlow()
 
+    override val incomingThreadMessageFlow: Flow<List<ChatMessageDto>>
+        get() = _incomingThreadMessageFlow
+
+    private val _incomingThreadMessageFlow: MutableSharedFlow<List<ChatMessageDto>> = MutableSharedFlow()
+
     override val isLoadingFlow: Flow<Boolean>
         get() = _isLoadingFlow
 
@@ -215,6 +220,10 @@ class OfflineFirstChatRepository @Inject constructor(
 
         override suspend fun onIncomingMessagesFromOthers() {
             _incomingMessageFlow.emit(Unit)
+        }
+
+        override suspend fun onIncomingThreadMessages(messages: List<ChatMessageDto>) {
+            _incomingThreadMessageFlow.emit(messages)
         }
     }
 
@@ -534,6 +543,9 @@ class OfflineFirstChatRepository @Inject constructor(
             )
         }
 
+    override fun observeMessage(messageId: Long): Flow<ChatMessage> =
+        observeMessageNonNull(internalConversationId, messageId).map { it.toDomainModel() }
+
     private suspend fun fetchAndPersistSingleMessage(messageId: Long) {
         val messages = network.getContextForChatMessage(
             credentials = credentials,
@@ -604,6 +616,9 @@ class OfflineFirstChatRepository @Inject constructor(
             internalConversationId,
             messageId
         ).map(ChatMessageEntity::toDomainModel)
+
+    override suspend fun getStoredMessage(messageId: Long): ChatMessage? =
+        chatDao.getChatMessageEntity(internalConversationId, messageId)?.toDomainModel()
 
     override suspend fun fetchMissingParents(conversationId: String, parentIds: List<Long>) {
         val newIds = parentIds.filterNot { it in requestedParentIds }
@@ -751,7 +766,8 @@ class OfflineFirstChatRepository @Inject constructor(
         displayName: String,
         replyTo: Int,
         sendWithoutNotification: Boolean,
-        referenceId: String
+        referenceId: String,
+        replyToToken: String?
     ): Flow<Result<ChatMessage?>> =
         flow {
             try {
@@ -761,7 +777,7 @@ class OfflineFirstChatRepository @Inject constructor(
                     replyTo,
                     sendWithoutNotification,
                     referenceId
-                )
+                ).apply { this.replyToToken = replyToToken }
                 chatDao.upsertChatMessage(tempChatMessageEntity)
                 emit(Result.success(tempChatMessageEntity.toDomainModel()))
             } catch (e: CancellationException) {
@@ -1069,8 +1085,7 @@ class OfflineFirstChatRepository @Inject constructor(
         pinned: Boolean,
         request: suspend () -> ChatOverallSingleMessage
     ): Result<ChatMessage?> {
-        // the shared items screen pins and unpins without ever opening the chat, so there is no local
-        // conversation to update from here
+        // without the chat data there is no local conversation to update
         val restore = if (isChatDataInitialized()) {
             conversationListUpdater.updateLocalPinnedMessage(syncTarget, messageId, pinned)
         } else {
@@ -1091,7 +1106,7 @@ class OfflineFirstChatRepository @Inject constructor(
         this::currentUser.isInitialized && this::roomToken.isInitialized && this::credentials.isInitialized
 
     override suspend fun hidePinnedMessage(credentials: String, url: String, messageId: Long): Result<Boolean> {
-        // the shared items screen has no chat data, the same way pinning handles it
+        // without the chat data there is no local conversation to update, the same way pinning handles it
         val restore = if (isChatDataInitialized()) {
             conversationListUpdater.updateLocalHiddenPinnedMessage(syncTarget, messageId)
         } else {

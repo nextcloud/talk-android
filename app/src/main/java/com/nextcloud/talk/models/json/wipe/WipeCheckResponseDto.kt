@@ -7,13 +7,7 @@
 
 package com.nextcloud.talk.models.json.wipe
 
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import kotlinx.serialization.Serializable
 
-@JsonObject
-data class WipeCheckResponseDto(
-    @JsonField(name = ["wipe"])
-    var wipe: Boolean = false
-) {
-    constructor() : this(false)
-}
+@Serializable
+data class WipeCheckResponseDto(var wipe: Boolean = false)

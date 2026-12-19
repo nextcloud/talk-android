@@ -9,19 +9,10 @@
 package com.nextcloud.talk.models.json.mention
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import com.nextcloud.talk.models.json.generic.GenericMetaDto
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
-data class MentionOCS(
-    @JsonField(name = ["meta"])
-    var meta: GenericMetaDto?,
-    @JsonField(name = ["data"])
-    var data: List<MentionDto>?
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null)
-}
+@Serializable
+data class MentionOCS(var meta: GenericMetaDto? = null, var data: List<MentionDto>? = null) : Parcelable

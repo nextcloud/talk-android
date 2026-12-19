@@ -147,7 +147,8 @@
             android:theme="@style/AppTheme" />
 
         <activity android:name=".contacts.ContactsActivity"
-            android:theme="@style/AppTheme"/>
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustResize"/>
 
         <activity android:name=".conversationcreation.ConversationCreationActivity"
             android:theme="@style/AppTheme"/>
@@ -227,7 +228,8 @@
 
         <activity
             android:name=".chat.ChatActivity"
-            android:theme="@style/AppTheme.DisplayCutout" />
+            android:theme="@style/AppTheme.DisplayCutout"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".activities.CallActivity"

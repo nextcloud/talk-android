@@ -7,15 +7,16 @@
 
 package com.nextcloud.talk.models.json.chatprobeattachmentfolder
 
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
 
-@JsonObject
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 class ProbeConversationAttachmentRequestDto {
 
-    @JsonField(name = ["fileNames"])
     var fileNames: List<String>? = null
 
-    @JsonField(name = ["allowUpdate"])
+    @EncodeDefault
     var allowUpdate: Boolean? = false
 }

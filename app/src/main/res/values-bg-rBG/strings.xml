@@ -122,6 +122,7 @@
     <string name="nc_connecting_call">Свързване …</string>
     <string name="nc_contact_chat_start">Начало</string>
     <string name="nc_contacts_done">Готово</string>
+    <string name="nc_contacts_section_groups">Групи</string>
     <string name="nc_conversation_menu_conversation_go_to_file">Отидете до файла</string>
     <string name="nc_conversation_menu_conversation_info">Информация за разговор</string>
     <string name="nc_conversation_menu_video_call">Видео разговор</string>
@@ -161,6 +162,7 @@
     <string name="nc_dialog_reauth_or_delete">Искате ли да разрешите повторно този профил или да го изтриете?</string>
     <string name="nc_dialog_save_to_storage_no">Не</string>
     <string name="nc_dialog_save_to_storage_yes">Да</string>
+    <string name="nc_discard">Отхвърляне</string>
     <string name="nc_display_name_not_fetched">Показваното име  не може да бъде извлечено, прекъсване</string>
     <string name="nc_display_name_not_stored">Името за визуализация не може да бъде записано, прекратяване</string>
     <string name="nc_edit_icon">Редактиране</string>
@@ -225,6 +227,7 @@
     <string name="nc_manual">Не е зададено</string>
     <string name="nc_mark_as_read">Маркирай като прочетено</string>
     <string name="nc_mark_as_unread">Маркирай като непрочетена</string>
+    <string name="nc_mention_everyone">Всеки</string>
     <string name="nc_message_failed_to_send">Неуспешно изпращане на съобщение:</string>
     <string name="nc_message_quote_cancel_reply">Отказ на отговор</string>
     <string name="nc_message_read">Съобщението е прочетено</string>
@@ -279,6 +282,7 @@
     <string name="nc_remove_from_favorites">Премахни от любимите</string>
     <string name="nc_remove_group_and_members">Премахване на групата и на членовете</string>
     <string name="nc_remove_participant">Премахване на участник</string>
+    <string name="nc_remove_participant_named">Премахване %1$s</string>
     <string name="nc_rename">Преименуване на разговор</string>
     <string name="nc_rename_confirm">Преименуване</string>
     <string name="nc_reply">Отговори</string>
@@ -382,6 +386,8 @@
     <string name="nc_shared_items_empty">Няма споделени елементи</string>
     <string name="nc_shared_items_location">Местоположение</string>
     <string name="nc_shared_location">Споделено местоположение</string>
+    <string name="nc_sip_meeting_id">Идентификатор на срещата</string>
+    <string name="nc_sip_your_pin">Вашият ПИН</string>
     <string name="nc_sort_by">Сортиране по</string>
     <string name="nc_start_screen_sharing">Споделяне на екран</string>
     <string name="nc_start_time">Начало</string>
@@ -400,6 +406,7 @@
     <string name="nc_voice_message_hold_to_record_info">Задържане за запис, отпускане за изпращане.</string>
     <string name="nc_voice_message_missing_audio_permission">Нужно е право за аудио запис </string>
     <string name="nc_voice_message_slide_to_cancel">«Плъзнете, за да отмените</string>
+    <string name="nc_voice_message_stop_recording">Спиране на записването</string>
     <string name="nc_webinar">Уебинар</string>
     <string name="nc_yes">Да</string>
     <string name="nc_zoom_in">Увеличаване на мащаба</string>
@@ -423,6 +430,7 @@
     <string name="polls_end_poll_confirm">Наистина ли искате да прекратите тази анкета? Това не може да бъде отменено.</string>
     <string name="polls_max_votes_reached">Не можете да гласувате с повече опции за тази анкета.</string>
     <string name="polls_multiple_answers">Множество отговори</string>
+    <string name="polls_option_hint">Опция %1$d</string>
     <string name="polls_options">Опции</string>
     <string name="polls_private_poll">Частна анкета</string>
     <string name="polls_question">Въпрос</string>
@@ -434,6 +442,7 @@
     <string name="previously_set">Предишно зададени</string>
     <string name="raise_hand">Вдигане на ръка</string>
     <string name="reactions_tab_all">Всички</string>
+    <string name="reactions_you">Вие</string>
     <string name="read_storage_no_permission">Споделянето на файлове от хранилище не е възможно без права</string>
     <string name="record_active_info">Разговорът се записва</string>
     <string name="record_cancel_start">Отмяна на стартирането на записа</string>
@@ -475,6 +484,7 @@
     <string name="shared_items_poll">Анкета</string>
     <string name="shared_items_recording">Запис на обаждане</string>
     <string name="shared_items_voice">Гласов</string>
+    <string name="sort_alphabetically">По азбучен ред</string>
     <string name="starred">Любими</string>
     <string name="startCallForbidden">Нямате право да започнете разговор</string>
     <string name="status_message">Съобщение за състояние</string>

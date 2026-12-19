@@ -7,24 +7,22 @@
 
 package com.nextcloud.talk.models.json.chatpostattachment
 
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
 
-@JsonObject
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 class PostConversationAttachmentRequestDto {
 
-    @JsonField(name = ["filePath"])
     var filePath: String? = null
 
-    @JsonField(name = ["referenceId"])
     var referenceId: String? = null
 
-    @JsonField(name = ["talkMetaData"])
     var talkMetaData: String? = null
 
-    @JsonField(name = ["fileName"])
     var fileName: String? = null
 
-    @JsonField(name = ["allowUpdate"])
+    @EncodeDefault
     var allowUpdate: Boolean? = false
 }

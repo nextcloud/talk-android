@@ -7,29 +7,15 @@
 package com.nextcloud.talk.models.json.conversations
 
 import android.os.Parcelable
-import com.bluelinelabs.logansquare.annotation.JsonField
-import com.bluelinelabs.logansquare.annotation.JsonObject
 import com.nextcloud.talk.models.json.generic.GenericMetaDto
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Parcelize
-@JsonObject
-data class ConversationPresetsOverall(
-    @JsonField(name = ["ocs"])
-    var ocs: ConversationPresetsOCS? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null)
-}
+@Serializable
+data class ConversationPresetsOverall(var ocs: ConversationPresetsOCS? = null) : Parcelable
 
 @Parcelize
-@JsonObject
-data class ConversationPresetsOCS(
-    @JsonField(name = ["meta"])
-    var meta: GenericMetaDto?,
-    @JsonField(name = ["data"])
-    var data: List<ConversationPresetDto>? = null
-) : Parcelable {
-    // This constructor is added to work with the 'com.bluelinelabs.logansquare.annotation.JsonObject'
-    constructor() : this(null, null)
-}
+@Serializable
+data class ConversationPresetsOCS(var meta: GenericMetaDto? = null, var data: List<ConversationPresetDto>? = null) :
+    Parcelable

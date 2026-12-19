@@ -13,6 +13,7 @@ import androidx.work.impl.WorkManagerImpl
 import androidx.work.testing.WorkManagerTestInitHelper
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
@@ -97,5 +98,28 @@ class ChatViewModelUploadFileTest : ChatViewModelUploadTestBase() {
         }
 
         assertEquals("the placeholder is marked as failed", 0L, placeholderMarkedFailed.count)
+    }
+
+    @Test
+    fun `a file sent while a private reply is written carries the conversation of the quoted message`() {
+        val viewModel = newViewModel()
+        viewModel.messageDraft.quotedConversationToken = "group"
+
+        viewModel.send("slow-a.pdf", order = 1, replyToMessageId = QUOTED_MESSAGE_ID)
+
+        val metaData = viewModel.uploadMetaData(order = 1)
+        assertTrue("replies to the quoted message", metaData.contains("\"replyTo\":\"$QUOTED_MESSAGE_ID\""))
+        assertTrue("names the conversation of the quoted message", metaData.contains("\"replyToToken\":\"group\""))
+    }
+
+    @Test
+    fun `a file sent as a reply in the same conversation carries no other conversation`() {
+        val viewModel = newViewModel()
+
+        viewModel.send("slow-a.pdf", order = 1, replyToMessageId = QUOTED_MESSAGE_ID)
+
+        val metaData = viewModel.uploadMetaData(order = 1)
+        assertTrue("replies to the quoted message", metaData.contains("\"replyTo\":\"$QUOTED_MESSAGE_ID\""))
+        assertFalse("names no other conversation", metaData.contains("replyToToken"))
     }
 }
