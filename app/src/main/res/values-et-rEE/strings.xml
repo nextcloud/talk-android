@@ -107,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
     <string name="menu_item_sort_by_size_biggest_first">Suuremad esimesena</string>
     <string name="menu_item_sort_by_size_smallest_first">Väiksemad esimesena</string>
+    <string name="message_context_menu_title">Toimingud sõnumiga</string>
     <string name="message_copied">Sõnum on kopeeritud</string>
     <string name="message_delete_are_you_sure">Kas oled kindel, et tahad selle sõnumi kustutada?</string>
     <string name="message_deleted_by_you">Sina kustutasid sõnumi</string>
@@ -115,6 +116,7 @@
     <string name="message_search_hint">Otsi…</string>
     <string name="message_search_next_result">Järgmine otsingutulemus</string>
     <string name="message_search_no_more_results">Rohkem sõnumeid ei leidu</string>
+    <string name="message_search_no_results">Ühtegi sõnumit ei leidu</string>
     <string name="message_search_previous_result">Eelmine otsingutulemus</string>
     <string name="messages">Sõnumid</string>
     <string name="mute_all_notifications">Sellega summutad teavitused</string>

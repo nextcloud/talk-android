@@ -107,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Я - А</string>
     <string name="menu_item_sort_by_size_biggest_first">Сначала большие</string>
     <string name="menu_item_sort_by_size_smallest_first">Сначала маленькие</string>
+    <string name="message_context_menu_title">Действия с сообщением</string>
     <string name="message_copied">Сообщение скопировано</string>
     <string name="message_delete_are_you_sure">Удалить это сообщение?</string>
     <string name="message_deleted_by_you">Сообщение удалено вами</string>
@@ -115,6 +116,7 @@
     <string name="message_search_hint">Поиск…</string>
     <string name="message_search_next_result">Следующий результат поиска</string>
     <string name="message_search_no_more_results">Больше сообщений не найдено</string>
+    <string name="message_search_no_results">Сообщения не найдены</string>
     <string name="message_search_previous_result">Предыдущий результат поиска</string>
     <string name="messages">Сообщения</string>
     <string name="mute_all_notifications">Отключить все уведомления</string>

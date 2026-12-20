@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">未授予「來電顯示於鎖定畫面」的權限。請授予此權限，以便來電資訊能顯示在鎖定畫面上！</string>
     <string name="full_screen_intent_permission_title">在鎖定畫面上顯示來電</string>
     <string name="gplay_available_no">Google Play 服務不可用。不支援通知功能。</string>
+    <string name="group_group_first">群組優先</string>
     <string name="group_none">不分組</string>
+    <string name="group_private_first">私人對話優先</string>
     <string name="hint_edited_message">（已編輯）</string>
     <string name="internal_note">內部備註</string>
     <string name="invisible">隱藏</string>
@@ -105,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
     <string name="menu_item_sort_by_size_biggest_first">最大先</string>
     <string name="menu_item_sort_by_size_smallest_first">最小先</string>
+    <string name="message_context_menu_title">訊息操作</string>
     <string name="message_copied">已複製訊息</string>
     <string name="message_delete_are_you_sure">您確定要刪除此訊息？</string>
     <string name="message_deleted_by_you">訊息被您刪除</string>
@@ -113,6 +116,7 @@
     <string name="message_search_hint">搜尋 …</string>
     <string name="message_search_next_result">下一個搜尋結果</string>
     <string name="message_search_no_more_results">找不到更多訊息</string>
+    <string name="message_search_no_results">找不到訊息</string>
     <string name="message_search_previous_result">前一個搜尋結果</string>
     <string name="messages">訊息</string>
     <string name="mute_all_notifications">所有通知靜音</string>
@@ -714,6 +718,7 @@
     <string name="nc_zoom_out">縮小</string>
     <string name="next_week">下星期</string>
     <string name="no_conversations_archived">沒有已封存的對話</string>
+    <string name="no_meetings">您沒有已排程的會議</string>
     <string name="no_offline_messages_saved">未儲存離線訊息</string>
     <string name="no_phone_book_integration_due_to_permissions">由於缺少權限而無法集成電話號碼</string>
     <string name="no_scheduled_messages_offline">未能連線至伺服器，無法載入已安排訊息</string>
@@ -826,6 +831,7 @@
     <string name="show_banned_participants">顯示被封禁的參與者</string>
     <string name="silent_message_hint">靜音訊息</string>
     <string name="sort_alphabetically">按字母順序</string>
+    <string name="sort_by_activity">按活動排序</string>
     <string name="sort_conversations">排序對話</string>
     <string name="starred">我的最愛</string>
     <string name="startCallForbidden">你無權開始通話</string>

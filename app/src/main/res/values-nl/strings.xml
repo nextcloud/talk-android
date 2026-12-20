@@ -107,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
     <string name="menu_item_sort_by_size_biggest_first">Grootste eerst</string>
     <string name="menu_item_sort_by_size_smallest_first">Kleinste eerst</string>
+    <string name="message_context_menu_title">Berichtacties</string>
     <string name="message_copied">Bericht gekopieerd</string>
     <string name="message_delete_are_you_sure">Weet je zeker dat je dit bericht wilt verwijderen?</string>
     <string name="message_deleted_by_you">Bericht verwijderd door jou</string>
@@ -115,6 +116,7 @@
     <string name="message_search_hint">Zoeken …</string>
     <string name="message_search_next_result">Volgend zoekresultaat</string>
     <string name="message_search_no_more_results">Geen berichten meer gevonden</string>
+    <string name="message_search_no_results">Geen berichten gevonden</string>
     <string name="message_search_previous_result">Vorig zoekresultaat</string>
     <string name="messages">Berichten</string>
     <string name="mute_all_notifications">Alle meldingen dempen</string>

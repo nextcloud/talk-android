@@ -107,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Å - A</string>
     <string name="menu_item_sort_by_size_biggest_first">Største først</string>
     <string name="menu_item_sort_by_size_smallest_first">Mindste først</string>
+    <string name="message_context_menu_title">Handlinger for besked</string>
     <string name="message_copied">Besked kopieret</string>
     <string name="message_delete_are_you_sure">Er du sikker på, at du vil slette denne besked?</string>
     <string name="message_deleted_by_you">Besked slettet af dig</string>
@@ -115,6 +116,7 @@
     <string name="message_search_hint">Søg …</string>
     <string name="message_search_next_result">Næste søgeresultat</string>
     <string name="message_search_no_more_results">Der blev ikke fundet flere beskeder</string>
+    <string name="message_search_no_results">Ingen beskeder fundet</string>
     <string name="message_search_previous_result">Forrige søgeresultat</string>
     <string name="messages">Beskeder</string>
     <string name="mute_all_notifications">Slå alle notifikationer fra</string>
