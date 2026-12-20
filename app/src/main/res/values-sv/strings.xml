@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Behörighet att visa inkommande samtalsskärm över låsskärmen är inte beviljad. Bevilja detta så att inkommande samtal visas på låsskärmen!</string>
     <string name="full_screen_intent_permission_title">Visa inkommande samtal över låsskärmen</string>
     <string name="gplay_available_no">Google Play-tjänster är inte tillgängliga. Aviseringar stöds inte</string>
+    <string name="group_group_first">Gruppchattar först</string>
     <string name="group_none">Ingen gruppering</string>
+    <string name="group_private_first">Privata chattar först</string>
     <string name="hint_edited_message">(redigerad)</string>
     <string name="internal_note">Intern anteckning</string>
     <string name="invisible">Osynlig</string>
@@ -105,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Ö - A</string>
     <string name="menu_item_sort_by_size_biggest_first">Störst först</string>
     <string name="menu_item_sort_by_size_smallest_first">Minst först</string>
+    <string name="message_context_menu_title">Meddelandeåtgärder</string>
     <string name="message_copied">Meddelandet har kopierats</string>
     <string name="message_delete_are_you_sure">Är du säker på att du vill ta bort detta meddelande?</string>
     <string name="message_deleted_by_you">Meddelandet togs bort av dig</string>
@@ -113,6 +116,7 @@
     <string name="message_search_hint">Sök ...</string>
     <string name="message_search_next_result">Nästa sökresultat</string>
     <string name="message_search_no_more_results">Inga fler meddelanden hittades</string>
+    <string name="message_search_no_results">Inga meddelanden hittades</string>
     <string name="message_search_previous_result">Föregående sökresultat</string>
     <string name="messages">Meddelanden</string>
     <string name="mute_all_notifications">Stäng av alla aviseringar</string>
@@ -159,7 +163,7 @@
     <string name="nc_call_button_content_description_microphone">Växla mikrofon</string>
     <string name="nc_call_button_content_description_pip">Öppna bild i bild-läge</string>
     <string name="nc_call_button_content_description_switch_camera">Växla kamera</string>
-    <string name="nc_call_e2ee_requires_hpb">End-to-end-krypterade samtal kräver en högpresterande backend (HPB)</string>
+    <string name="nc_call_e2ee_requires_hpb">End-to-end-krypterade samtal kräver en högpresterande serverdel (HPB)</string>
     <string name="nc_call_e2ee_setup_failed">Det gick inte att konfigurera end-to-end-kryptering för det här samtalet</string>
     <string name="nc_call_incoming">INKOMMANDE</string>
     <string name="nc_call_join_failed">Det gick inte att ansluta till samtalet. Försök igen.</string>
@@ -645,7 +649,7 @@
     <string name="nc_settings_theme_light">Ljus</string>
     <string name="nc_settings_theme_title">Tema</string>
     <string name="nc_settings_typing_status_desc">Dela min skrivstatus och visa andras skrivstatus</string>
-    <string name="nc_settings_typing_status_hpb_description">Skrivstatus är endast tillgänglig när du använder en högpresterande backend (HPB)</string>
+    <string name="nc_settings_typing_status_hpb_description">Skrivstatus är endast tillgänglig när du använder en högpresterande serverdel (HPB)</string>
     <string name="nc_settings_typing_status_title">Skrivstatus</string>
     <string name="nc_settings_use_credentials_title">Proxy kräver inloggningsuppgifter</string>
     <string name="nc_settings_warning">Varning</string>
@@ -714,6 +718,7 @@
     <string name="nc_zoom_out">Zooma ut</string>
     <string name="next_week">Nästa vecka</string>
     <string name="no_conversations_archived">Inga arkiverade konversationer</string>
+    <string name="no_meetings">Du har inga schemalagda möten</string>
     <string name="no_offline_messages_saved">Inga offlinemeddelanden sparade</string>
     <string name="no_phone_book_integration_due_to_permissions">Ingen integrering av telefonnummer på grund av saknade behörigheter</string>
     <string name="no_scheduled_messages_offline">Ingen anslutning till servern – schemalagda meddelanden kunde inte läsas in</string>
@@ -767,7 +772,10 @@
     <string name="reaction_add_failed">Det gick inte att lägga till reaktionen</string>
     <string name="reaction_delete_failed">Det gick inte att ta bort reaktionen</string>
     <string name="reaction_forbidden">Du har inte behörighet att lägga till eller ta bort reaktioner i denna konversation</string>
+    <string name="reactions_load_failed">Det gick inte att läsa in reaktioner</string>
+    <string name="reactions_remove">Ta bort reaktion</string>
     <string name="reactions_tab_all">Alla</string>
+    <string name="reactions_tap_to_remove">Tryck för att ta bort</string>
     <string name="reactions_you">Du</string>
     <string name="read_storage_no_permission">Att dela filer från lagring är inte möjligt utan behörighet</string>
     <string name="recent_threads">Senaste trådar</string>
@@ -823,6 +831,7 @@
     <string name="show_banned_participants">Visa blockerade deltagare</string>
     <string name="silent_message_hint">Tyst meddelande</string>
     <string name="sort_alphabetically">Alfabetiskt</string>
+    <string name="sort_by_activity">Efter aktivitet</string>
     <string name="sort_conversations">Sortera konversationer</string>
     <string name="starred">Favorit</string>
     <string name="startCallForbidden">Du får inte starta ett samtal</string>
@@ -921,6 +930,10 @@
     <plurals name="polls_amount_voters">
         <item quantity="one">%d röst</item>
         <item quantity="other">%d röster</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d reaktion</item>
+        <item quantity="other">%1$s, %2$d reaktioner</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d konversation med olästa meddelanden</item>
