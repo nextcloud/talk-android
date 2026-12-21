@@ -107,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
     <string name="menu_item_sort_by_size_biggest_first">最大優先</string>
     <string name="menu_item_sort_by_size_smallest_first">最小優先</string>
+    <string name="message_context_menu_title">訊息動作</string>
     <string name="message_copied">已複製訊息</string>
     <string name="message_delete_are_you_sure">您確定要刪除此訊息？</string>
     <string name="message_deleted_by_you">訊息已被您刪除</string>
@@ -115,6 +116,7 @@
     <string name="message_search_hint">搜尋 …</string>
     <string name="message_search_next_result">下一個搜尋結果</string>
     <string name="message_search_no_more_results">找不到更多訊息</string>
+    <string name="message_search_no_results">找不到訊息</string>
     <string name="message_search_previous_result">前一個搜尋結果</string>
     <string name="messages">訊息</string>
     <string name="mute_all_notifications">靜音所有通知</string>
