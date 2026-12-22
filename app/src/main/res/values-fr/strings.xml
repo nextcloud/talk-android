@@ -113,6 +113,7 @@
     <string name="message_search_hint">Recherche…</string>
     <string name="message_search_next_result">Résultat de recherche suivant</string>
     <string name="message_search_no_more_results">Aucun autre message trouvé</string>
+    <string name="message_search_no_results">Aucun message trouvé</string>
     <string name="message_search_previous_result">Résultat de recherche précédent</string>
     <string name="messages">Messages</string>
     <string name="mute_all_notifications">Désactiver les notifications</string>
@@ -510,6 +511,7 @@
     <string name="nc_retry">Réessayer</string>
     <string name="nc_room_retention">Salle réservée avec succès</string>
     <string name="nc_save_message">Enregistrer</string>
+    <string name="nc_save_participant_changes_text">Vous avez changé les participants sélectionnés.</string>
     <string name="nc_save_participant_changes_title">Enregistrer les modifications ?</string>
     <string name="nc_save_success">Enregistré avec succès</string>
     <string name="nc_schedule_message">Programmer le message</string>
@@ -697,6 +699,7 @@
     <string name="nc_zoom_out">Dézoomer</string>
     <string name="next_week">Semaine suivante</string>
     <string name="no_conversations_archived">Aucune conversation archivée</string>
+    <string name="no_meetings">Vous n\'avez aucune réunion planifiée</string>
     <string name="no_offline_messages_saved">Aucun message hors-ligne trouvé</string>
     <string name="no_phone_book_integration_due_to_permissions">Pas d\'intégration avec le carnet d\'adresses à cause d\'autorisations manquantes</string>
     <string name="no_scheduled_messages_offline">Connexion au serveur impossible - Les messages programmés n\'ont pas pu être chargés</string>
@@ -750,6 +753,7 @@
     <string name="reaction_add_failed">Impossible d\'ajouter la réaction</string>
     <string name="reaction_delete_failed">Impossible de supprimer la réaction</string>
     <string name="reaction_forbidden">Vous n\'êtes pas autorisé à ajouter ou à supprimer des réactions dans cette conversation</string>
+    <string name="reactions_load_failed">Impossible de charger les réactions</string>
     <string name="reactions_tab_all">Tout</string>
     <string name="reactions_you">Vous</string>
     <string name="read_storage_no_permission">le partage de fichier n\'est pas possible sans les permissions</string>
@@ -805,6 +809,7 @@
     <string name="show_banned_participants">Afficher les participants bannis</string>
     <string name="silent_message_hint">Message muet</string>
     <string name="sort_alphabetically">Ordre alphabétique</string>
+    <string name="sort_by_activity">Par activité</string>
     <string name="sort_conversations">Trier les conversations</string>
     <string name="starred">Favori</string>
     <string name="startCallForbidden">Vous n\'êtes pas autorisé à lancer un appel</string>
@@ -900,6 +905,11 @@
         <item quantity="one">%d vote</item>
         <item quantity="many">%d votes</item>
         <item quantity="other">%d votes</item>
+    </plurals>
+    <plurals name="reactions_tab_description">
+        <item quantity="one">%1$s, %2$d réaction</item>
+        <item quantity="many">%1$s, %2$d réactions</item>
+        <item quantity="other">%1$s, %2$d réactions</item>
     </plurals>
     <plurals name="nc_conversation_tags_unread_conversations">
         <item quantity="one">%d conversation avec des messages non lus</item>
