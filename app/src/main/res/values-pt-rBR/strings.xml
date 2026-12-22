@@ -107,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
     <string name="menu_item_sort_by_size_biggest_first">Maior primeiro</string>
     <string name="menu_item_sort_by_size_smallest_first">Menor primeiro</string>
+    <string name="message_context_menu_title">Ações de mensagens</string>
     <string name="message_copied">Mensagem copiada</string>
     <string name="message_delete_are_you_sure">Tem certeza de que deseja excluir esta mensagem?</string>
     <string name="message_deleted_by_you">Mensagem excluída por você</string>
@@ -115,6 +116,7 @@
     <string name="message_search_hint">Pesquisar …</string>
     <string name="message_search_next_result">Próximo resultado da pesquisa</string>
     <string name="message_search_no_more_results">Não foram encontradas mais mensagens</string>
+    <string name="message_search_no_results">Nenhuma mensagem encontrada</string>
     <string name="message_search_previous_result">Resultado anterior da pesquisa</string>
     <string name="messages">Mensagens</string>
     <string name="mute_all_notifications">Silenciar todas as notificações</string>
@@ -379,7 +381,7 @@
     <string name="nc_license_summary">GNU General Public License, Versão 3</string>
     <string name="nc_license_title">Licença</string>
     <string name="nc_limit_hit">O limite de %s caracteres foi atingido</string>
-    <string name="nc_listable_scope_failed">Não foi possível alterar quem pode visualizar a conversa</string>
+    <string name="nc_listable_scope_failed">Não foi possível alterar quem pode encontrar a conversa</string>
     <string name="nc_lobby">Sala de Espera</string>
     <string name="nc_lobby_start_date">Esta reunião está agendada para %1$s</string>
     <string name="nc_lobby_start_soon">A reunião vai começar em breve</string>
