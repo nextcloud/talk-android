@@ -35,7 +35,7 @@
     <string name="clear_status_message">Esborrar el missatge d\'estat</string>
     <string name="clear_status_message_after">Esborra el missatge d\'estat després</string>
     <string name="close">Tanca</string>
-    <string name="close_icon">Tanca la icona</string>
+    <string name="close_icon">Icona de tancament</string>
     <string name="connection_lost">No hi ha connexió al servidor</string>
     <string name="continuous_voice_message_recording">Bloqueja l\'enregistrament per a l\'enregistrament continu del missatge de veu</string>
     <string name="conversation_is_read_only">La conversa és només de lectura</string>
@@ -104,9 +104,11 @@
     <string name="nc_add_participants">Afegeix participants</string>
     <string name="nc_add_to_favorites">Afegeix a preferits</string>
     <string name="nc_all_ok_operation">D\'acord, tot fet!</string>
-    <string name="nc_attendee_pin">Ancora: %1$s</string>
+    <string name="nc_attendee_pin">PIN: %1$s</string>
     <string name="nc_audio_player_next">Següent</string>
     <string name="nc_audio_player_previous">Anterior</string>
+    <string name="nc_audio_player_repeat_off">Repetició desactivada</string>
+    <string name="nc_audio_seek">Posició de reproducció</string>
     <string name="nc_biometric_unlock">Desbloca %1$s</string>
     <string name="nc_call_button_content_description_answer_video_call">Respon com a trucada de vídeo</string>
     <string name="nc_call_button_content_description_answer_voice_only">Respon només com a trucada de veu</string>
@@ -114,7 +116,7 @@
     <string name="nc_call_button_content_description_camera">Commuta la càmera</string>
     <string name="nc_call_button_content_description_hangup">Penja</string>
     <string name="nc_call_button_content_description_microphone">Commuta el micròfon</string>
-    <string name="nc_call_button_content_description_pip">Obre la imatge en mode d\'imatge</string>
+    <string name="nc_call_button_content_description_pip">Obre el mode d\'imatge sobre imatge</string>
     <string name="nc_call_button_content_description_switch_camera">Canviar la càmera</string>
     <string name="nc_call_incoming">ENTRANT</string>
     <string name="nc_call_name">Nom de la conversa</string>
@@ -132,7 +134,7 @@
     <string name="nc_call_voice">%s trucada de veu</string>
     <string name="nc_camera_permission_hint">Per habilitar la comunicació per vídeo,  concediu el permís de \"Càmera\".</string>
     <string name="nc_cancel">Cancel·la</string>
-    <string name="nc_caption">Subtítol</string>
+    <string name="nc_caption">Llegenda</string>
     <string name="nc_certificate_dialog_title">Verifica el certificat</string>
     <string name="nc_certificate_error">La vostra configuració SSL ha impedit la connexió</string>
     <string name="nc_change_cert_auth">Canvia el certificat d’autenticació</string>
@@ -197,7 +199,7 @@
     <string name="nc_delete_message_leaked_to_matterbridge">El missatge s\'ha suprimit correctament, però podria haver-se filtrat a altres serveis</string>
     <string name="nc_deleted_user">S\'ha suprimit l\'usuari %1$s</string>
     <string name="nc_deleted_user_display_name">Usuari suprimit</string>
-    <string name="nc_demote">Deposat des del moderador</string>
+    <string name="nc_demote">Treu el rol de moderador</string>
     <string name="nc_description_record_voice">Grava un missatge de veu</string>
     <string name="nc_description_send_message_button">Envia un missatge</string>
     <string name="nc_diagnosis_dialog_open_checklist">Obre la llista de comprovació de resolució de problemes</string>
@@ -209,7 +211,7 @@
     <string name="nc_dialog_outdated_client_description">L\'aplicació és massa antiga i ja no és compatible amb aquest servidor. Actualitzeu-la.</string>
     <string name="nc_dialog_outdated_client_option_update">Actualització</string>
     <string name="nc_dialog_reauth_or_delete">Voleu reautoritzar o suprimir aquest compte?</string>
-    <string name="nc_dialog_save_to_storage_content">Desar aquest suport per emmagatzemar-lo permetrà que qualsevol altra aplicació del dispositiu hi accedeixi.</string>
+    <string name="nc_dialog_save_to_storage_content">Desar aquest fitxer multimèdia a l\'emmagatzematge permetrà que qualsevol altra aplicació del dispositiu hi accedeixi.</string>
     <string name="nc_dialog_save_to_storage_continue">Voleu continuar?</string>
     <string name="nc_dialog_save_to_storage_no">No</string>
     <string name="nc_dialog_save_to_storage_title">Voleu desar a l\'emmagatzematge?</string>
@@ -328,7 +330,7 @@
     <string name="nc_ok">D\'acord</string>
     <string name="nc_open_conversation">Obre Conversa</string>
     <string name="nc_open_conversation_to_registered_users">Conversa oberta als usuaris registrats</string>
-    <string name="nc_open_to_guest_app_users">També obert als usuaris d\'aplicacions convidats</string>
+    <string name="nc_open_to_guest_app_users">També obert als usuaris de l\'aplicació Convidats</string>
     <string name="nc_owner">Propietari</string>
     <string name="nc_participants">Participants</string>
     <string name="nc_participants_add">Afegeix participants</string>
@@ -393,10 +395,10 @@
     <string name="nc_server_import_account_plain">Importa el compte</string>
     <string name="nc_server_import_accounts">importa els comptes des de l\'aplicació %1$s</string>
     <string name="nc_server_import_accounts_plain">Importa els comptes</string>
-    <string name="nc_server_maintenance">Si us plau, porteu el vostre %1$s cap a manteniment</string>
+    <string name="nc_server_maintenance">Si us plau, traieu el vostre %1$s del mode de manteniment</string>
     <string name="nc_server_not_installed">Si us plau, acabeu la vostra instal·lació %1$s</string>
     <string name="nc_server_testing_connection">S\'està comprovant la connexió</string>
-    <string name="nc_server_unsupported">El servidor no té instal·lada l\'aplicació Talk</string>
+    <string name="nc_server_unsupported">El servidor no té instal·lada una versió compatible de l\'aplicació Talk</string>
     <string name="nc_server_url">Adreça del servidor https://…</string>
     <string name="nc_server_version">%1$s només funciona amb %2$s 13 i endavant</string>
     <string name="nc_set_emoji_as_conversation_picture">Estableix l\'emoticona com a imatge de conversa</string>
@@ -500,7 +502,7 @@
     <string name="nc_zoom_in">Amplia</string>
     <string name="nc_zoom_out">Allunya</string>
     <string name="next_week">Setmana següent</string>
-    <string name="no_offline_messages_saved">No s\'han desat els missatges fora de línia</string>
+    <string name="no_offline_messages_saved">No hi ha cap missatge desat fora de línia</string>
     <string name="no_phone_book_integration_due_to_permissions">No hi ha integració amb el número de telèfon perquè falten permisos</string>
     <string name="notification_off">Apagat</string>
     <string name="notification_permission">Permisos de notificacions</string>
@@ -508,7 +510,7 @@
     <string name="oneHour">1 hora</string>
     <string name="online">En línia</string>
     <string name="online_status">Estat en línia</string>
-    <string name="openConversations">Obre les converses</string>
+    <string name="openConversations">Converses obertes</string>
     <string name="open_in_files_app">Obre a l\'aplicació Fitxers</string>
     <string name="pinned_dismiss">Descarta</string>
     <string name="pinned_message_options">Opcions del missatge</string>
@@ -586,7 +588,7 @@
     <string name="starred">Preferits</string>
     <string name="startCallForbidden">No teniu permís per a iniciar una trucada</string>
     <string name="status_message">Missatge d\'estat</string>
-    <string name="switch_to_breakout_room">Canvia a la sala de descans</string>
+    <string name="switch_to_breakout_room">Canvia a la sala de treball</string>
     <string name="switch_to_main_room">Canvia a la sala principal</string>
     <string name="take_photo">Prendre una fotografia</string>
     <string name="take_photo_permission">No es pot fer una fotografia sense permisos</string>
@@ -618,7 +620,7 @@
     <string name="user_absence">%1$s és fora de l\'oficina i és possible que no respongui.</string>
     <string name="user_absence_for_one_day">%1$s és fora de l\'oficina avui</string>
     <string name="user_absence_replacement">Substitució:</string>
-    <string name="user_avatar">Utilitzar avatar</string>
+    <string name="user_avatar">Avatar de l\'usuari</string>
     <string name="user_info_address">Adreça</string>
     <string name="user_info_bluesky">Bluesky</string>
     <string name="user_info_displayname">Nom complet</string>
@@ -632,7 +634,7 @@
     <string name="user_info_twitter">Twitter</string>
     <string name="user_info_website">Lloc web</string>
     <string name="userinfo_error_text">No s\'ha pogut recuperar la informació personal de l\'usuari.</string>
-    <string name="userinfo_no_info_headline">No hi ha arranjament d\'informació personal</string>
+    <string name="userinfo_no_info_headline">No s\'ha definit cap informació personal</string>
     <string name="userinfo_no_info_text">Afegiu el nom, foto i detalls de contacte a la vostra pàgina de perfil.</string>
     <string name="video_call">Videotrucada</string>
     <string name="whats_your_status">Quin és el vostre estat?</string>
