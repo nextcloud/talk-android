@@ -97,7 +97,7 @@ class SharedItemsViewModelTest {
             .thenReturn(page(SharedItemType.POLL, 10..11, lastSeenId = 10))
 
         viewModel.loadNextItems()
-        viewModel.initialLoadItems(SharedItemType.POLL)
+        viewModel.selectType(SharedItemType.POLL)
         nextPage.complete(page(SharedItemType.FILE, 4..6, lastSeenId = 4))
 
         val state = viewModel.viewState.value as SharedItemsViewModel.LoadedState
@@ -163,12 +163,45 @@ class SharedItemsViewModelTest {
             .thenReturn(page(SharedItemType.FILE, 1..0, lastSeenId = 1, moreItemsExisting = false))
 
         viewModel.unpinMessage(pinnedItem(1))
-        viewModel.initialLoadItems(SharedItemType.FILE)
+        viewModel.selectType(SharedItemType.FILE)
         response.complete(Unit)
 
         val state = viewModel.viewState.value as SharedItemsViewModel.LoadedState
         assertEquals(setOf(SharedItemType.FILE, SharedItemType.PINNED), state.types)
         assertEquals(SharedItemType.FILE, state.selectedType)
+    }
+
+    @Test
+    fun `type selected again shows its loaded items without loading them again`() {
+        wheneverBlocking { repository.media(any(), eq(SharedItemType.FILE), eq(1)) }
+            .thenReturn(page(SharedItemType.FILE, 4..6, lastSeenId = 4))
+        wheneverBlocking { repository.media(any(), eq(SharedItemType.POLL), isNull()) }
+            .thenReturn(page(SharedItemType.POLL, 10..11, lastSeenId = 10))
+        viewModel.loadNextItems()
+
+        viewModel.selectType(SharedItemType.POLL)
+        viewModel.selectType(SharedItemType.FILE)
+        viewModel.selectType(SharedItemType.POLL)
+
+        verifyBlocking(repository, times(1)) { media(any(), eq(SharedItemType.FILE), isNull()) }
+        verifyBlocking(repository, times(1)) { media(any(), eq(SharedItemType.POLL), isNull()) }
+        assertEquals(listOf("11", "10"), loadedItemIds())
+        val fileItems = viewModel.loadedItems.value.getValue(SharedItemType.FILE).items
+        assertEquals(listOf("3", "2", "1", "6", "5", "4"), fileItems.map(SharedItem::id))
+    }
+
+    @Test
+    fun `message unpinned after switching the type is not shown when switching back`() {
+        val viewModel = pinnedViewModel(pinnedPage(1..2, lastSeenId = 1, moreItemsExisting = false))
+        val response = CompletableDeferred<Unit>()
+        wheneverBlocking { repository.unpinMessage(any(), any()) }.doSuspendableAnswer { response.await() }
+
+        viewModel.unpinMessage(pinnedItem(2))
+        viewModel.selectType(SharedItemType.FILE)
+        response.complete(Unit)
+        viewModel.selectType(SharedItemType.PINNED)
+
+        assertEquals(listOf("1"), loadedItemIds(viewModel))
     }
 
     @Test
@@ -258,7 +291,7 @@ class SharedItemsViewModelTest {
         wheneverBlocking { repository.media(any(), eq(SharedItemType.POLL), eq(20)) }
             .thenReturn(page(SharedItemType.POLL, 10..11, lastSeenId = 10))
 
-        viewModel.initialLoadItems(SharedItemType.POLL)
+        viewModel.selectType(SharedItemType.POLL)
 
         assertEquals(listOf("11", "10"), loadedItemIds())
         assertEquals(10, (viewModel.viewState.value as SharedItemsViewModel.LoadedState).items.lastSeenId)
@@ -323,7 +356,7 @@ class SharedItemsViewModelTest {
         wheneverBlocking { repository.media(any(), eq(SharedItemType.PINNED), isNull()) }.thenReturn(firstPage)
         val viewModel = SharedItemsViewModel(repository, conversationsRepository)
         viewModel.initialize(user, "roomToken")
-        viewModel.initialLoadItems(SharedItemType.PINNED)
+        viewModel.selectType(SharedItemType.PINNED)
         return viewModel
     }
 

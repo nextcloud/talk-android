@@ -96,7 +96,7 @@ class SharedItemsActivity : BaseActivity() {
 
         val colorScheme = viewThemeUtils.getColorScheme(this)
         val callbacks = SharedItemsScreenCallbacks(
-            onTypeSelected = viewModel::initialLoadItems,
+            onTypeSelected = viewModel::selectType,
             onRetry = viewModel::retry,
             onLoadMore = viewModel::loadNextItems,
             onItemClick = ::openItem,
@@ -106,6 +106,7 @@ class SharedItemsActivity : BaseActivity() {
 
         setContent {
             val viewState by viewModel.viewState.collectAsStateWithLifecycle()
+            val loadedItems by viewModel.loadedItems.collectAsStateWithLifecycle()
             val snackbarHostState = remember { SnackbarHostState() }
             val unpinFailedMessage = stringResource(R.string.nc_common_error_sorry)
             LaunchedEffect(Unit) {
@@ -121,6 +122,7 @@ class SharedItemsActivity : BaseActivity() {
                     SharedItemsScreen(
                         title = conversationName,
                         viewState = viewState,
+                        loadedItems = loadedItems,
                         isDownloading = ::isDownloading,
                         snackbarHostState = snackbarHostState,
                         callbacks = callbacks

@@ -47,6 +47,17 @@ object Log {
     @JvmStatic
     fun isLoggable(tag: String?, level: Int): Boolean = true
 
+    // Used by OkHttp's AndroidLogHandler, which logs through Log.println because isLoggable is always true here
+    @JvmStatic
+    fun println(priority: Int, tag: String, msg: String): Int {
+        kotlin.io.println("LOG($priority): $tag: $msg")
+
+        return 1
+    }
+
+    @JvmStatic
+    fun getStackTraceString(tr: Throwable?): String = tr?.stackTraceToString() ?: ""
+
     @JvmStatic
     fun v(tag: String, msg: String): Int {
         println("VERBOSE: $tag: $msg")

@@ -1342,7 +1342,13 @@ class ChatActivity :
         val dismiss = { chatViewModel.dismissMessageActions() }
         val closed = { if (shownMessage?.jsonMessageId == messageId) shownMessage = null }
         val messageContent: @Composable () -> Unit = {
-            ChatMessageLocals { MessageContextMenuMessage(chatItem, uiState.isOneToOneConversation) }
+            ChatMessageLocals {
+                MessageContextMenuMessage(
+                    chatItem = chatItem,
+                    isOneToOneConversation = uiState.isOneToOneConversation,
+                    hasChatPermission = participantPermissions?.hasChatPermission() == true
+                )
+            }
         }
 
         if (msg.isTemporary) {
@@ -1388,11 +1394,15 @@ class ChatActivity :
 
     /** The row of [chatItem] as the chat shows it, without its own interactions. */
     @Composable
-    private fun MessageContextMenuMessage(chatItem: ChatViewModel.ChatItem?, isOneToOneConversation: Boolean) {
+    private fun MessageContextMenuMessage(
+        chatItem: ChatViewModel.ChatItem?,
+        isOneToOneConversation: Boolean,
+        hasChatPermission: Boolean
+    ) {
         val context = ChatMessageContext(
             isOneToOneConversation = isOneToOneConversation,
             conversationThreadId = conversationThreadId,
-            hasChatPermission = participantPermissionsFlow.value?.hasChatPermission() == true
+            hasChatPermission = hasChatPermission
         )
         when (chatItem) {
             is ChatViewModel.ChatItem.MessageItem -> ChatMessageView(message = chatItem.uiMessage, context = context)
