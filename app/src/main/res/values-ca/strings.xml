@@ -627,6 +627,7 @@
     <string name="user_info_email">Correu electrònic</string>
     <string name="user_info_fediverse">Fedivers</string>
     <string name="user_info_headline">Capçalera</string>
+    <string name="user_info_organisation">Organització</string>
     <string name="user_info_phone">Número de telèfon</string>
     <string name="user_info_profile_enable">Habilita el perfil</string>
     <string name="user_info_pronouns">Pronoms</string>
