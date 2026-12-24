@@ -442,6 +442,7 @@ private fun MessageBubbleWithReactions(
                 .openMenuOnClick(uiMessage.id)
                 .then(if (onBubblePlaced != null) Modifier.onGloballyPositioned(onBubblePlaced) else Modifier),
             color = resolvedBubbleColor,
+            contentColor = colorScheme.onSurface,
             shape = shape
         ) {
             MessageBubbleContent(
