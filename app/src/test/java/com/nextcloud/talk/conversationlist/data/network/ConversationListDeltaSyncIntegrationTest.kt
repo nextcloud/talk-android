@@ -121,6 +121,7 @@ class ConversationListDeltaSyncIntegrationTest {
 
     @After
     fun tearDown() {
+        repository.stopBackgroundWork()
         db.close()
         RxAndroidPlugins.reset()
     }
