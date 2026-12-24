@@ -28,7 +28,7 @@
     <string name="busy">Bezet</string>
     <string name="call_in_progress">Er is een oproep bezig</string>
     <string name="call_more_actions_dialog_headline">Geavanceerde oproepopties</string>
-    <string name="call_running_since_one_hour">Deze oproep duurt al een uur.</string>
+    <string name="call_running_since_one_hour">De oproep loopt al een uur.</string>
     <string name="call_without_notification">Oproep zonder melding</string>
     <string name="camera_permission_granted">Recht voor camera verleend. Kies de camera opnieuw.</string>
     <string name="cancel_login">Inloggen annuleren</string>
@@ -63,7 +63,7 @@
     <string name="emoji_more">Meer emoji\'s</string>
     <string name="encrypted">Versleuteld</string>
     <string name="end_call">Oproep beëindigen</string>
-    <string name="end_call_for_everyone">Oproep beëindigen voor iedereen</string>
+    <string name="end_call_for_everyone">Oproep voor iedereen beëindigen</string>
     <string name="error_crash_description">De app is onverwacht gecrasht. Help ons het op te lossen door het crashrapport via het menu te verzenden.</string>
     <string name="error_crash_please_describe">Beschrijf het probleem (hoe kun je de bug of crash reproduceren?)</string>
     <string name="error_crash_title">%1$s is gecrasht</string>
@@ -263,7 +263,7 @@
     <string name="nc_conversation_type_lobby">Lobby ingeschakeld: het gesprek is beperkt tot moderators</string>
     <string name="nc_conversation_type_mentions_moderators">Alleen moderators mogen iedereen vermelden</string>
     <string name="nc_conversation_type_message_expiration">Berichten verlopen na %1$s</string>
-    <string name="nc_conversation_type_message_expiration_custom">Verlopen van berichten is ingeschakeld</string>
+    <string name="nc_conversation_type_message_expiration_custom">Berichtverval is ingeschakeld</string>
     <string name="nc_conversation_type_sip">Inbellen via telefoon en SIP ingeschakeld</string>
     <string name="nc_conversation_type_sip_no_pin">Inbellen zonder pincode toegestaan</string>
     <string name="nc_conversation_types_error">Gesprekstypes kunnen niet worden geladen</string>
@@ -272,7 +272,7 @@
     <string name="nc_copy_message">Kopiëren</string>
     <string name="nc_copy_message_link">Berichtlink kopiëren</string>
     <string name="nc_copy_password">Wachtwoord kopiëren</string>
-    <string name="nc_create_new_conversation">Nieuw gesprek maken</string>
+    <string name="nc_create_new_conversation">Een nieuw gesprek maken</string>
     <string name="nc_create_poll">Peiling maken</string>
     <string name="nc_custom_color">Aangepaste kleur</string>
     <string name="nc_date_header_today">Vandaag</string>
@@ -331,7 +331,7 @@
     <string name="nc_federated_user">Gefedereerde gebruiker</string>
     <string name="nc_federation_invitation_accept">Accepteren</string>
     <string name="nc_federation_invitation_reject">Weigeren</string>
-    <string name="nc_federation_invited_to_room">van %1$s om %2$s</string>
+    <string name="nc_federation_invited_to_room">van %1$s op %2$s</string>
     <string name="nc_federation_no_invitations">Geen wachtende uitnodigingen</string>
     <string name="nc_federation_pending_invitation_hint">Je hebt wachtende uitnodigingen</string>
     <string name="nc_file_browser_back">Terug</string>
@@ -472,7 +472,7 @@
     <string name="nc_ok">OK</string>
     <string name="nc_ongoing_meeting">Lopende vergadering</string>
     <string name="nc_open_conversation">Open gesprek</string>
-    <string name="nc_open_conversation_to_registered_users">Open gesprek voor geregistreerde gebruikers</string>
+    <string name="nc_open_conversation_to_registered_users">Gesprek openstellen voor geregistreerde gebruikers</string>
     <string name="nc_open_to_guest_app_users">Ook toegankelijk voor gebruikers van de app Gasten</string>
     <string name="nc_owner">Eigenaar</string>
     <string name="nc_participant_in_call">In oproep</string>
@@ -559,7 +559,7 @@
     <string name="nc_send_now">Nu verzenden</string>
     <string name="nc_send_voice_recording">Spraakopname verzenden</string>
     <string name="nc_sensitive_conversation">Gevoelig gesprek</string>
-    <string name="nc_sensitive_conversation_hint">Berichtvoorvertoning wordt uitgeschakeld in de gesprekslijst en meldingen</string>
+    <string name="nc_sensitive_conversation_hint">Berichtvoorvertoning wordt uitgeschakeld in de gesprekkenlijst en meldingen</string>
     <string name="nc_sent_a_gif" formatted="true">%1$s heeft een GIF verzonden.</string>
     <string name="nc_sent_a_gif_you">Je hebt een GIF verzonden.</string>
     <string name="nc_sent_a_video" formatted="true">%1$s heeft een video verzonden.</string>
@@ -791,7 +791,7 @@
     <string name="recording_consent_description">De opname kan je stem, video van je camera en schermdeling bevatten. Je toestemming is nodig voordat je aan de oproep deelneemt. Geef je toestemming?</string>
     <string name="recording_consent_for_conversation_description">Toestemming voor opname vereisen voordat iemand aan een oproep in dit gesprek deelneemt</string>
     <string name="recording_consent_for_conversation_title">Toestemming voor opname</string>
-    <string name="recording_consent_title">De oproep kan worden opgenomen.</string>
+    <string name="recording_consent_title">De oproep wordt mogelijk opgenomen.</string>
     <string name="recording_settings_title">Opnemen</string>
     <string name="renamed_conversation">Gesprek %1$s is hernoemd</string>
     <string name="resend_message">Opnieuw verzenden</string>
@@ -835,7 +835,7 @@
     <string name="sort_conversations">Gesprekken sorteren</string>
     <string name="starred">Favoriet</string>
     <string name="startCallForbidden">Je mag geen oproep starten</string>
-    <string name="start_thread">Thread maken</string>
+    <string name="start_thread">Een thread maken</string>
     <string name="status_message">Statusbericht</string>
     <string name="switch_to_breakout_room">Naar aparte ruimte gaan</string>
     <string name="switch_to_main_room">Naar hoofdruimte gaan</string>
@@ -920,8 +920,8 @@
         <item quantity="other">%d berichten verwijderen</item>
     </plurals>
     <plurals name="nc_conversation_auto_delete_info">
-        <item quantity="one">Dit gesprek wordt automatisch verwijderd voor iedereen na %1$d dag zonder activiteit</item>
-        <item quantity="other">Dit gesprek wordt automatisch verwijderd voor iedereen na %1$d dagen zonder activiteit</item>
+        <item quantity="one">Dit gesprek wordt automatisch voor iedereen verwijderd na %1$d dag zonder activiteit</item>
+        <item quantity="other">Dit gesprek wordt automatisch voor iedereen verwijderd na %1$d dagen zonder activiteit</item>
     </plurals>
     <plurals name="thread_replies">
         <item quantity="one">%d antwoord</item>

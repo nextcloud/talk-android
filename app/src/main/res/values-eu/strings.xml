@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Sarrerako deien pantaila blokeo-pantailaren gainean erakusteko baimena ez dago emanda. Eman baimena sarrerako deiak blokeo-pantailan ager daitezen!</string>
     <string name="full_screen_intent_permission_title">Erakutsi sarrerako deia blokeo-pantailaren gainean</string>
     <string name="gplay_available_no">Google Play zerbitzuak ez daude erabilgarri. Jakinarazpenak ez dira onartzen</string>
+    <string name="group_group_first">Taldea lehenik</string>
     <string name="group_none">Taldekatzerik ez</string>
+    <string name="group_private_first">Pribatua lehenik</string>
     <string name="hint_edited_message">(editatuta)</string>
     <string name="internal_note">Barneko oharra</string>
     <string name="invisible">Ikusezina</string>
@@ -105,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
     <string name="menu_item_sort_by_size_biggest_first">Handienak lehenengo</string>
     <string name="menu_item_sort_by_size_smallest_first">Txikienak lehenengo</string>
+    <string name="message_context_menu_title">Mezu ekintzak</string>
     <string name="message_copied">Mezua kopiatu da</string>
     <string name="message_delete_are_you_sure">Ziur zaude mezu hau ezabatu nahi duzula?</string>
     <string name="message_deleted_by_you">Mezua ezabatu duzu</string>
@@ -113,6 +116,7 @@
     <string name="message_search_hint">Bilatu …</string>
     <string name="message_search_next_result">Hurrengo bilaketa-emaitza</string>
     <string name="message_search_no_more_results">Ez da mezu gehiagorik aurkitu</string>
+    <string name="message_search_no_results">Ez da mezurik aurkitu</string>
     <string name="message_search_previous_result">Aurreko bilaketa-emaitza</string>
     <string name="messages">Mezuak</string>
     <string name="mute_all_notifications">Isilarazi jakinarazpen guztiak</string>
@@ -714,6 +718,7 @@
     <string name="nc_zoom_out">Txikiagotu</string>
     <string name="next_week">Hurrengo astea</string>
     <string name="no_conversations_archived">Ez dago artxibatutako elkarrizketarik</string>
+    <string name="no_meetings">Ez daukazu bilerarik antolatuta</string>
     <string name="no_offline_messages_saved">Ez dago lineaz kanpoko mezurik gordeta</string>
     <string name="no_phone_book_integration_due_to_permissions">Ezin izan da telefono zenbakia integratu, baimen falta dela eta</string>
     <string name="no_scheduled_messages_offline">Ez dago zerbitzarirako konexiorik - Ezin izan dira programatutako mezuak kargatu</string>
@@ -826,6 +831,7 @@
     <string name="show_banned_participants">Erakutsi debekatutako parte-hartzaileak</string>
     <string name="silent_message_hint">Mezu isila</string>
     <string name="sort_alphabetically">Alfabetikoki</string>
+    <string name="sort_by_activity">Jardueraren arabera</string>
     <string name="sort_conversations">Ordenatu elkarrizketak</string>
     <string name="starred">Gogokoa</string>
     <string name="startCallForbidden">Ez duzu dei bat hasteko baimenik</string>

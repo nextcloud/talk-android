@@ -72,6 +72,7 @@
     <string name="nc_add_to_favorites">Agregar a tus favoritos</string>
     <string name="nc_all_ok_operation">¡OK, ya terminamos!</string>
     <string name="nc_attendee_pin">Fijar: %1$s</string>
+    <string name="nc_audio_player_next">Siguiente</string>
     <string name="nc_audio_player_previous">Previo</string>
     <string name="nc_biometric_unlock">Desbloquear %1$s</string>
     <string name="nc_call_button_content_description_answer_video_call">Responder como videollamada</string>
@@ -162,6 +163,8 @@
     <string name="nc_dialog_outdated_client_description">La aplicación es demasiado antigua y ya no es compatible con este servidor. Por favor, actualízala.</string>
     <string name="nc_dialog_outdated_client_option_update">Actualizar</string>
     <string name="nc_dialog_reauth_or_delete">¿Quieres volver a autorizar o eliminar esta cuenta?</string>
+    <string name="nc_dialog_save_to_storage_no">No</string>
+    <string name="nc_dialog_save_to_storage_yes">Sí</string>
     <string name="nc_discard">Descartar</string>
     <string name="nc_display_name_not_fetched">No se pudo obtener el nombre a desplegar, abortando</string>
     <string name="nc_display_name_not_stored">No se pudo almacenar el nombre a desplegar, abortando</string>
@@ -391,6 +394,7 @@
     <string name="nc_start_screen_sharing">Compartir la pantalla</string>
     <string name="nc_start_time">Hora de inicio</string>
     <string name="nc_switch_account">Cambiar cuenta</string>
+    <string name="nc_team">Equipo</string>
     <string name="nc_undo">Deshacer</string>
     <string name="nc_upload_choose_local_files">Elegir archivos</string>
     <string name="nc_upload_failed">Lo siento, error al subir</string>
@@ -427,6 +431,7 @@
     <string name="polls_end_poll_confirm">¿Realmente deseas finalizar esta encuesta? Esto no se puede deshacer.</string>
     <string name="polls_max_votes_reached">No puedes votar con más opciones para esta encuesta.</string>
     <string name="polls_multiple_answers">Respuestas múltiples</string>
+    <string name="polls_option_hint">Opción %1$d</string>
     <string name="polls_options">Opciones</string>
     <string name="polls_private_poll">Encuesta privada</string>
     <string name="polls_question">Pregunta</string>
