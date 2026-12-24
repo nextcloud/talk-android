@@ -83,6 +83,7 @@ class ConversationListFreshnessIntegrationTest {
     private val chatNetwork: ChatNetworkDataSource = mock()
     private val conversationsNetwork: ConversationsNetworkDataSource = mock()
     private val networkMonitor: NetworkMonitor = mock()
+    private val repositories = mutableListOf<OfflineFirstConversationsRepository>()
 
     @Before
     fun setUp() {
@@ -112,6 +113,7 @@ class ConversationListFreshnessIntegrationTest {
 
     @After
     fun tearDown() {
+        repositories.forEach { it.stopBackgroundWork() }
         db.close()
         RxAndroidPlugins.reset()
     }
@@ -191,17 +193,7 @@ class ConversationListFreshnessIntegrationTest {
     @Test
     fun `a single-room refresh cannot revert the read state while its marker is pending`() {
         val user = user(withKeepNotificationsCapability = false)
-        val repository = OfflineFirstConversationsRepository(
-            db.conversationsDao(),
-            conversationsNetwork,
-            chatNetwork,
-            networkMonitor,
-            syncer,
-            conversationListUpdater,
-            ArbitraryStorageManager(ArbitraryStoragesRepositoryImpl(db.arbitraryStoragesDao())),
-            ApplicationProvider.getApplicationContext(),
-            mock<Logger>()
-        )
+        val repository = repository()
         wheneverBlocking { chatNetwork.getRoom(any(), any()) }.thenReturn(
             ConversationModel.mapToConversationModel(
                 staleServerRoom(lastReadMessage = 10, unreadMessages = 2),
@@ -261,17 +253,7 @@ class ConversationListFreshnessIntegrationTest {
     @Test
     fun `a sync cannot revert the read state while its marker is pending`() {
         val user = user(withKeepNotificationsCapability = false)
-        val repository = OfflineFirstConversationsRepository(
-            db.conversationsDao(),
-            conversationsNetwork,
-            chatNetwork,
-            networkMonitor,
-            syncer,
-            conversationListUpdater,
-            ArbitraryStorageManager(ArbitraryStoragesRepositoryImpl(db.arbitraryStoragesDao())),
-            ApplicationProvider.getApplicationContext(),
-            mock<Logger>()
-        )
+        val repository = repository()
         whenever(conversationsNetwork.getRooms(any(), any(), any(), anyOrNull())).thenReturn(
             roomList(listOf(staleServerRoom(lastReadMessage = 10, unreadMessages = 2))),
             roomList(listOf(staleServerRoom(lastReadMessage = 12, unreadMessages = 0))),
@@ -375,17 +357,7 @@ class ConversationListFreshnessIntegrationTest {
     @Test
     fun `room list flow reflects database writes reactively`() {
         val user = user(withKeepNotificationsCapability = false)
-        val repository = OfflineFirstConversationsRepository(
-            db.conversationsDao(),
-            conversationsNetwork,
-            chatNetwork,
-            networkMonitor,
-            syncer,
-            conversationListUpdater,
-            ArbitraryStorageManager(ArbitraryStoragesRepositoryImpl(db.arbitraryStoragesDao())),
-            ApplicationProvider.getApplicationContext(),
-            mock<Logger>()
-        )
+        val repository = repository()
         whenever(conversationsNetwork.getRooms(any(), any(), any(), anyOrNull())).thenReturn(
             roomList(listOf(ConversationDto(token = ROOM_TOKEN, lastActivity = 10, unreadMessages = 1)))
         )
@@ -457,9 +429,10 @@ class ConversationListFreshnessIntegrationTest {
         val user = user(withKeepNotificationsCapability = false)
         val repository = repository()
         val refreshInFlight = Gate()
+        val refetchInFlight = Gate()
         val syncStarted = CountDownLatch(1)
         val releaseSync = CountDownLatch(1)
-        val roomRequests = stubGetRoom(gatedCalls = mapOf(1 to refreshInFlight)) {
+        val roomRequests = stubGetRoom(gatedCalls = mapOf(1 to refreshInFlight, 2 to refetchInFlight)) {
             roomModel(serverRoom(lastActivity = 13), user)
         }
         whenever(conversationsNetwork.getRooms(any(), any(), any(), anyOrNull())).thenReturn(
@@ -488,6 +461,7 @@ class ConversationListFreshnessIntegrationTest {
             sync.join()
             assertEquals("the later written answer wins", 12L, conversationEntity().lastActivity)
 
+            refetchInFlight.release.complete(Unit)
             awaitUntil { roomRequests.get() == 2 && conversationEntity().lastActivity == 13L }
         }
     }
@@ -497,7 +471,10 @@ class ConversationListFreshnessIntegrationTest {
         val user = user(withKeepNotificationsCapability = false)
         val repository = repository()
         // the server's newest messages were deleted, so the room reports a lower activity
-        val roomRequests = stubGetRoom { roomModel(serverRoom(lastActivity = 11), user) }
+        val refetchInFlight = Gate()
+        val roomRequests = stubGetRoom(gatedCalls = mapOf(3 to refetchInFlight)) {
+            roomModel(serverRoom(lastActivity = 11), user)
+        }
 
         runBlocking {
             seedConversation(lastActivity = 10, lastReadMessage = 10, unreadMessages = 0)
@@ -519,6 +496,7 @@ class ConversationListFreshnessIntegrationTest {
             )
             assertEquals("the later written answer wins", 13L, conversationEntity().lastActivity)
 
+            refetchInFlight.release.complete(Unit)
             awaitUntil { roomRequests.get() == 3 && conversationEntity().lastActivity == 11L }
         }
     }
@@ -658,7 +636,7 @@ class ConversationListFreshnessIntegrationTest {
             ArbitraryStorageManager(ArbitraryStoragesRepositoryImpl(db.arbitraryStoragesDao())),
             ApplicationProvider.getApplicationContext(),
             mock<Logger>()
-        )
+        ).also { repositories += it }
 
     private fun staleServerRoom(
         lastReadMessage: Int,
