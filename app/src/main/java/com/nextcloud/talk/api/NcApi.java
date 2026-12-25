@@ -190,7 +190,8 @@ public interface NcApi {
                                         @Url String url,
                                         @Field("flags") Integer inCall,
                                         @Field("silent") Boolean callWithoutNotification,
-                                        @Nullable @Field("recordingConsent") Boolean recordingConsent);
+                                        @Nullable @Field("recordingConsent") Boolean recordingConsent,
+                                        @Nullable @Field("silentFor[]") List<String> silentFor);
 
     /*
     Server URL is: baseUrl + ocsApiVersion + spreedApiVersion + /call/callToken
