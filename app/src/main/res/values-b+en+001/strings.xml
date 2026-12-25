@@ -78,7 +78,9 @@
     <string name="full_screen_intent_permission_not_granted">Incoming call screen over lock screen is not granted. Please grant this so incoming calls appear on the lock screen!</string>
     <string name="full_screen_intent_permission_title">Show incoming call over lock screen</string>
     <string name="gplay_available_no">Google Play services are not available.Notifications are not supported</string>
+    <string name="group_group_first">Group first</string>
     <string name="group_none">No grouping</string>
+    <string name="group_private_first">Private first</string>
     <string name="hint_edited_message">(edited)</string>
     <string name="internal_note">Internal note</string>
     <string name="invisible">Invisible</string>
@@ -105,6 +107,7 @@
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
     <string name="menu_item_sort_by_size_biggest_first">Biggest first</string>
     <string name="menu_item_sort_by_size_smallest_first">Smallest first</string>
+    <string name="message_context_menu_title">Message actions</string>
     <string name="message_copied">Message copied</string>
     <string name="message_delete_are_you_sure">Are you sure you want to delete this message?</string>
     <string name="message_deleted_by_you">Message deleted by you</string>
@@ -113,6 +116,7 @@
     <string name="message_search_hint">Search …</string>
     <string name="message_search_next_result">Next search result</string>
     <string name="message_search_no_more_results">No more messages found</string>
+    <string name="message_search_no_results">No messages found</string>
     <string name="message_search_previous_result">Previous search result</string>
     <string name="messages">Messages</string>
     <string name="mute_all_notifications">Mute all notifications</string>
@@ -714,6 +718,7 @@
     <string name="nc_zoom_out">Zoom out</string>
     <string name="next_week">Next week</string>
     <string name="no_conversations_archived">No archived conversations</string>
+    <string name="no_meetings">You have no meetings scheduled</string>
     <string name="no_offline_messages_saved">No offline messages saved</string>
     <string name="no_phone_book_integration_due_to_permissions">No phone number integration due to missing permissions</string>
     <string name="no_scheduled_messages_offline">No connection to server - Scheduled messages could not be loaded</string>
@@ -826,6 +831,7 @@
     <string name="show_banned_participants">Show banned participants</string>
     <string name="silent_message_hint">Silent message</string>
     <string name="sort_alphabetically">Alphabetically</string>
+    <string name="sort_by_activity">By activity</string>
     <string name="sort_conversations">Sort conversations</string>
     <string name="starred">Favourite</string>
     <string name="startCallForbidden">You are not allowed to start a call</string>
