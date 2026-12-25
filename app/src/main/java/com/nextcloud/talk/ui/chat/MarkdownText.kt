@@ -78,7 +78,8 @@ private const val CHIP_VERTICAL_PADDING_DP = 2f
 private const val CHIP_CORNER_RADIUS_DP = 16f
 
 val validLinkRegex = Regex(
-    """(?<!\w)https?://(?:www\.)?[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?::\d{1,5})?(?:/[^\s)]*)?""",
+    """(?<!\w)https?://(?:www\.)?[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?::\d{1,5})?""" +
+        """(?:[/?#](?:[^\s()]|\([^\s()]*\))*)?""",
     RegexOption.IGNORE_CASE
 )
 
