@@ -2040,6 +2040,10 @@ class CallActivity : CallBaseActivity() {
                 }
 
                 override fun onNext(capabilitiesOverall: CapabilitiesOverall) {
+                    if (isDestroyed) {
+                        // The signaling connection outlives the call screen and is shared with the following calls
+                        return
+                    }
                     // FIXME check for compatible Call API version
                     // The policy comes from these fresh capabilities, not from the cached ones of the user
                     capabilitiesOverall.ocs?.data?.capabilities?.let {
