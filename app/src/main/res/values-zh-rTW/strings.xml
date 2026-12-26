@@ -322,11 +322,11 @@
     <string name="nc_expire_message_eight_hours">8小時</string>
     <string name="nc_expire_message_four_weeks">4 週</string>
     <string name="nc_expire_message_off">關閉</string>
-    <string name="nc_expire_message_one_day">1天</string>
+    <string name="nc_expire_message_one_day">1 天</string>
     <string name="nc_expire_message_one_hour">1小時</string>
     <string name="nc_expire_message_one_week">1週</string>
     <string name="nc_expire_messages">過期聊天訊息</string>
-    <string name="nc_expire_messages_explanation">聊天訊息可能會在一定時間後逾期。注意: 在聊天中分享的檔案不會為所有者刪除，但將不再於對話中被分享。</string>
+    <string name="nc_expire_messages_explanation">聊天訊息可能會在一定時間後過期。注意：在聊天中分享的檔案不會為所有者刪除，但將不再於對話中被分享。</string>
     <string name="nc_external_server_failed">汲取訊號設定失敗</string>
     <string name="nc_federated_user">聯盟使用者</string>
     <string name="nc_federation_invitation_accept">接受</string>
@@ -422,7 +422,7 @@
     <string name="nc_mention_everyone">所有人</string>
     <string name="nc_mention_permissions_failed">無法變更誰能提及 @all</string>
     <string name="nc_message_failed">傳送訊息失敗</string>
-    <string name="nc_message_failed_to_send">傳送訊息失敗: </string>
+    <string name="nc_message_failed_to_send">傳送訊息失敗：</string>
     <string name="nc_message_not_added_to_notes">無法新增訊息至筆記</string>
     <string name="nc_message_quote_cancel_reply">取消回覆</string>
     <string name="nc_message_read">訊息已讀</string>

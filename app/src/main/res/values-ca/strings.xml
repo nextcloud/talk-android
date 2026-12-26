@@ -504,6 +504,7 @@
     <string name="next_week">Setmana següent</string>
     <string name="no_offline_messages_saved">No hi ha cap missatge desat fora de línia</string>
     <string name="no_phone_book_integration_due_to_permissions">No hi ha integració amb el número de telèfon perquè falten permisos</string>
+    <string name="notification_mention_only">Només les mencions amb @</string>
     <string name="notification_off">Apagat</string>
     <string name="notification_permission">Permisos de notificacions</string>
     <string name="notifications_default">Per defecte</string>
