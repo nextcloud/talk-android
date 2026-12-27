@@ -55,7 +55,7 @@
     <string name="ecosystem_apps_more">Més</string>
     <string name="ecosystem_apps_notes">Notes</string>
     <string name="edit">Editar</string>
-    <string name="edit_error_24_hours_old_message">Els missatges mes antics de 24 hores no es poden editar</string>
+    <string name="edit_error_24_hours_old_message">No es poden editar els missatges de fa més de 24 hores.</string>
     <string name="encrypted">Xifrat</string>
     <string name="end_call">Finalitzar la trucada</string>
     <string name="end_call_for_everyone">Finalitzar la trucada per a tothom</string>
@@ -161,10 +161,11 @@
     <string name="nc_connecting_call">S\'està connectant …</string>
     <string name="nc_contact_chat_start">Inici</string>
     <string name="nc_contacts_done">Fet</string>
+    <string name="nc_contacts_section_emails">Adreces electròniques</string>
     <string name="nc_contacts_section_groups">Grups</string>
     <string name="nc_contacts_section_teams">Equips</string>
     <string name="nc_conversation_description">Descripció de la conversa</string>
-    <string name="nc_conversation_menu_conversation_go_to_file">Vés al fitxer</string>
+    <string name="nc_conversation_menu_conversation_go_to_file">Ves al fitxer</string>
     <string name="nc_conversation_menu_conversation_info">Informació de la conversa</string>
     <string name="nc_conversation_menu_video_call">Trucada de vídeo </string>
     <string name="nc_conversation_menu_voice_call">Trucada de veu</string>
@@ -405,7 +406,7 @@
     <string name="nc_set_new_password">Estableix una contrasenya nova</string>
     <string name="nc_set_password">Defineix la contrasenya</string>
     <string name="nc_settings">Paràmetres</string>
-    <string name="nc_settings_account_updated">S\'ha actualitzat el vostre compte ja existent enlloc d’afegir-ne un de nou</string>
+    <string name="nc_settings_account_updated">S\'ha actualitzat el compte existent en lloc d\'afegir-ne un de nou</string>
     <string name="nc_settings_advanced_title">Avançat</string>
     <string name="nc_settings_appearance">Aparença</string>
     <string name="nc_settings_call_ringtone">Trucades</string>
@@ -459,7 +460,7 @@
     <string name="nc_settings_typing_status_title">Estat d\'escriptura</string>
     <string name="nc_settings_use_credentials_title">El proxy necessita credencials</string>
     <string name="nc_settings_warning">Avís</string>
-    <string name="nc_settings_wrong_account">Només el compte actual pot ser re-autoritzat</string>
+    <string name="nc_settings_wrong_account">Només es pot reautoritzar el compte actual</string>
     <string name="nc_share_contact">Comparteix el contacte</string>
     <string name="nc_share_contact_permission">Es necessita permís per llegir els contactes</string>
     <string name="nc_share_current_location">Comparteix la ubicació actual</string>
@@ -537,7 +538,7 @@
     <string name="reactions_tab_all">Totes</string>
     <string name="reactions_you">Vós</string>
     <string name="read_storage_no_permission">No es poden compartir fitxers des de l\'emmagatzematge sense permisos</string>
-    <string name="record_active_info">La trucada està sent enregistrada</string>
+    <string name="record_active_info">S\'està enregistrant la trucada</string>
     <string name="record_cancel_start">Cancel·la l\'inici de la gravació</string>
     <string name="record_failed_info">La gravació ha fallat. Poseu-vos en contacte amb el vostre administrador.</string>
     <string name="record_start_description">Iniciar l\'enregistrament</string>
