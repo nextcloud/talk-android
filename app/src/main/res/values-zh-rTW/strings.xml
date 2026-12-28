@@ -209,8 +209,8 @@
     <string name="nc_clear_history">刪除所有訊息</string>
     <string name="nc_clear_history_success">已刪除所有訊息</string>
     <string name="nc_clear_history_warning">您確定要刪除對話內所有的訊息嗎？</string>
-    <string name="nc_client_cert_change">變更客戶端憑證</string>
-    <string name="nc_client_cert_setup">設定客戶端憑證</string>
+    <string name="nc_client_cert_change">變更用戶端憑證</string>
+    <string name="nc_client_cert_setup">設定用戶端憑證</string>
     <string name="nc_close_video_playback">關閉影片播放</string>
     <string name="nc_common_and">與</string>
     <string name="nc_common_copy">複製</string>
@@ -338,7 +338,7 @@
     <string name="nc_file_permission_editable">可編輯</string>
     <string name="nc_file_permission_view_only">僅檢視</string>
     <string name="nc_file_storage_permission">需要檔案存取權限</string>
-    <string name="nc_filter">過濾對話</string>
+    <string name="nc_filter">篩選對話</string>
     <string name="nc_following_link">使用者追隨一個公開連結</string>
     <string name="nc_formatted_message_you">你: %1$s</string>
     <string name="nc_formatted_message_you_prefix">您：</string>
@@ -736,8 +736,8 @@
     <string name="open_notes">開啟筆記</string>
     <string name="open_thread">到討論串</string>
     <string name="pin_24hr">釘選24小時</string>
-    <string name="pin_30_days">釘選30天</string>
-    <string name="pin_7_days">釘選7天</string>
+    <string name="pin_30_days">釘選 30 天</string>
+    <string name="pin_7_days">釘選 7 天</string>
     <string name="pin_message">釘選訊息</string>
     <string name="pinned">已釘選</string>
     <string name="pinned_by_author">%1$s（由 %2$s 釘選）</string>
