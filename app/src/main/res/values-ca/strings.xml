@@ -219,8 +219,8 @@
     <string name="nc_dialog_save_to_storage_title">Voleu desar a l\'emmagatzematge?</string>
     <string name="nc_dialog_save_to_storage_yes">Sí</string>
     <string name="nc_discard">Descarta\'l</string>
-    <string name="nc_display_name_not_fetched">No s’ha pogut obtenir el nom de visualització, s\'està avortant</string>
-    <string name="nc_display_name_not_stored">No s\'ha pogut emmagatzemar el nom de visualització, s\'està avortant</string>
+    <string name="nc_display_name_not_fetched">No s’ha pogut obtenir el nom visible, s\'està avortant</string>
+    <string name="nc_display_name_not_stored">No s\'ha pogut emmagatzemar el nom visible, s\'està avortant</string>
     <string name="nc_edit_icon">Edició</string>
     <string name="nc_edit_message">Edició</string>
     <string name="nc_edit_message_text">Edició del missatge</string>

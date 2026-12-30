@@ -298,7 +298,7 @@
     <string name="nc_diagnosis_dialog_open_checklist">Checklist voor probleemoplossing openen</string>
     <string name="nc_diagnosis_dialog_open_diagnosis">Diagnosescherm openen</string>
     <string name="nc_diagnosis_dialog_open_dontkillmyapp_website">dontkillmyapp.com openen</string>
-    <string name="nc_dialog_introduce_unifiedpush_selection">Je gaat je standaard pushservice selecteren</string>
+    <string name="nc_dialog_introduce_unifiedpush_selection">Je gaat je standaardpushdienst selecteren</string>
     <string name="nc_dialog_invalid_password">Ongeldig wachtwoord</string>
     <string name="nc_dialog_maintenance_mode_description">Server staat momenteel in onderhoudsmodus.</string>
     <string name="nc_dialog_outdated_client">App is verouderd</string>
@@ -609,7 +609,7 @@
     <string name="nc_settings_other_notifications_ringtone">Berichten</string>
     <string name="nc_settings_other_sound">Ander geluid…</string>
     <string name="nc_settings_phone_book_integration_desc">Contactpersonen op telefoonnummer koppelen om Talk-snelkoppelingen in de contacten-app van het systeem op te nemen</string>
-    <string name="nc_settings_phone_book_integration_phone_number_dialog_429">Fout 429 Te veel aanvragen</string>
+    <string name="nc_settings_phone_book_integration_phone_number_dialog_429">Fout 429 Te veel verzoeken</string>
     <string name="nc_settings_phone_book_integration_phone_number_dialog_description">Je kunt je telefoonnummer instellen zodat andere gebruikers je kunnen vinden</string>
     <string name="nc_settings_phone_book_integration_phone_number_dialog_edit_text_hint">Telefoonnummer invoeren</string>
     <string name="nc_settings_phone_book_integration_phone_number_dialog_invalid">Ongeldig telefoonnummer</string>
