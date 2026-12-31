@@ -903,7 +903,7 @@ class ChatActivity :
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(bottomInsets)
+                    .offset { IntOffset(0, -bottomOverlayHeightPx()) }
             ) { data ->
                 val onClick = (data.visuals as? ChatSnackbarVisuals)?.isClickable == true
                 Snackbar(
@@ -967,8 +967,8 @@ class ChatActivity :
     private var snackbarJob: Job? = null
 
     /**
-     * Shows [message] in place of the snackbar shown before, for 1.5 seconds if [duration] is short and 2.75 seconds
-     * otherwise, so it doesn't cover the message input for long. [onClick] runs when it is tapped.
+     * Shows [message] above the message input in place of the snackbar shown before, for 1.5 seconds if [duration] is
+     * short and 2.75 seconds otherwise. [onClick] runs when it is tapped.
      */
     fun showSnackbar(
         message: String,
@@ -984,6 +984,10 @@ class ChatActivity :
                 onClick?.invoke()
             }
         }
+    }
+
+    fun dismissSnackbar() {
+        snackbarJob?.cancel()
     }
 
     /** The time a snackbar of [duration] is shown, longer if the accessibility settings ask for it. */

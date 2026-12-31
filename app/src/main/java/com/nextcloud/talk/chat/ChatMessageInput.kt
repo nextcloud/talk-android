@@ -673,6 +673,7 @@ class ChatMessageInput(private val chatActivity: ChatActivity, private val hasIn
         val recordingInProgress = chatViewModel.getVoiceRecordingInProgress.value == true
         when (gesture) {
             is RecordGesture.Down -> {
+                chatActivity.dismissSnackbar()
                 isRecordingGesture = false
                 if (!chatActivity.isRecordAudioPermissionGranted()) {
                     chatActivity.requestRecordAudioPermissions()
