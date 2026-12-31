@@ -135,6 +135,7 @@
     <string name="nc_conversation_tags_favorites">Favoritos</string>
     <string name="nc_conversation_tags_filter_all">Todos</string>
     <string name="nc_conversation_tags_manage">Gestionar etiquetas</string>
+    <string name="nc_conversation_tags_name_hint">Nombre de la etiqueta</string>
     <string name="nc_conversation_tags_new">Nueva etiqueta</string>
     <string name="nc_conversation_tags_rename">Renombrar etiqueta</string>
     <string name="nc_conversation_tags_save">Save</string>

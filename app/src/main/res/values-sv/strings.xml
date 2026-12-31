@@ -21,7 +21,7 @@
     <string name="back_button">Tillbakaknapp</string>
     <string name="ban">Blockera</string>
     <string name="ban_participant">Blockera deltagare</string>
-    <string name="bans_list">Blockeringslista</string>
+    <string name="bans_list">Lista över blockerade deltagare</string>
     <string name="battery_optimization_ignored">Batterioptimeringen ignoreras, allt är som det ska</string>
     <string name="battery_optimization_not_ignored">Batterioptimeringen är aktiverad och kan orsaka problem. Inaktivera den.</string>
     <string name="battery_optimization_title">Batteriinställningar</string>
@@ -33,7 +33,7 @@
     <string name="camera_permission_granted">Kameraåtkomst beviljad. Välj kamera igen.</string>
     <string name="cancel_login">Avbryt inloggningen</string>
     <string name="chat_messages_load_gap">Vissa meddelanden kunde inte läsas in</string>
-    <string name="choose_avatar_from_cloud">Välj avatar från moln</string>
+    <string name="choose_avatar_from_cloud">Välj avatar från molnet</string>
     <string name="clear_status_message">Rensa statusmeddelande</string>
     <string name="clear_status_message_after">Rensa statusmeddelande efter</string>
     <string name="close">Stäng</string>
@@ -130,7 +130,7 @@
     <string name="nc_add_file">Lägg till i konversation</string>
     <string name="nc_add_more_files">Lägg till fler filer</string>
     <string name="nc_add_participants">Lägg till deltagare</string>
-    <string name="nc_add_to_favorites">Lägg till som favorit</string>
+    <string name="nc_add_to_favorites">Lägg till i favoriter</string>
     <string name="nc_add_to_home_screen">Lägg till på hemskärmen</string>
     <string name="nc_all_ok_operation">Ok, allt klart!</string>
     <string name="nc_announcement">Tillkännagivande</string>

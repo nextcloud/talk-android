@@ -92,7 +92,7 @@
     <string name="message_poll_tap_to_open">Toqueu per obrir l\'enquesta</string>
     <string name="message_search_hint">Cerca …</string>
     <string name="messages">Missatges</string>
-    <string name="mute_all_notifications">Silencieu totes les notificacions</string>
+    <string name="mute_all_notifications">Silencia totes les notificacions</string>
     <string name="nc_Server_account_imported">El compte que heu seleccionat s\'ha importat i ja és disponible</string>
     <string name="nc_about">Quant a</string>
     <string name="nc_account_chooser_active_user">Usuari actiu</string>
@@ -219,8 +219,8 @@
     <string name="nc_dialog_save_to_storage_title">Voleu desar a l\'emmagatzematge?</string>
     <string name="nc_dialog_save_to_storage_yes">Sí</string>
     <string name="nc_discard">Descarta\'l</string>
-    <string name="nc_display_name_not_fetched">No s’ha pogut obtenir el nom visible, s\'està avortant</string>
-    <string name="nc_display_name_not_stored">No s\'ha pogut emmagatzemar el nom visible, s\'està avortant</string>
+    <string name="nc_display_name_not_fetched">No s’ha pogut obtenir el nom visible. S’interromp l’operació</string>
+    <string name="nc_display_name_not_stored">No s’ha pogut emmagatzemar el nom visible. S’interromp l’operació</string>
     <string name="nc_edit_icon">Edició</string>
     <string name="nc_edit_message">Edició</string>
     <string name="nc_edit_message_text">Edició del missatge</string>
@@ -240,6 +240,7 @@
     <string name="nc_federation_no_invitations">No hi ha cap invitació pendent</string>
     <string name="nc_federation_pending_invitation_hint">Teniu invitacions pendents</string>
     <string name="nc_file_browser_back">Enrere</string>
+    <string name="nc_file_permission_editable">Editable</string>
     <string name="nc_file_storage_permission">Cal permís per a accedir als fitxers</string>
     <string name="nc_following_link">Usuari que segueix un enllaç públic</string>
     <string name="nc_formatted_message_you">Tu: %1$s</string>
@@ -337,6 +338,7 @@
     <string name="nc_participants">Participants</string>
     <string name="nc_participants_add">Afegeix participants</string>
     <string name="nc_password">Contrasenya</string>
+    <string name="nc_password_copied">S\'ha copiat la contrasenya</string>
     <string name="nc_permissions_ask">Establiu  els permisos</string>
     <string name="nc_permissions_denied">Alguns permisos s\'han denegat.</string>
     <string name="nc_permissions_rationale_dialog_title">Permeteu els permisos</string>
