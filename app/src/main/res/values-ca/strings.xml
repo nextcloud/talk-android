@@ -104,6 +104,7 @@
     <string name="nc_add_participants">Afegeix participants</string>
     <string name="nc_add_to_favorites">Afegeix a preferits</string>
     <string name="nc_all_ok_operation">D\'acord, tot fet!</string>
+    <string name="nc_announcement">Anunci</string>
     <string name="nc_attendee_pin">PIN: %1$s</string>
     <string name="nc_audio_player_next">Següent</string>
     <string name="nc_audio_player_previous">Anterior</string>
@@ -140,6 +141,7 @@
     <string name="nc_change_cert_auth">Canvia el certificat d’autenticació</string>
     <string name="nc_change_password">Canvia la contrasenya</string>
     <string name="nc_channel">Canal</string>
+    <string name="nc_classified_conversation">Conversa classificada</string>
     <string name="nc_clear_edit_button">Cancel·la l\'edició</string>
     <string name="nc_clear_history">Suprimeix tots els missatges</string>
     <string name="nc_clear_history_success">S\'han suprimit tots els missatges</string>
@@ -369,6 +371,7 @@
     <string name="nc_retry">Torna-ho a provar</string>
     <string name="nc_save_message">Desar</string>
     <string name="nc_save_success">S\'ha desat correctament</string>
+    <string name="nc_scheduled_time">Hora programada</string>
     <string name="nc_screen_lock_timeout_30">30 segons</string>
     <string name="nc_screen_lock_timeout_300">5 minuts</string>
     <string name="nc_screen_lock_timeout_60">1 minut</string>
@@ -600,6 +603,7 @@
     <string name="thirtyMinutes">30 minuts</string>
     <string name="thisWeek">Aquesta setmana</string>
     <string name="this_weekend">Aquest cap de setmana</string>
+    <string name="thread">Fil</string>
     <string name="thread_reply">Resposta</string>
     <string name="threads">Fils</string>
     <string name="today">Avui</string>
@@ -643,6 +647,7 @@
     <string name="userinfo_no_info_headline">No s\'ha definit cap informació personal</string>
     <string name="userinfo_no_info_text">Afegiu el nom, foto i detalls de contacte a la vostra pàgina de perfil.</string>
     <string name="video_call">Videotrucada</string>
+    <string name="voice_room">Sala de veu</string>
     <string name="whats_your_status">Quin és el vostre estat?</string>
     <plurals name="thread_replies">
         <item quantity="one">%d resposta</item>
