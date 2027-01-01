@@ -20,7 +20,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.CallActivity
 import com.nextcloud.talk.application.NextcloudTalkApplication
-import com.nextcloud.talk.camera.BlurBackgroundViewModel
 import com.nextcloud.talk.camera.ImageSegmenterHelper
 import com.nextcloud.talk.databinding.DialogMoreCallActionsBinding
 import com.nextcloud.talk.raisehand.viewmodel.RaiseHandViewModel
@@ -73,13 +72,13 @@ class MoreCallActionsDialog(private val callActivity: CallActivity) : BottomShee
             binding.callEmojiBar.visibility = View.GONE
         }
 
-        if (callActivity.uiState.isAllowedToStartOrStopRecording) {
+        if (callActivity.callViewModel.isAllowedToStartOrStopRecording) {
             binding.recordCall.visibility = View.VISIBLE
         } else {
             binding.recordCall.visibility = View.GONE
         }
 
-        if (callActivity.uiState.isAllowedToRaiseHand) {
+        if (callActivity.callViewModel.isAllowedToRaiseHand) {
             binding.raiseHand.visibility = View.VISIBLE
         } else {
             binding.raiseHand.visibility = View.GONE
@@ -100,7 +99,7 @@ class MoreCallActionsDialog(private val callActivity: CallActivity) : BottomShee
         }
 
         binding.backgroundBlur.setOnClickListener {
-            callActivity.toggleBackgroundBlur()
+            callActivity.callForegroundService?.toggleBackgroundBlur()
         }
 
         binding.shareScreen.setOnClickListener {
@@ -203,36 +202,36 @@ class MoreCallActionsDialog(private val callActivity: CallActivity) : BottomShee
             }
         }
 
-        callActivity.blurBackgroundViewModel.viewState.observe(this) { state ->
-            when (state) {
-                BlurBackgroundViewModel.BackgroundBlurOff -> {
-                    binding.backgroundBlurText.text = context.getText(R.string.turn_on_background_blur)
-                }
-
-                BlurBackgroundViewModel.BackgroundBlurOn -> {
-                    binding.backgroundBlurText.text = context.getText(R.string.turn_off_background_blur)
+        lifecycleScope.launch {
+            launch {
+                callActivity.callViewModel.isBackgroundBlurEnabled.collect { enabled ->
+                    binding.backgroundBlurText.text = context.getText(
+                        if (enabled) {
+                            R.string.turn_off_background_blur
+                        } else {
+                            R.string.turn_on_background_blur
+                        }
+                    )
                 }
             }
-        }
-
-        lifecycleScope.launch {
-            callActivity.callViewModel.isScreenSharingAllowed.collect { isAllowed ->
-                binding.shareScreen.visibility = if (isAllowed) View.VISIBLE else View.GONE
+            launch {
+                callActivity.callViewModel.isScreenSharingAllowed.collect { allowed ->
+                    binding.shareScreen.visibility = if (allowed) View.VISIBLE else View.GONE
+                }
             }
-        }
-
-        lifecycleScope.launch {
-            callActivity.callViewModel.isLocalScreenSharing.collect { isSharing ->
-                if (isSharing) {
-                    binding.shareScreenText.text = context.getText(R.string.nc_stop_screen_sharing)
-                    binding.shareScreenIcon.setImageDrawable(
-                        ContextCompat.getDrawable(context, R.drawable.ic_stop_screen_share_24)
-                    )
-                } else {
-                    binding.shareScreenText.text = context.getText(R.string.nc_start_screen_sharing)
-                    binding.shareScreenIcon.setImageDrawable(
-                        ContextCompat.getDrawable(context, R.drawable.ic_screen_share_24)
-                    )
+            launch {
+                callActivity.callViewModel.isLocalScreenSharing.collect { sharing ->
+                    if (sharing) {
+                        binding.shareScreenText.text = context.getText(R.string.nc_stop_screen_sharing)
+                        binding.shareScreenIcon.setImageDrawable(
+                            ContextCompat.getDrawable(context, R.drawable.ic_stop_screen_share_24)
+                        )
+                    } else {
+                        binding.shareScreenText.text = context.getText(R.string.nc_start_screen_sharing)
+                        binding.shareScreenIcon.setImageDrawable(
+                            ContextCompat.getDrawable(context, R.drawable.ic_screen_share_24)
+                        )
+                    }
                 }
             }
         }

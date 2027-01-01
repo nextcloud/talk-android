@@ -12,7 +12,6 @@ import androidx.activity.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.nextcloud.talk.account.viewmodels.BrowserLoginActivityViewModel
-import com.nextcloud.talk.activities.CallViewModel
 import com.nextcloud.talk.activities.DeepLinkRoutingViewModel
 import com.nextcloud.talk.attachmentpreview.FileAttachmentPreviewViewModel
 import com.nextcloud.talk.conversationinfo.viewmodel.ConversationInfoViewModel
@@ -143,11 +142,6 @@ abstract class ViewModelModule {
     @IntoMap
     @ViewModelKey(BrowserLoginActivityViewModel::class)
     abstract fun browserLoginActivityViewModel(viewModel: BrowserLoginActivityViewModel): ViewModel
-
-    @Binds
-    @IntoMap
-    @ViewModelKey(CallViewModel::class)
-    abstract fun callViewModel(viewModel: CallViewModel): ViewModel
 
     @Binds
     @IntoMap
