@@ -28,10 +28,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioRecord
 import android.media.MediaPlayer
-import android.media.MediaRecorder
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -84,6 +81,7 @@ import com.nextcloud.talk.application.NextcloudTalkApplication.Companion.sharedA
 import com.nextcloud.talk.call.AndroidScreenCapture
 import com.nextcloud.talk.call.CallParticipantList
 import com.nextcloud.talk.call.LocalScreenShareController
+import com.nextcloud.talk.call.LocalSpeakingDetector
 import com.nextcloud.talk.call.LocalStateBroadcaster
 import com.nextcloud.talk.call.LocalStateBroadcasterMcu
 import com.nextcloud.talk.call.LocalStateBroadcasterNoMcu
@@ -224,13 +222,13 @@ import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoCapturer
 import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
+import org.webrtc.audio.JavaAudioDeviceModule
 import java.io.IOException
 import java.util.Objects
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
-import kotlin.math.abs
 
 @AutoInjector(NextcloudTalkApplication::class)
 @Suppress("TooManyFunctions", "ReturnCount", "LargeClass")
@@ -493,14 +491,7 @@ class CallActivity : CallBaseActivity() {
     private var reactionAnimator: ReactionAnimator? = null
     private var othersInCall = false
 
-    private lateinit var micInputAudioRecorder: AudioRecord
-    private var micInputAudioRecordThread: Thread? = null
-    private var isMicInputAudioThreadRunning: Boolean = false
-    private val bufferSize = AudioRecord.getMinBufferSize(
-        SAMPLE_RATE,
-        AudioFormat.CHANNEL_IN_MONO,
-        AudioFormat.ENCODING_PCM_16BIT
-    )
+    private val localSpeakingDetector = LocalSpeakingDetector()
 
     private var isFrontCamera by mutableStateOf(true)
     private var isSelfVideoEnabled by mutableStateOf(false)
@@ -1026,19 +1017,6 @@ class CallActivity : CallBaseActivity() {
         )
         active = false
         updateExcludeFromRecents(false)
-
-        if (isMicInputAudioThreadRunning) {
-            stopMicInputDetection()
-        }
-    }
-
-    private fun stopMicInputDetection() {
-        if (micInputAudioRecordThread != null) {
-            micInputAudioRecorder.stop()
-            micInputAudioRecorder.release()
-            isMicInputAudioThreadRunning = false
-            micInputAudioRecordThread = null
-        }
     }
 
     private fun enableBluetoothManager() {
@@ -1154,6 +1132,26 @@ class CallActivity : CallBaseActivity() {
         }
     }
 
+    /**
+     * The speaking state is derived from the samples captured by WebRTC, as a second microphone capture next to the
+     * one of WebRTC prevents WebRTC from capturing any audio on some devices.
+     */
+    private fun createAudioDeviceModule(): JavaAudioDeviceModule {
+        localSpeakingDetector.onSpeakingChanged = { isSpeaking ->
+            runOnUiThread { localCallParticipantModel.isSpeaking = isSpeaking }
+        }
+        return JavaAudioDeviceModule.builder(applicationContext)
+            .setSamplesReadyCallback(localSpeakingDetector)
+            .setAudioRecordStateCallback(object : JavaAudioDeviceModule.AudioRecordStateCallback {
+                override fun onWebRtcAudioRecordStart() = Unit
+
+                override fun onWebRtcAudioRecordStop() {
+                    localSpeakingDetector.reset()
+                }
+            })
+            .createAudioDeviceModule()
+    }
+
     private fun basicInitialization() {
         createCameraEnumerator()
 
@@ -1167,11 +1165,15 @@ class CallActivity : CallBaseActivity() {
         val defaultVideoDecoderFactory = DefaultVideoDecoderFactory(
             rootEglBase!!.eglBaseContext
         )
+        val audioDeviceModule = createAudioDeviceModule()
         peerConnectionFactory = PeerConnectionFactory.builder()
             .setOptions(options)
+            .setAudioDeviceModule(audioDeviceModule)
             .setVideoEncoderFactory(defaultVideoEncoderFactory)
             .setVideoDecoderFactory(defaultVideoDecoderFactory)
             .createPeerConnectionFactory()
+        // The factory keeps its own reference to the module
+        audioDeviceModule.release()
 
         // Create MediaConstraints - Will be useful for specifying video and audio constraints.
         audioConstraints = MediaConstraints()
@@ -1602,48 +1604,12 @@ class CallActivity : CallBaseActivity() {
     }
 
     private fun microphoneInitialization() {
-        startMicInputDetection()
-
         // create an AudioSource instance
         audioSource = peerConnectionFactory!!.createAudioSource(audioConstraints)
         localAudioTrack = peerConnectionFactory!!.createAudioTrack("NCa0", audioSource)
         localAudioTrack!!.setEnabled(false)
         localStream!!.addTrack(localAudioTrack)
         localCallParticipantModel.isAudioEnabled = false
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun startMicInputDetection() {
-        // concurrent audio capture isn't supported before Android 10
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return
-        }
-
-        if (permissionUtil!!.isMicrophonePermissionGranted() && micInputAudioRecordThread == null) {
-            micInputAudioRecorder = AudioRecord(
-                MediaRecorder.AudioSource.MIC,
-                SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                bufferSize
-            )
-            isMicInputAudioThreadRunning = true
-            micInputAudioRecorder.startRecording()
-            micInputAudioRecordThread = Thread(
-                Runnable {
-                    while (isMicInputAudioThreadRunning) {
-                        val byteArr = ByteArray(bufferSize / 2)
-                        micInputAudioRecorder.read(byteArr, 0, byteArr.size)
-                        val isCurrentlySpeaking = abs(byteArr[0].toDouble()) > MICROPHONE_VALUE_THRESHOLD
-
-                        localCallParticipantModel.isSpeaking = isCurrentlySpeaking
-
-                        Thread.sleep(MICROPHONE_VALUE_SLEEP)
-                    }
-                }
-            )
-            micInputAudioRecordThread!!.start()
-        }
     }
 
     private fun createCameraCapturer(enumerator: CameraEnumerator?): VideoCapturer? {
@@ -2579,6 +2545,7 @@ class CallActivity : CallBaseActivity() {
         if (peerConnectionFactory != null) {
             peerConnectionFactory = null
         }
+        localSpeakingDetector.onSpeakingChanged = null
         localAudioTrack = null
         localVideoTrack = null
         if (uiState.credentials.isEmpty() && hasExternalSignalingServer) {
@@ -3859,10 +3826,6 @@ class CallActivity : CallBaseActivity() {
         const val CALL_TIME_ONE_HOUR = 3600
         const val CALL_DURATION_EMPTY = "--:--"
         const val API_RETRIES: Long = 3
-
-        private const val SAMPLE_RATE = 8000
-        private const val MICROPHONE_VALUE_THRESHOLD = 20
-        private const val MICROPHONE_VALUE_SLEEP: Long = 1000
 
         private const val FRAME_RATE: Int = 30
         private const val WIDTH_16_TO_9_RATIO: Int = 1280
