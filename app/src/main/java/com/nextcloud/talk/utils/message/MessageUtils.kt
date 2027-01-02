@@ -109,6 +109,7 @@ class MessageUtils(val context: Context) {
                             .tableHeaderRowBackgroundColor((TABLE_HEADER_BG_ALPHA shl COLOR_ALPHA_SHIFT) or rgb)
                     }
                 )
+                .usePlugin(HtmlAsTextPlugin())
                 .usePlugin(StrikethroughPlugin.create())
                 .usePlugin(SoftBreakAddsNewLinePlugin.create())
                 .build()
