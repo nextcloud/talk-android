@@ -80,6 +80,7 @@
     <string name="lock_conversation">Bloqueja la conversa</string>
     <string name="lock_symbol">Símbol de bloqueig</string>
     <string name="lower_hand">Baixa mà</string>
+    <string name="meetings">Reunions</string>
     <string name="mentioned">Mencionat</string>
     <string name="menu_item_sort_by_date_newest_first">Més nou primer</string>
     <string name="menu_item_sort_by_date_oldest_first">Més antic primer</string>
@@ -201,9 +202,12 @@
     <string name="nc_delete_conversation_more">Al suprimir la conversa, també serà suprimit per a la resta de participants.</string>
     <string name="nc_delete_message">Suprimeix el missatge</string>
     <string name="nc_delete_message_leaked_to_matterbridge">El missatge s\'ha suprimit correctament, però podria haver-se filtrat a altres serveis</string>
+    <string name="nc_delete_now">Suprimeix ara</string>
     <string name="nc_deleted_user">S\'ha suprimit l\'usuari %1$s</string>
     <string name="nc_deleted_user_display_name">Usuari suprimit</string>
     <string name="nc_demote">Treu el rol de moderador</string>
+    <string name="nc_demote_owner_to_moderator">Canvia el rol de propietari pel de moderador</string>
+    <string name="nc_demote_owner_to_participant">Canvia el rol de propietari pel de participant</string>
     <string name="nc_description_record_voice">Grava un missatge de veu</string>
     <string name="nc_description_send_message_button">Envia un missatge</string>
     <string name="nc_diagnosis_dialog_open_checklist">Obre la llista de comprovació de resolució de problemes</string>
@@ -246,6 +250,7 @@
     <string name="nc_file_storage_permission">Cal permís per a accedir als fitxers</string>
     <string name="nc_following_link">Usuari que segueix un enllaç públic</string>
     <string name="nc_formatted_message_you">Tu: %1$s</string>
+    <string name="nc_formatted_message_you_prefix">Vós:</string>
     <string name="nc_forward_message">Reenvia</string>
     <string name="nc_forward_to_three_dots">Reenvia a…</string>
     <string name="nc_gallery">Galeria</string>
@@ -269,9 +274,11 @@
     <string name="nc_hint_enter_a_message">Introduïu un missatge …</string>
     <string name="nc_ignore_battery_optimization_dialog_title">Ignora l\'optimització de la bateria</string>
     <string name="nc_important_conversation">Conversa important</string>
+    <string name="nc_important_conversation_desc">A les converses importants s’ignora l’estat «No molesteu»</string>
     <string name="nc_invitations">Invitacions</string>
     <string name="nc_join_open_conversations">Uneix-te a converses obertes</string>
     <string name="nc_keep">Mantén</string>
+    <string name="nc_last_moderator_cannot_be_demoted">No es pot retirar el rol de moderador a l’últim moderador d’una conversa</string>
     <string name="nc_last_moderator_leaving_room_warning">Heu de promocionar un nou moderador abans de deixar la conversa</string>
     <string name="nc_last_modified">%1$s | Darrera modificació: %2$s</string>
     <string name="nc_leave">Surt de la conversa</string>
@@ -337,6 +344,7 @@
     <string name="nc_open_conversation_to_registered_users">Conversa oberta als usuaris registrats</string>
     <string name="nc_open_to_guest_app_users">També obert als usuaris de l\'aplicació Convidats</string>
     <string name="nc_owner">Propietari</string>
+    <string name="nc_participant_type_change_failed">No s’ha pogut canviar el tipus de participant</string>
     <string name="nc_participants">Participants</string>
     <string name="nc_participants_add">Afegeix participants</string>
     <string name="nc_password">Contrasenya</string>
@@ -354,6 +362,7 @@
     <string name="nc_presentation">Presentació</string>
     <string name="nc_profile_personal_info_title">Informació personal</string>
     <string name="nc_promote">Promou a moderador</string>
+    <string name="nc_promote_to_owner">Assigna el rol de propietari</string>
     <string name="nc_public_call_status">Conversa pública</string>
     <string name="nc_push_disabled">Servei de notificacions desactivat</string>
     <string name="nc_remind">Recorda-m\'ho més tard</string>
@@ -371,6 +380,9 @@
     <string name="nc_retry">Torna-ho a provar</string>
     <string name="nc_save_message">Desar</string>
     <string name="nc_save_success">S\'ha desat correctament</string>
+    <string name="nc_schedule_message">Programa el missatge</string>
+    <string name="nc_schedule_message_title">Programa el missatge</string>
+    <string name="nc_scheduled_messages">Missatges programats</string>
     <string name="nc_scheduled_time">Hora programada</string>
     <string name="nc_screen_lock_timeout_30">30 segons</string>
     <string name="nc_screen_lock_timeout_300">5 minuts</string>
@@ -386,6 +398,8 @@
     <string name="nc_select_message">Seleccioneu</string>
     <string name="nc_send_later">Envia més tard</string>
     <string name="nc_send_now">Envia ara</string>
+    <string name="nc_sensitive_conversation">Conversa sensible</string>
+    <string name="nc_sensitive_conversation_hint">Es desactivarà la previsualització dels missatges a la llista de converses i a les notificacions</string>
     <string name="nc_sent_a_gif" formatted="true">%1$s ha enviat un GIF.</string>
     <string name="nc_sent_a_gif_you">Heu enviat un GIF.</string>
     <string name="nc_sent_a_video" formatted="true">%1$s ha enviat un vídeo.</string>
@@ -511,15 +525,21 @@
     <string name="next_week">Setmana següent</string>
     <string name="no_offline_messages_saved">No hi ha cap missatge desat fora de línia</string>
     <string name="no_phone_book_integration_due_to_permissions">No hi ha integració amb el número de telèfon perquè falten permisos</string>
+    <string name="notification_all_messages">Tots els missatges</string>
     <string name="notification_mention_only">Només les mencions amb @</string>
     <string name="notification_off">Apagat</string>
     <string name="notification_permission">Permisos de notificacions</string>
     <string name="notifications_default">Per defecte</string>
+    <string name="notifications_default_description">Utilitza els paràmetres de la conversa</string>
     <string name="oneHour">1 hora</string>
     <string name="online">En línia</string>
     <string name="online_status">Estat en línia</string>
     <string name="openConversations">Converses obertes</string>
     <string name="open_in_files_app">Obre a l\'aplicació Fitxers</string>
+    <string name="open_thread">Ves al fil</string>
+    <string name="pin_message">Fixa el missatge</string>
+    <string name="pinned">Fixat</string>
+    <string name="pinned_by_you">%1$s (fixat per vós)</string>
     <string name="pinned_dismiss">Descarta</string>
     <string name="pinned_message_options">Opcions del missatge</string>
     <string name="play_pause_voice_message">Reprodueix/pausa el missatge de veu</string>
@@ -544,6 +564,7 @@
     <string name="reactions_tab_all">Totes</string>
     <string name="reactions_you">Vós</string>
     <string name="read_storage_no_permission">No es poden compartir fitxers des de l\'emmagatzematge sense permisos</string>
+    <string name="recent_threads">Fils recents</string>
     <string name="record_active_info">S\'està enregistrant la trucada</string>
     <string name="record_cancel_start">Cancel·la l\'inici de la gravació</string>
     <string name="record_failed_info">La gravació ha fallat. Poseu-vos en contacte amb el vostre administrador.</string>
@@ -593,8 +614,10 @@
     <string name="shared_items_voice">Veu</string>
     <string name="show_banned_participants">Mostra els participants prohibits</string>
     <string name="sort_alphabetically">Alfabèticament</string>
+    <string name="sort_conversations">Ordena les converses</string>
     <string name="starred">Preferits</string>
     <string name="startCallForbidden">No teniu permís per a iniciar una trucada</string>
+    <string name="start_thread">Crea un fil</string>
     <string name="status_message">Missatge d\'estat</string>
     <string name="switch_to_breakout_room">Canvia a la sala de treball</string>
     <string name="switch_to_main_room">Canvia a la sala principal</string>
@@ -604,7 +627,9 @@
     <string name="thisWeek">Aquesta setmana</string>
     <string name="this_weekend">Aquest cap de setmana</string>
     <string name="thread">Fil</string>
+    <string name="thread_notifications">Notificacions del fil</string>
     <string name="thread_reply">Resposta</string>
+    <string name="thread_title">Títol del fil</string>
     <string name="threads">Fils</string>
     <string name="today">Avui</string>
     <string name="tomorrow">Demà</string>
@@ -624,7 +649,9 @@
     <string name="unarchive_conversation">Desarxiva la conversa</string>
     <string name="unarchive_hint">Quan s\'hagi anul·lat l\'arxivament d\'una conversa, es tornarà a mostrar per defecte.</string>
     <string name="unban">Anul·la la prohibició</string>
+    <string name="unpin_message">Desfixa el missatge</string>
     <string name="unread">Per llegir</string>
+    <string name="until_unpin">Fins que es desfixi</string>
     <string name="upload_new_avatar_from_device">Puja l\'avatar nou des del dispositiu</string>
     <string name="user_absence">%1$s és fora de l\'oficina i és possible que no respongui.</string>
     <string name="user_absence_for_one_day">%1$s és fora de l\'oficina avui</string>

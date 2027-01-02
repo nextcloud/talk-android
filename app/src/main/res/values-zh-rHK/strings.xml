@@ -214,7 +214,7 @@
     <string name="nc_close_video_playback">關閉影片播放</string>
     <string name="nc_common_and">及</string>
     <string name="nc_common_copy">複製</string>
-    <string name="nc_common_copy_success">已複製到剪貼板</string>
+    <string name="nc_common_copy_success">已複製到剪貼簿</string>
     <string name="nc_common_disabled">停用</string>
     <string name="nc_common_dismiss">撤銷</string>
     <string name="nc_common_error_sorry">發生錯誤了：（</string>
